@@ -7662,7 +7662,6 @@ SECTIONS['ae-work-report']={
     var st=wrF.view==='staff';
     work.innerHTML=head('Work Report','<button class="btn" id="wr-export">Export CSV</button>')+
       '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(st?' primary':'')+'" data-wrview="staff">By staff</button><button class="btn'+(!st?' primary':'')+'" data-wrview="proc">By procedure</button></div>'+
-      '<div class="field"><label for="wr-dept">Department</label><select id="wr-dept" disabled><option>Aesthetics</option></select></div>'+
       dateFilters('wrd',wrF)+
       '</div><div id="body"></div>';
     $$('[data-wrview]',work).forEach(function(x){x.onclick=function(){wrF.view=x.dataset.wrview;go(current)}});
