@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>try{if(sessionStorage.getItem('resume-v1'))document.documentElement.className+=' resuming'}catch(e){}</script>
-<style>.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}}
+<script>document.documentElement.classList.add('booting');try{if(sessionStorage.getItem('resume-v1'))document.documentElement.className+=' resuming'}catch(e){}</script>
+<style>[hidden]{display:none!important}.booting .wrap{visibility:hidden!important}.booting body::before{content:'Loading…';position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui;color:#5d6d70;background:#f3f6f5;z-index:9000}.booting body:has(#auth-overlay)::before{display:none}.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}}
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}.branch-metrics .panel{margin:0;padding:16px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}}
 </style>
 </head>
@@ -433,7 +433,7 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
 <div class="wrap wide" id="view-hr" hidden>
   <header><div class="dept-title"><span class="icon" style="background:var(--m10-soft);color:var(--m10)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></svg></span>HR</div>
   <button class="back" id="back-home-hr" type="button">← All departments</button></header>
-  <main style="background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--m10);border-radius:16px;padding:28px;min-height:360px"><h1 style="margin:0">HR</h1></main>
+  <main aria-label="HR workspace" style="background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--m10);border-radius:16px;padding:28px;min-height:360px"></main>
 </div>
 
 <!-- Spa -->
@@ -1847,6 +1847,7 @@ function refresh(){
   bindCommon();
   if(modalRefresh) modalRefresh();
   pendBadge();
+  finishBoot();
 }
 function bindCommon(){
   $$('[data-go]',work).forEach(function(b){ if(b._g) return; b._g=1; b.addEventListener('click',function(){ if(b.dataset.go==='invoice-form'&&b.dataset.client){ draft=newDraft(); draft.clientId=b.dataset.client; } go(b.dataset.go); }); });
@@ -7954,9 +7955,14 @@ function resumeApp(){
   return true;
 }
 function initials(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()}
-function startAppCore(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)});applyRoleUI();$$('.side').forEach(function(nav){nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=function(){authCall('logout').finally(function(){location.reload()})}});mountBranchSelectors();initStore();if(resumeApp())return;if(CURRENT_USER.role==='Spa')show('spa');else if(CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')show('aes');else if(CURRENT_USER.role==='Pharmacy')show('pha');else show('home');}
+function startAppCore(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)});applyRoleUI();$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=function(){authCall('logout').finally(function(){location.reload()})}});mountBranchSelectors();initStore();if(resumeApp())return;if(CURRENT_USER.role==='Spa')show('spa');else if(CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')show('aes');else if(CURRENT_USER.role==='Pharmacy')show('pha');else show('home');}
 /* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
-var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null;
+var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false;
+function finishBoot(){
+  if((ready()||storeMode==='error')&&(curView!=='home'||!isAdmin()||!BRANCH_DASH_LOADING)){
+    requestAnimationFrame(function(){document.documentElement.classList.remove('booting','resuming')});
+  }
+}
 var BRANCH_DOC_TYPES=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD'].filter(function(t){return SPA_ON||['SPA-INV','SPI','SPU','MEM','RED','MSP'].indexOf(t)<0});
 function branchPreviewNo(type,n){if(type==='INV'&&dept==='spa')type='SPA-INV';var b=activeBranch();return ((b.prefixes||{})[type]||((b.code||'MAIN')+'-'+type))+'-'+pad(n)}
 var BRANCH_DOC_LABELS={'INV':'Aesthetics Invoice','SPA-INV':'Spa Invoice','RCT':'Receipt','APT':'Appointment','CON':'Consultation','QTN':'Quotation','SES':'Session','CNS':'Consent','PUR':'Purchase','SAL':'Pharmacy Sale','SRN':'Sales Return','EXPIRY':'Expiry','DMG':'Damage','SPI':'Spa Stock Issue','AEI':'Aesthetics Stock Issue','SPU':'Spa Usage','AEU':'Aesthetics Usage','MEM':'Package','RED':'Redemption','MSP':'Membership','SPY':'Supplier Payment','EXP':'Expense','VPY':'Vendor Payment','RFD':'Refund'};
@@ -8000,7 +8006,8 @@ function branchProjection(c,d,id){
 function branchIsScoped(c){return ['spa_invoices','spa_receipts','ph_moves','ph_receipts','ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices','ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships','spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses','exp_vendor_payments','spa_refunds','wa_log','wa_inbox'].indexOf(c)>=0}
 function loadBranchDashboard(){
   var el=document.getElementById('branch-dash-body');if(!el)return;el.innerHTML=loadingHTML();
-  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;drawBranchDashboard()}).catch(function(e){el.textContent=e.message});
+  BRANCH_DASH_LOADING=true;
+  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;drawBranchDashboard()}).catch(function(e){el.textContent=e.message}).finally(function(){BRANCH_DASH_LOADING=false;finishBoot()});
 }
 function branchDashboardMetrics(branch,from,to){
   var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id}).map(function(d){return branchProjection(c,d,branch.id)})});
