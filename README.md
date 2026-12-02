@@ -2,6 +2,32 @@
 
 Exported on 15 Oct 2026 from the claude.ai version of the app.
 
+## Current Hostinger app: branches
+
+The current code includes the PHP/MySQL API; the original export notes below predate that integration.
+
+- **Masters → Branches** is available to the existing Admin (Main Admin). Configure branch identity, optional logo and per-document prefixes there.
+- **Settings → Users** has one role, assigned branches and a default branch. Branch Admin manages department users only within their assigned branches. Accounts spanning branches outside their authority are displayed as read-only staff identities.
+- The branch selector reloads the workspace and clears drafts. Requests carry a tab-specific branch header; files use an authorized branch query parameter. Server checks cover reads, writes, related records, imports, cancellation/restoration, messages and uploads.
+- Transaction collections are branch-specific. Client/item/service/procedure masters remain shared; client/supplier/vendor opening balances and pharmacy opening stock are projected from branch-specific maps. Existing opening values belong to the original branch.
+- The original branch is `main` (initially **Main Branch**). Legacy records without `branchId` resolve to it; no medical/financial history is rewritten. Existing numbers remain unchanged.
+- New document serials are allocated on the server within InnoDB transactions. Counters are continuous by branch and document type, include cancelled/legacy serials and are never reset by deletion. Number previews can change at save if another user saves first.
+- Main Admin's home dashboard compares billing, collections, outstanding, expenses, appointments, sessions, pending work and low stock. Activity uses selected dates; pending tasks and stock show the current position.
+- Company-wide WhatsApp account settings and the shared inbox stay Main Admin-only. Transaction notifications and PDFs use the selected branch's identity. Birthday wishes remain company-wide for shared clients.
+
+### Verification
+
+`tests/run.sh` runs PHP/JavaScript syntax checks, API integration tests and desktop/mobile browser checks. It requires PHP (PDO MySQL, mbstring, fileinfo), Python 3, Node and Playwright with Chromium, plus an existing disposable MySQL/MariaDB database:
+
+```sh
+export CF_TEST_DSN='mysql:host=127.0.0.1;port=3306;dbname=clinic_test_branches'
+bash tests/run.sh
+```
+
+Fixtures require a database name starting with `clinic_test_` and a local root account with no password; never point them at production. Tests run against a temporary copy of the app, and test files are excluded from FTP deployment. The deployment workflow runs these checks before uploading to Hostinger.
+
+
+
 ## What's in this folder
 
 ```

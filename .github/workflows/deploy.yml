@@ -5,8 +5,48 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: clinic-flow-deploy
+  cancel-in-progress: false
+
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: mariadb:11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: clinic_test_branches
+          MARIADB_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, fileinfo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test tools
+        run: |
+          npm install --prefix /tmp/clinic-test-tools playwright@1.62.1
+          node /tmp/clinic-test-tools/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify branch isolation, numbering and screens
+        env:
+          CF_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=clinic_test_branches
+          NODE_PATH: /tmp/clinic-test-tools/node_modules
+        run: bash tests/run.sh
+
   deploy:
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - name: Get the code
@@ -46,4 +86,5 @@ jobs:
             **/.git*/**
             **/.github/**
             **/data/**
+            tests/**
             README.md

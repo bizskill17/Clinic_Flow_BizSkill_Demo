@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>try{if(sessionStorage.getItem('resume-v1'))document.documentElement.className+=' resuming'}catch(e){}</script>
 <style>.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}}
+.branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}.branch-metrics .panel{margin:0;padding:16px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}}
 </style>
 </head>
 <body>
@@ -504,7 +505,8 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
           Masters
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
           <ul class="submenu" id="masters-sub" hidden>
-            <li><button class="mi cg" data-key="business">
+            <li><button class="mi c10" data-key="branches"><span class="chip">▦</span>Branches</button></li>
+        <li><button class="mi cg" data-key="business">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg></span>
               Business Details</button></li>
             <li><button class="mi c1" data-key="clients">
@@ -629,7 +631,8 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
           Masters
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
           <ul class="submenu" id="ae-masters-sub" hidden>
-            <li><button class="mi cg" data-key="business">
+            <li><button class="mi c10" data-key="branches"><span class="chip">▦</span>Branches</button></li>
+        <li><button class="mi cg" data-key="business">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg></span>
               Business Details</button></li>
             <li><button class="mi c1" data-key="clients">
@@ -744,7 +747,8 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
           Masters
           <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
           <ul class="submenu" id="ph-masters-sub" hidden>
-            <li><button class="mi cg" data-key="business">
+            <li><button class="mi c10" data-key="branches"><span class="chip">▦</span>Branches</button></li>
+        <li><button class="mi cg" data-key="business">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg></span>
               Business Details</button></li>
             <li><button class="mi c1" data-key="clients">
@@ -1406,11 +1410,11 @@ var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services
 /* ---------- store ---------- */
 var S={aeLineEv:[],clients:[],services:[],invoices:[],receipts:[],categories:[],cities:[],states:[],users:[],business:[],phItems:[],phCats:[],phSuppliers:[],phMoves:[],phReceipts:[],aeCats:[],aeProcs:[],aeAppts:[],aeCons:[],aeQuotes:[],aeSessions:[],aeInvoices:[],aeConsents:[],deptOpen:[],deptUsage:[],memPlans:[],members:[],redemptions:[],phPays:[],clubPlans:[],clubs:[],waLog:[],expCats:[],vendors:[],expenses:[],vpays:[],waInbox:[]};
 var loaded={clients:false,services:false,invoices:false,receipts:false,categories:false,cities:false,states:false,users:false,business:false,phItems:false,phCats:false,phSuppliers:false,phMoves:false,phReceipts:false,aeCats:false,aeProcs:false,aeAppts:false,aeCons:false,aeQuotes:false,aeSessions:false,aeInvoices:false,aeConsents:false,deptOpen:false,deptUsage:false,memPlans:false,members:false,redemptions:false,phPays:false,clubPlans:false,clubs:false,waLog:false,expCats:false,vendors:false,expenses:false,vpays:false,waInbox:false};
-var COL={refunds:'spa_refunds',clients:'spa_clients',services:'spa_services',invoices:'spa_invoices',receipts:'spa_receipts',categories:'spa_categories',cities:'spa_cities',states:'spa_states',users:'spa_users',business:'spa_business',phItems:'ph_items',phCats:'ph_item_categories',phSuppliers:'ph_suppliers',phMoves:'ph_moves',phReceipts:'ph_receipts',aeCats:'ae_proc_categories',aeProcs:'ae_procedures',aeAppts:'ae_appointments',aeCons:'ae_consultations',aeQuotes:'ae_quotations',aeSessions:'ae_sessions',aeInvoices:'ae_invoices',aeConsents:'ae_consents',aeLineEv:'ae_line_events',deptOpen:'dept_openings',deptUsage:'dept_usage',memPlans:'spa_mem_plans',members:'spa_memberships',redemptions:'spa_redemptions',phPays:'ph_supplier_payments',clubPlans:'spa_mship_plans',clubs:'spa_mships',waLog:'wa_log',expCats:'exp_categories',vendors:'exp_vendors',expenses:'exp_expenses',vpays:'exp_vendor_payments',waInbox:'wa_inbox'};
+var COL={branches:'branches',refunds:'spa_refunds',clients:'spa_clients',services:'spa_services',invoices:'spa_invoices',receipts:'spa_receipts',categories:'spa_categories',cities:'spa_cities',states:'spa_states',users:'spa_users',business:'spa_business',phItems:'ph_items',phCats:'ph_item_categories',phSuppliers:'ph_suppliers',phMoves:'ph_moves',phReceipts:'ph_receipts',aeCats:'ae_proc_categories',aeProcs:'ae_procedures',aeAppts:'ae_appointments',aeCons:'ae_consultations',aeQuotes:'ae_quotations',aeSessions:'ae_sessions',aeInvoices:'ae_invoices',aeConsents:'ae_consents',aeLineEv:'ae_line_events',deptOpen:'dept_openings',deptUsage:'dept_usage',memPlans:'spa_mem_plans',members:'spa_memberships',redemptions:'spa_redemptions',phPays:'ph_supplier_payments',clubPlans:'spa_mship_plans',clubs:'spa_mships',waLog:'wa_log',expCats:'exp_categories',vendors:'exp_vendors',expenses:'exp_expenses',vpays:'exp_vendor_payments',waInbox:'wa_inbox'};
 var DB=null, storeMode='connecting', readOnly=false, bannerMsg='';
 var CURRENT_USER=null;
 function isAdmin(){return !!CURRENT_USER&&CURRENT_USER.role==='Admin'}
-function canEdit(){return !readOnly&&isAdmin()}
+function canEdit(){return !readOnly&&(isAdmin()||!!CURRENT_USER&&CURRENT_USER.role==='Branch Admin')}
 
 function ready(){return storeMode==='local'||Object.keys(loaded).every(function(k){return loaded[k]})}
 var refreshQueued=false;
@@ -1437,20 +1441,20 @@ function initStore(){
   }).catch(function(){});
 }
 function apiCall(method,body){
-  var opt={method:method,headers:{'Content-Type':'application/json'}};
+  var opt={method:method,headers:{'Content-Type':'application/json','X-Clinic-Branch':ACTIVE_BRANCH||''}};
   if(body&&method!=='GET') opt.body=JSON.stringify(body);
   return fetch('api/index.php'+(method==='GET'?'?collection='+encodeURIComponent(body.collection):''),opt).then(function(r){
     return r.json().catch(function(){return {}}).then(function(data){if(!r.ok)throw new Error(data.error||'Database request failed.');return data});
   });
 }
 function authCall(action,data){
-  return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action},data||{}))}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok)throw new Error(x.error||'Request failed.');return x})});
+  return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Clinic-Branch':ACTIVE_BRANCH||''},body:JSON.stringify(Object.assign({action:action},data||{}))}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok)throw new Error(x.error||'Request failed.');return x})});
 }
 function permittedKeys(){
-  if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager')return Object.keys(COL);
-  var common=['clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds'];
+  if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return Object.keys(COL).filter(function(k){return k!=='waInbox'||isAdmin()});
+  var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
-  if(CURRENT_USER.role==='Consultant/Doctor')return ['clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
+  if(CURRENT_USER.role==='Consultant/Doctor')return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
   if(CURRENT_USER.role==='Aesthetics')return common.concat(['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
   return common.concat(['phItems','phCats','phSuppliers','phMoves','phReceipts','receipts','phPays']);
 }
@@ -1464,7 +1468,7 @@ function initMySqlStore(){
     };}};}};
     storeMode='live'; bannerMsg=''; scheduleRefresh();
   }).catch(function(e){
-    goLocal();
+    DB=null;readOnly=true;storeMode='error';
     bannerMsg='Database is not connected: '+(e&&e.message?e.message:'Please check api/config.php.');
     scheduleRefresh();
   });
@@ -1503,7 +1507,7 @@ function putRaw(kind,obj,internal){
   if(!internal&&obj&&findIn(kind,obj.id)&&!canEdit()&&!(kind==='aeCons'&&docOwnsCon(obj.id)&&!obj.cancelled))return Promise.reject(new Error("Only Admin can edit existing records."));
   if(!internal&&obj&&!findIn(kind,obj.id)&&!isAdmin()&&typeof obj.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(obj.date)&&obj.date<todayStr())return Promise.reject(new Error('Only Admin can enter a back date. Please use today’s date.'));
   var data=Object.assign({},obj); var id=data.id; delete data.id;
-  if(DB) return DB.collection(COL[kind]).doc(id).set(data).then(function(result){var saved=result&&result.record?result.record:obj,list=S[kind],i=list.findIndex(function(x){return x.id===id});if(i>=0)list[i]=saved;else list.push(saved);if(result&&result.related)result.related.forEach(function(r){var k=Object.keys(COL).find(function(k){return COL[k]===r.collection});if(!k)return;var j=S[k].findIndex(function(x){return x.id===r.record.id});if(j>=0)S[k][j]=r.record;else S[k].push(r.record)});scheduleRefresh();});
+  if(DB) return DB.collection(COL[kind]).doc(id).set(data).then(function(result){var saved=result&&result.record?result.record:obj;Object.assign(obj,saved);var list=S[kind],i=list.findIndex(function(x){return x.id===id});if(i>=0)list[i]=saved;else list.push(saved);if(result&&result.related)result.related.forEach(function(r){var k=Object.keys(COL).find(function(k){return COL[k]===r.collection});if(!k)return;var j=S[k].findIndex(function(x){return x.id===r.record.id});if(j>=0)S[k][j]=r.record;else S[k].push(r.record)});scheduleRefresh();});
   var list=S[kind], i=list.findIndex(function(x){return x.id===id});
   if(i>=0) list[i]=obj; else list.push(obj);
   scheduleRefresh(); return Promise.resolve();
@@ -1682,7 +1686,7 @@ function docOwnsCon(id){var c=id&&findIn('aeCons',id);if(!c||c.cancelled||!CURRE
 function isDoctor(){return !!(CURRENT_USER&&CURRENT_USER.role==='Consultant/Doctor')}
 /* a Consultant/Doctor is always on their own appointments and sessions, so they keep seeing them */
 function meIfDoc(list){list=list||[];return isDoctor()&&CURRENT_USER.id&&list.indexOf(CURRENT_USER.id)<0?list.concat(CURRENT_USER.id):list}
-function nextSeq(list){if(isDoctor()){for(var k in S){if(S[k]===list){var mx=+SEQ_FLOOR[k]||0;list.forEach(function(x){mx=Math.max(mx,+x.seq||0)});return mx+1}}}var used={};list.forEach(function(x){used[+x.seq||0]=1});var n=1;while(used[n])n++;return n}
+function nextSeq(list){return list.reduce(function(n,r){return Math.max(n,+r.seq||0)},0)+1}
 var CLI_IX=null;function clientById(id){if(!id)return undefined;var L=S.clients,i=CLI_IX&&CLI_IX[id];if(i!=null&&L[i]&&L[i].id===id)return L[i];if(CLI_IX&&CLI_IX._n===L.length&&CLI_IX._l===L&&!(id in CLI_IX))return undefined;CLI_IX={_n:L.length,_l:L};for(var k=0;k<L.length;k++)CLI_IX[L[k].id]=k;i=CLI_IX[id];return i!=null?L[i]:undefined}
 function findIn(kind,id){return id?S[kind].find(function(x){return x.id===id}):null}
 function catName(s){var c=findIn('categories',s.categoryId);return c?c.name:(s.category||'')}
@@ -2174,7 +2178,7 @@ function combo(host,cfg){
   return {set:function(v){val=v;setText()},refresh:function(){if(list.hidden&&document.activeElement!==input)setText()},el:input};
 }
 function userOptions(selected){
-  return S.users.filter(function(u){return u.status!=='Inactive'||u.id===selected}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,u.role||'']});
+  return S.users.filter(function(u){return (u.role==='Admin'||(u.branchIds||['main']).indexOf(ACTIVE_BRANCH)>=0)&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,u.role||'']});
 }
 function userName(id){var u=findIn('users',id);return u?u.name:''}
 
@@ -2242,11 +2246,11 @@ function writeSplitReceipts(d,base){
   var payments=splitRows(d).filter(function(p){return +p.amount>0}),seq=nextReceiptNo().seq,created=[],chain=Promise.resolve();
   if(CURRENT_USER&&DB&&payments.length){
     if(payments.length>1000)return Promise.reject(new Error('A payment can have at most 1000 rows.'));
-    var records=payments.map(function(p,i){return Object.assign({},base,{id:newId('r'),seq:seq+i,no:'RCT-'+pad(seq+i),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim()})});
+    var records=payments.map(function(p,i){return Object.assign({},base,{id:newId('r'),seq:seq+i,no:branchPreviewNo('RCT',seq+i),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim()})});
     return authCall('bulk',{collection:COL.receipts,records:records.map(function(r){var data=Object.assign({},r);delete data.id;return {id:r.id,data:data}})}).then(function(){records.forEach(function(r){S.receipts.push(r);waOnSaved('receipts',r)});scheduleRefresh()});
   }
   payments.forEach(function(p,i){chain=chain.then(function(){
-    var r=Object.assign({},base,{id:newId('r'),seq:seq+i,no:'RCT-'+pad(seq+i),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim()});
+    var r=Object.assign({},base,{id:newId('r'),seq:seq+i,no:branchPreviewNo('RCT',seq+i),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim()});
     return put('receipts',r).then(function(){created.push(r)});
   })});
   return chain.catch(function(e){
@@ -2332,7 +2336,7 @@ SECTIONS['invoice-form']={
   update:function(){
     if(readOnly||!draft) return;
     var no=$('#f-no',work); if(!no) return;
-    no.textContent=draft.id?draft.no:(ready()?'INV-'+pad(nextSeq(S.invoices)):'…');
+    no.textContent=draft.id?draft.no:(ready()?branchPreviewNo('INV',nextSeq(S.invoices)):'…');
     combos.forEach(function(c){c.refresh()});
     acctHint();memBox();renderTotals();
   }
@@ -2404,7 +2408,7 @@ function renderTotals(){
   var full=sp&&!sp.inv.length;
   var pb=$('#f-paybox'); if(pb){pb.hidden=!!full; if(full&&draft.payAmount){draft.payAmount='';draft.payments=[{amount:'',mode:'Cash',reference:''}];if(pb){var sh=$('#f-split');mountSplit(sh,draft,function(){return 0})}}}
   var sb=$('#f-save'); if(sb&&!draft.id) sb.textContent=full?'Save redemption':(sp&&sp.slip.length?'Save redemption + invoice':'Save invoice');
-  var fno=$('#f-no'); if(fno&&!draft.id&&ready()){fno.textContent=full?'RED-'+pad(nextSeq(S.redemptions)):'INV-'+pad(nextSeq(S.invoices));var fl=fno.parentNode.querySelector('label');if(fl)fl.textContent=full?'Redemption slip':'Invoice number';var dl=document.querySelector('label[for="f-date"]');if(dl)dl.textContent=full?'Date':'Invoice date'}
+  var fno=$('#f-no'); if(fno&&!draft.id&&ready()){fno.textContent=full?branchPreviewNo('RED',nextSeq(S.redemptions)):branchPreviewNo('INV',nextSeq(S.invoices));var fl=fno.parentNode.querySelector('label');if(fl)fl.textContent=full?'Redemption slip':'Invoice number';var dl=document.querySelector('label[for="f-date"]');if(dl)dl.textContent=full?'Date':'Invoice date'}
   $$('#f-items .line').forEach(function(row){var it=draft.items[+row.dataset.i];
     /* a service fully paid from the package has no GST: hide GST and show the amount before GST */
     var sl=sp&&it?sp.slip.find(function(x){return x._src===it}):null, noTax=!!(sl&&!sl.partial), gf=row.querySelector('.it-gst'), gField=gf&&gf.closest('.field'), am=row.querySelector('.it-amt');
@@ -2431,7 +2435,7 @@ function saveInvoice(){
   var now=new Date().toISOString(), editing=!!draft.id, pay=0;
   if(!editing){pay=splitTotal(draft);var pe=splitError(draft,false);if(pe)return show(pe)}
   var seq=editing?draft.seq:nextSeq(S.invoices);
-  var inv={id:draft.id||newId('i'),seq:seq,no:editing?draft.no:'INV-'+pad(seq),date:draft.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,items:saved,subtotal:t.subtotal,discount:t.discount,taxable:t.taxable,tax:t.tax,roundOn:!!draft.roundOn,roundOff:t.roundOff,total:total,clubSaving:ci.saving,clubId:ci.id,clubNo:ci.no,clubPlan:ci.plan,createdAt:draft.createdAt||now,updatedAt:now};
+  var inv={id:draft.id||newId('i'),seq:seq,no:editing?draft.no:branchPreviewNo('INV',seq),date:draft.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,items:saved,subtotal:t.subtotal,discount:t.discount,taxable:t.taxable,tax:t.tax,roundOn:!!draft.roundOn,roundOff:t.roundOff,total:total,clubSaving:ci.saving,clubId:ci.id,clubNo:ci.no,clubPlan:ci.plan,createdAt:draft.createdAt||now,updatedAt:now};
   var btn=$('#inv-form [type=submit]'); btn.disabled=true;
   put('invoices',inv).then(function(){
     if(pay>0)return writeSplitReceipts(draft,{date:draft.date,invoiceId:inv.id,invoiceNo:inv.no,clientId:c.id,clientName:c.name,createdAt:now});
@@ -2570,7 +2574,7 @@ function trimLogo(lg){
   img.onerror=function(){logoTrim={src:lg.data,out:null,busy:false}};
   img.src=lg.data;
 }
-function bizCtx(){var b=biz(),loc=cityLabel(b.cityId),lg=bizLogo(),t=lg&&logoTrim.src===lg.data&&logoTrim.out;return {name:b.name||'',address:b.address||'',city:loc.city,state:loc.state,pin:b.pin||'',phone:b.phone||'',email:b.email||'',gstin:b.gstin||'',logo:t?t:(lg&&lg.data?{data:lg.data,w:lg.w,h:lg.h,fmt:lg.fmt}:null)}}
+function bizCtx(){var base=biz(),br=activeBranch(),b=Object.assign({},base),loc=cityLabel(base.cityId),lg=br.logo&&br.logo.data?br.logo:bizLogo();['address','phone','email','pin','gstin'].forEach(function(k){if(br[k])b[k]=br[k]});var t=lg&&logoTrim.src===lg.data&&logoTrim.out;return {name:(base.name||'')+(br.name?' · '+br.name:''),address:b.address||'',city:br.city||loc.city,state:br.state||loc.state,pin:b.pin||'',phone:b.phone||'',email:b.email||'',gstin:b.gstin||'',logo:t?t:(lg&&lg.data?{data:lg.data,w:lg.w,h:lg.h,fmt:lg.fmt}:null)}}
 function pdfLib(){var J=window.jspdf&&window.jspdf.jsPDF;if(!J||!window.PDFKIT){toast('The PDF tool hasn’t loaded. Check your connection and try again.');return null}if(!biz().name)toast('Add your business details in Masters › Business Details so they print on the PDF.');return J}
 function invoicePdf(i,x,recs){
   var J=pdfLib(); if(!J) return null;
@@ -2645,7 +2649,7 @@ function filteredReceipts(){
     return true;
   }).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||'')});
 }
-function nextReceiptNo(){var rs=nextSeq(S.receipts.concat(S.phReceipts));return {seq:rs,no:'RCT-'+pad(rs)}}
+function nextReceiptNo(){var rs=nextSeq(S.receipts.concat(S.phReceipts));return {seq:rs,no:branchPreviewNo('RCT',rs)}}
 function recordPayment(billId,clientId,opts){
   opts=opts||{};
   if(readOnly){toast('You need Contributor access to record payments.');return}
@@ -2798,6 +2802,7 @@ function simpleMaster(cfg){
         list.map(function(r){return '<tr class="tr-click" data-row="'+esc(r.id)+'" title="Click to open">'+cfg.cols.map(function(c,ix){if(c.html)return '<td>'+c.html(r)+'</td>';var t=c.text(r);return '<td'+(c.num?' class="num"':'')+'>'+(ix===0?'<strong>'+esc(t)+'</strong>':(t===''?'<span class="sub">—</span>':esc(t)))+'</td>'}).join('')+
           '<td><div class="row-acts w"><button class="btn sm" data-edit="'+esc(r.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(r.id)+'">Delete</button></div></td></tr>'}).join('')+
         '</tbody></table></div><p class="hint">'+list.length+' of '+all.length+' '+esc(cfg.title.toLowerCase())+'</p>';
+      if(cfg.kind==='users')list.forEach(function(r){if(r.assignmentReadOnly){var row=b.querySelector('tr[data-row="'+r.id+'"]');if(row)row.querySelector('.row-acts').hidden=true}});
       $$('[data-edit]',b).forEach(function(x){x.onclick=function(){edit(x.dataset.edit)}});
       $$('tr[data-row]',b).forEach(function(tr){tr.onclick=function(e){if(e.target.closest('button,a,input,select,label'))return;var sel=window.getSelection&&String(window.getSelection());if(sel)return;edit(tr.dataset.row)}});
       $$('[data-del]',b).forEach(function(x){x.onclick=function(){
@@ -2810,6 +2815,7 @@ function simpleMaster(cfg){
   function edit(id){
     if(id&&!canEdit()){toast('Only Admin can edit existing records.');return}
     var r=findIn(cfg.kind,id)||{};
+    if(cfg.kind==='users'&&r.assignmentReadOnly){toast('This user is managed by Main Admin.');return}
     openModal('<h2>'+(id?'Edit ':'Add ')+esc(cfg.singular)+'</h2><form id="mf" novalidate><div class="f-grid">'+
       cfg.fields.map(function(f){
         var lab='<label for="mf-'+f.id+'">'+esc(f.label)+(f.req?' <span class="req">*</span>':'')+'</label>';
@@ -2824,7 +2830,7 @@ function simpleMaster(cfg){
         if(f.type==='pdf') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
         if(f.type==='svcprices') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
         if(f.type==='image') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
-        if(f.type==='checks'){var cv=Array.isArray(r[f.id])?r[f.id]:[];var hid=f.showIf&&(r[f.showIf.field]||'')!==f.showIf.value;return '<div class="field span2" id="mfw-'+f.id+'"'+(hid?' hidden':'')+'><label>'+esc(f.label)+'</label><div style="display:flex;flex-wrap:wrap;gap:6px 18px">'+f.options().map(function(o){return '<label class="check"><input type="checkbox" data-chk="'+f.id+'" value="'+esc(o[0])+'"'+(cv.indexOf(o[0])>=0?' checked':'')+'> '+esc(o[1])+'</label>'}).join('')+'</div></div>'}
+        if(f.type==='checks'){var cv=Array.isArray(r[f.id])?r[f.id]:(f.id==='branchIds'&&id?['main']:[]);var hid=f.showIf&&(r[f.showIf.field]||'')!==f.showIf.value;return '<div class="field span2" id="mfw-'+f.id+'"'+(hid?' hidden':'')+'><label>'+esc(f.label)+'</label><div style="display:flex;flex-wrap:wrap;gap:6px 18px">'+f.options().map(function(o){return '<label class="check"><input type="checkbox" data-chk="'+f.id+'" value="'+esc(o[0])+'"'+(cv.indexOf(o[0])>=0?' checked':'')+'> '+esc(o[1])+'</label>'}).join('')+'</div></div>'}
         if(f.type==='services') return '<div class="field span2"><label>'+esc(f.label)+(f.req?' <span class="req">*</span>':'')+'</label><div id="mf-'+f.id+'"></div></div>';
         if(f.type==='number') return fc+lab+'<input type="number" id="mf-'+f.id+'"'+(f.allowNeg?'':' min="0"')+' step="'+(f.step||'0.01')+'" value="'+esc(v)+'"'+(f.placeholderText?' placeholder="'+esc(f.placeholderText)+'"':'')+'>'+(f.hint?'<span class="hint">'+esc(f.hint)+'</span>':'')+'</div>';
         var inputType=f.type==='email'?'email':(f.type==='password'?'password':'text');
@@ -2951,15 +2957,19 @@ SECTIONS.users=simpleMaster({
     {id:'userId',label:'User ID',req:true,max:40,placeholderText:'e.g. DR001'},
     {id:'email',label:'Email',type:'email',req:true,max:120},
     {id:'password',label:'Password',type:'password',max:128,placeholderText:'Leave blank to keep the current password'},
-    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return ['Admin','Manager','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
+    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','Aesthetics','Consultant/Doctor']:['Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
+    {id:'branchIds',label:'Assigned Branches',type:'checks',options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
+    {id:'defaultBranchId',label:'Default Branch',type:'select',placeholder:function(){return 'Select default branch'},options:function(){return BRANCHES.map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:20},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
     {id:'access',label:'Pages this doctor can see (Appointments and Consultations are always on)',type:'checks',showIf:{field:'role',value:'Consultant/Doctor'},options:function(){return DOC_VIEWS}}],
-  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return r.role||''}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
+  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return r.role||''}},{h:'Branches',text:function(r){return r.role==='Admin'?'All Branches':branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
     {h:'Services performed',num:true,text:function(r){return String(userLineCount(r.id,'performedBy'))}},{h:'Referrals',num:true,text:function(r){return String(userLineCount(r.id,'referredBy'))}}],
   search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+(r.role||'')+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
+    if(o.role!=='Admin'&&(!o.branchIds||!o.branchIds.length))return 'Assign at least one branch.';
+    if(o.defaultBranchId&&o.branchIds.indexOf(o.defaultBranchId)<0)return 'Default Branch must be one of the assigned branches.';
     if(!/^\S+@\S+\.\S+$/.test(o.email||''))return 'Enter a valid email address.';
     if(!id&&!o.password)return 'Enter a password for the new user.';
     if(o.password&&o.password.length<8)return 'Password must be at least 8 characters.';
@@ -3132,7 +3142,7 @@ function lotLabel(b){return b.opening||b.batch==='OPENING'?'Opening stock':(b.ex
 function phMove(id){return findIn('phMoves',id)}
 function fmtExp(e){if(!e)return '';var p=String(e).split('-');return p.length>=2?p[1]+'/'+p[0]:e}
 function expDays(e){if(!e)return null;var p=String(e).split('-').map(Number);var last=new Date(p[0],p[1],0);var t=nowIST();t=new Date(t.getFullYear(),t.getMonth(),t.getDate());return Math.round((last-t)/86400000)}
-function phNextNo(type){var seq=nextSeq(S.phMoves.filter(function(m){return m.type===type}));return {seq:seq,no:PH_PREFIX[type]+'-'+pad(seq)}}
+function phNextNo(type){var seq=nextSeq(S.phMoves.filter(function(m){return m.type===type}));return {seq:seq,no:branchPreviewNo(type==='Expiry'?'EXPIRY':PH_PREFIX[type],seq)}}
 function phPartyName(m){
   if(m.type==='Purchase') return m.supplierName||(findIn('phSuppliers',m.supplierId)||{}).name||'';
   if(m.type==='Sale'||m.type==='Return') return m.clientName||m.customerName||'Walk-in customer';
@@ -3935,7 +3945,7 @@ function editAppt(id,preset){
         var hit=apBusy(d,st.staffIds,id).filter(function(x){return toMin(f)<x.to&&toMin(t)>x.from});
         if(hit.length){var h=hit[0].appt,who=apStaff(h).filter(function(u){return st.staffIds.indexOf(u)>=0}).map(userName).join(', ');return show(who+' is already booked from '+fmtTime(apFrom(h))+' to '+fmtTime(apTo(h))+' ('+h.no+', '+h.clientName+'). Choose another time.')}
         var now=new Date().toISOString(), seq=id?base.seq:nextSeq(S.aeAppts);
-        var obj={id:id||newId('ap'),seq:seq,no:id?base.no:'APT-'+pad(seq),date:d,from:f,to:t,type:type,procedureId:type==='Procedure'?pr.id:'',procedureName:type==='Procedure'?pr.name:'',quoteId:it?it.q.id:'',quoteLineId:it?it.st.key:'',quoteNo:it?it.q.no:'',clientId:c.id,clientName:c.name,clientPhone:c.phone||'',staffIds:meIfDoc(st.staffIds.slice()),status:base?(a._resched?'Booked':(base.status||'Booked')):'Booked',createdAt:(base&&base.createdAt)||now,updatedAt:now};
+        var obj={id:id||newId('ap'),seq:seq,no:id?base.no:branchPreviewNo('APT',seq),date:d,from:f,to:t,type:type,procedureId:type==='Procedure'?pr.id:'',procedureName:type==='Procedure'?pr.name:'',quoteId:it?it.q.id:'',quoteLineId:it?it.st.key:'',quoteNo:it?it.q.no:'',clientId:c.id,clientName:c.name,clientPhone:c.phone||'',staffIds:meIfDoc(st.staffIds.slice()),status:base?(a._resched?'Booked':(base.status||'Booked')):'Booked',createdAt:(base&&base.createdAt)||now,updatedAt:now};
         var btn=q('[type=submit]');btn.disabled=true;
         put('aeAppts',obj).then(function(){closeModal();toast(obj.no+(id?' updated':' booked for '+fmtDate(d)+', '+fmtTime(f)+' to '+fmtTime(t)+' IST'));if(apF.view==='day'&&apF.date!==d){apF.date=d;if(current==='ae-appointments')go(current)}}).catch(function(e2){btn.disabled=false;show(errText(e2))});
       };
@@ -4084,7 +4094,7 @@ function conApptHint(){
 function conFormUpdate(){
   var d=conDraft; if(!d) return;
   var no=$('#cf-no',work); if(!no) return;
-  no.textContent=d.id?d.no:(ready()?'CON-'+pad(nextSeq(S.aeCons)):'…');
+  no.textContent=d.id?d.no:(ready()?branchPreviewNo('CON',nextSeq(S.aeCons)):'…');
   conCombos.forEach(function(c){c.refresh()});
   var act=document.activeElement; if(!(act&&act.id==='cf-appt')) conFillAppts();
 }
@@ -4185,7 +4195,7 @@ function conSave(){
   var procs=d.procs.filter(function(p){return p.procId});
   for(var j=0;j<procs.length;j++){var sN=+procs[j].sessions,cpr=findIn('aeProcs',procs[j].procId);if(procPU(cpr)){if(!(sN>0))return show('Enter the '+(cpr.unitName||'units')+' for '+procs[j].name+'.')}else if(!(sN>=1)||Math.round(sN)!==sN) return show('Sessions for '+procs[j].name+' must be a whole number of at least 1.')}
   var now=new Date().toISOString(), editing=!!d.id, seq=editing?d.seq:nextSeq(S.aeCons);
-  var obj={id:d.id||newId('cn'),seq:seq,no:editing?d.no:'CON-'+pad(seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',apptId:a.id,apptNo:a.no,staffIds:meIfDoc(apStaff(a)),doctor:meIfDoc(apStaff(a)).map(userName).filter(Boolean).join(', '),
+  var obj={id:d.id||newId('cn'),seq:seq,no:editing?d.no:branchPreviewNo('CON',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',apptId:a.id,apptNo:a.no,staffIds:meIfDoc(apStaff(a)),doctor:meIfDoc(apStaff(a)).map(userName).filter(Boolean).join(', '),
     age:String(d.age||'').trim(),marital:d.marital||'',weight:String(d.weight||'').trim(),systemic:String(d.systemic||'').trim(),diagnosis:String(d.diagnosis||'').trim(),observations:String(d.observations||'').trim(),rxDiag:d.rxDiag!==false,rxObs:d.rxObs!==false,rxProcs:d.rxProcs!==false,
     meds:meds.map(function(m){return {itemId:m.itemId,name:m.name,dose:String(m.dose).trim(),food:m.food||'',duration:String(m.duration).trim(),notes:String(m.notes||'').trim()}}),
     procs:procs.map(function(p){var pr=findIn('aeProcs',p.procId)||{},pu=procPU(pr);return Object.assign({procId:p.procId,name:p.name,sessions:+p.sessions,price:+pr.price||0,gst:+pr.gst||0},pu?{perUnit:true,units:+p.sessions,unitName:pr.unitName||'units'}:{})}),
@@ -4360,7 +4370,7 @@ function openConsent(quoteId,lineKey,onDone){
   q$('#csf').onsubmit=function(e){
     e.preventDefault(); err.hidden=true;
     var now=new Date().toISOString(), seq=nextSeq(S.aeConsents);
-    var base={id:newId('cs'),seq:seq,no:'CNS-'+pad4(seq),clientId:q.clientId,clientName:cl.name,clientPhone:cl.phone||'',quoteId:q.id,quoteNo:q.no,quoteLineId:lineKey,procId:ln.l.procId,procName:ln.l.name,createdAt:now,updatedAt:now};
+    var base={id:newId('cs'),seq:seq,no:branchPreviewNo('CNS',seq),clientId:q.clientId,clientName:cl.name,clientPhone:cl.phone||'',quoteId:q.id,quoteNo:q.no,quoteLineId:lineKey,procId:ln.l.procId,procName:ln.l.name,createdAt:now,updatedAt:now};
     var btn=q$('[type=submit]');
     var finish=function(obj){btn.disabled=true;put('aeConsents',obj).then(function(){closeModal();toast(obj.no+' saved. Consent for '+obj.procName+' is on record.');if(onDone)onDone(obj)}).catch(function(e2){btn.disabled=false;show(errText(e2))})};
     if(st.tab==='sign'){
@@ -4441,8 +4451,8 @@ function getAssets(){
 /* files on your own server (Hostinger): stored privately, served only to logged-in users */
 var serverAssets={
   upload:function(blob,o){var fd=new FormData();fd.append('action','file_upload');fd.append('file',blob,'upload');
-    return fetch('api/index.php',{method:'POST',body:fd}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok||!x.id)throw new Error(x.error||'Upload failed.');return {id:x.id,url:blobUrl(x.id,(o&&o.type)||blob.type)}})})},
-  delete:function(id){return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'file_delete',id:id})}).then(function(r){if(!r.ok)throw new Error('Delete failed.')})}
+    return fetch('api/index.php',{method:'POST',headers:{'X-Clinic-Branch':ACTIVE_BRANCH||''},body:fd}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok||!x.id)throw new Error(x.error||'Upload failed.');return {id:x.id,url:blobUrl(x.id,(o&&o.type)||blob.type)}})})},
+  delete:function(id){return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Clinic-Branch':ACTIVE_BRANCH||''},body:JSON.stringify({action:'file_delete',id:id})}).then(function(r){if(!r.ok)throw new Error('Delete failed.')})}
 };
 /* PDF upload box: shows the file, with Replace and Remove */
 function pdfField(host,get,set,opt){
@@ -4492,7 +4502,7 @@ function pdfsField(host,get,set){
 }
 function procEdu(p){return !p?[]:(Array.isArray(p.eduPdfs)&&p.eduPdfs.length?p.eduPdfs:(p.eduPdf&&p.eduPdf.id?[p.eduPdf]:[]))}
 /* uploaded files live at /_blob/<id> on claude.ai; a local copy keeps them in data/files/ */
-function blobUrl(id,type){return window.claude?'/_blob/'+id:storeMode==='live'?'api/index.php?action=file&id='+encodeURIComponent(id):'data/files/'+id+(type==='application/pdf'?'.pdf':(type==='image/png'?'.png':'.jpg'))}
+function blobUrl(id,type){return window.claude?'/_blob/'+id:storeMode==='live'?'api/index.php?action=file&branchId='+encodeURIComponent(ACTIVE_BRANCH)+'&id='+encodeURIComponent(id):'data/files/'+id+(type==='application/pdf'?'.pdf':(type==='image/png'?'.png':'.jpg'))}
 function photoSrc(p){return p?(p.id?blobUrl(p.id,'image/jpeg'):(p.data||'')):''}
 function sesNew(){return {id:null,units:'',date:todayStr(),clientId:'',clientName:'',quoteId:'',lineKey:'',apptId:'',staffIds:meIfDoc([]),procNotes:'',outcomeNotes:'',rxProc:true,rxOutcome:true,meds:[conBlankMed()],photos:{},consumables:[],consTouched:false,consFor:''}}
 function sesLine(q,key){var out=null;(q&&q.lines||[]).some(function(l,i){if(qtLineKey(q,l,i)===key){out={l:l,i:i};return true}});return out}
@@ -4764,7 +4774,7 @@ function sesUpload(k,file){
 function sesFormUpdate(){
   var d=sesDraft; if(!d) return;
   var no=$('#sf-no',work); if(!no) return;
-  no.textContent=d.id?d.no:(ready()?'SES-'+pad(nextSeq(S.aeSessions)):'…');
+  no.textContent=d.id?d.no:(ready()?branchPreviewNo('SES',nextSeq(S.aeSessions)):'…');
   sesCombos.forEach(function(c){c.refresh()});
   var act=document.activeElement; if(!(act&&(act.id==='sf-qt'||act.id==='sf-line'||act.id==='sf-appt'))) sesFillQuotes();
 }
@@ -4793,7 +4803,7 @@ function sesSave(){
   for(var k=0;k<meds.length;k++){if(!String(meds[k].dose||'').trim()) return show('Choose the dose for '+meds[k].name+'.');if(!String(meds[k].duration||'').trim()) return show('Enter the duration for '+meds[k].name+'.')}
   var photos={}; Object.keys(d.photos).forEach(function(k2){var p=d.photos[k2];photos[k2]=p.id?{id:p.id}:{data:p.data}});
   var now=new Date().toISOString(), editing=!!d.id, seq=editing?d.seq:nextSeq(S.aeSessions);
-  var obj={id:d.id||newId('se'),seq:seq,no:editing?d.no:'SES-'+pad(seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
+  var obj={id:d.id||newId('se'),seq:seq,no:editing?d.no:branchPreviewNo('SES',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
     quoteId:q.id,quoteNo:q.no,quoteLineId:d.lineKey,procId:ln.l.procId,procName:ln.l.name,apptId:a?a.id:'',apptNo:a?a.no:'',
     staffIds:meIfDoc(d.staffIds.slice()),performedBy:meIfDoc(d.staffIds.slice()).map(userName).filter(Boolean).join(', '),
     procNotes:String(d.procNotes||'').trim(),outcomeNotes:String(d.outcomeNotes||'').trim(),rxProc:d.rxProc!==false,rxOutcome:d.rxOutcome!==false,
@@ -5100,7 +5110,7 @@ function aiRenderTotals(){
 function aiFormUpdate(){
   var d=aiDraft; if(!d) return;
   var no=$('#af-no',work); if(!no) return;
-  no.textContent=d.id?d.no:(ready()?'INV-'+pad(nextSeq(S.aeInvoices)):'…');
+  no.textContent=d.id?d.no:(ready()?branchPreviewNo('INV',nextSeq(S.aeInvoices)):'…');
   aiCombos.forEach(function(c){c.refresh()});
   var act=document.activeElement; if(!(act&&act.closest&&act.closest('#af-pending'))) aiRenderPending();
 }
@@ -5133,7 +5143,7 @@ function aiSave(){
   var editing=!!d.id, pay=0;
   if(!editing){pay=splitTotal(d);var pe=splitError(d,false);if(pe)return show(pe)}
   var now=new Date().toISOString(), seq=editing?d.seq:nextSeq(S.aeInvoices);
-  var obj={id:d.id||newId('ai'),seq:seq,no:editing?d.no:'INV-'+pad(seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
+  var obj={id:d.id||newId('ai'),seq:seq,no:editing?d.no:branchPreviewNo('INV',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
     lines:lines.map(function(l){var z=aiCalc(l);return Object.assign(l.perUnit?{perUnit:true,unitName:l.unitName||'units'}:{},{lid:l.lid,src:l.src,srcId:l.srcId||'',quoteId:l.quoteId||'',quoteLineId:l.quoteLineId||'',ref:l.ref||'',procId:l.procId||'',name:l.name,sac:l.sac||'',qty:+l.qty,rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:z.amount,disc:z.disc,net:z.net,tax:z.tax,total:z.total})}),
     amount:t.amount,discount:t.discount,net:t.net,tax:t.tax,otherDesc:String(d.otherDesc||'').trim(),other:t.other,otherGst:+d.otherGst||0,otherTax:t.otherTax,roundOn:!!d.roundOn,roundOff:t.roundOff,total:t.total,createdAt:d.createdAt||now,updatedAt:now};
   var btn=$('#ai-form [type=submit]'); btn.disabled=true;
@@ -5383,7 +5393,7 @@ function deptOpeningDialog(dk){
     for(var i=0;i<trs.length;i++){var tr=trs[i],id=tr.dataset.oi,it=phItem(id),n=secQty(it),full=+tr.querySelector('.do-full').value||0,loose=+tr.querySelector('.do-loose').value||0;
       if(full<0||loose<0||Math.round(full)!==full){err.textContent='Check the quantities for '+it.name+'. Full pieces must be a whole number.';err.hidden=false;return}
       if(n>1&&loose>=n){err.textContent='Secondary qty for '+it.name+' must be less than '+n+'. Count the extra as full pieces.';err.hidden=false;return}
-      var docId=dk+'_'+id, old=findIn('deptOpen',docId), qty=r2(full*n+loose);
+      var docId=(ACTIVE_BRANCH==='main'?'':ACTIVE_BRANCH+'_')+dk+'_'+id, old=findIn('deptOpen',docId), qty=r2(full*n+loose);
       if(qty>0) {if(!old||+old.qty!==qty||old.date!==d)ops.push(put('deptOpen',{id:docId,dept:dk,itemId:id,name:it.name,full:full,loose:loose,qty:qty,date:d,createdAt:old&&old.createdAt||now,updatedAt:now}))}
       else if(old) ops.push(remove('deptOpen',docId));
     }
@@ -5406,7 +5416,7 @@ function deptUsageDialog(dk,id){
     if(!d){err.textContent='Choose the date.';err.hidden=false;return}
     if(!lines.length){err.textContent='Add at least one item with a quantity.';err.hidden=false;return}
     var now=new Date().toISOString(), seq=u?u.seq:nextSeq(S.deptUsage.filter(function(x){return x.dept===dk}));
-    var obj={id:u?u.id:newId('du'),seq:seq,no:u?u.no:(dk==='spa'?'SPU-':'AEU-')+pad(seq),dept:dk,date:d,note:m.querySelector('#du-note').value.trim(),lines:lines,createdAt:u?u.createdAt:now,updatedAt:now};
+    var obj={id:u?u.id:newId('du'),seq:seq,no:u?u.no:branchPreviewNo(dk==='spa'?'SPU':'AEU',seq),dept:dk,date:d,note:m.querySelector('#du-note').value.trim(),lines:lines,createdAt:u?u.createdAt:now,updatedAt:now};
     var btn=m.querySelector('[type=submit]'); btn.disabled=true;
     put('deptUsage',obj).then(function(){closeModal();toast(obj.no+' saved')}).catch(function(e2){btn.disabled=false;err.textContent=errText(e2);err.hidden=false});
   };
@@ -5454,7 +5464,7 @@ function openRefund(clientId){
     var c=clientById(st.cid),amt=r2(+m.querySelector('#rf-amt').value||0),adv=advOf(st.cid);
     var bad=!c?'Choose the client.':(!(amt>0)?'Enter the amount.':(amt>adv+0.004?'The refund can\u2019t be more than the advance ('+money(adv)+').':''));if(bad){er.textContent=bad;er.hidden=false;return}
     var seq=nextSeq(S.refunds),now=new Date().toISOString(),b=m.querySelector('[type=submit]');b.disabled=true;
-    put('refunds',{id:newId('rf'),seq:seq,no:'RFD-'+pad(seq),date:m.querySelector('#rf-date').value||todayStr(),clientId:c.id,clientName:c.name,clientPhone:c.phone||'',amount:amt,mode:m.querySelector('#rf-mode').value,reference:m.querySelector('#rf-ref').value.trim(),reason:m.querySelector('#rf-why').value.trim(),by:(CURRENT_USER&&CURRENT_USER.name)||'',createdAt:now,updatedAt:now})
+    put('refunds',{id:newId('rf'),seq:seq,no:branchPreviewNo('RFD',seq),date:m.querySelector('#rf-date').value||todayStr(),clientId:c.id,clientName:c.name,clientPhone:c.phone||'',amount:amt,mode:m.querySelector('#rf-mode').value,reference:m.querySelector('#rf-ref').value.trim(),reason:m.querySelector('#rf-why').value.trim(),by:(CURRENT_USER&&CURRENT_USER.name)||'',createdAt:now,updatedAt:now})
       .then(function(){closeModal();toast('Refund of '+money(amt)+' to '+c.name+' saved.');go(current)}).catch(function(x){b.disabled=false;er.textContent=errText(x);er.hidden=false})};
 }
 /* consultation closed without a quotation (latest close/reopen event; making a quotation reopens it) */
@@ -5726,7 +5736,7 @@ function qtConHint(){
 function qtFormUpdate(){
   var d=qtDraft; if(!d) return;
   var no=$('#qf-no',work); if(!no) return;
-  no.textContent=d.id?d.no:(ready()?'QTN-'+pad(nextSeq(S.aeQuotes)):'…');
+  no.textContent=d.id?d.no:(ready()?branchPreviewNo('QTN',nextSeq(S.aeQuotes)):'…');
   qtCombos.forEach(function(c){c.refresh()});
   var act=document.activeElement; if(!(act&&act.id==='qf-con')) qtFillCons();
 }
@@ -5807,7 +5817,7 @@ function qtSave(){
     }
   }
   var now=new Date().toISOString(), editing=!!d.id, seq=editing?d.seq:nextSeq(S.aeQuotes);
-  var obj={id:d.id||newId('qt'),seq:seq,no:editing?d.no:'QTN-'+pad(seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',conId:con.id,conNo:con.no,doctor:con.doctor||'',payOverride:!!(editing&&(findIn('aeQuotes',d.id)||{}).payOverride),
+  var obj={id:d.id||newId('qt'),seq:seq,no:editing?d.no:branchPreviewNo('QTN',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',conId:con.id,conNo:con.no,doctor:con.doctor||'',payOverride:!!(editing&&(findIn('aeQuotes',d.id)||{}).payOverride),
     lines:lines.map(function(l){var x=qtLine(l);return Object.assign({lid:l.lid||newId('ql'),procId:l.procId,name:l.name,sac:l.sac||'',sessions:+l.sessions},qlPU(l)?{perUnit:true,units:r2(+l.units),unitName:qlUnit(l)}:{},{rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:x.amount,disc:x.disc,net:x.net,tax:x.tax,total:x.total})}),
     amount:t.amount,discount:t.discount,net:t.net,tax:t.tax,otherDesc:String(d.otherDesc||'').trim(),other:t.other,otherGst:+d.otherGst||0,otherTax:t.otherTax,roundOn:!!d.roundOn,roundOff:t.roundOff,total:t.total,createdAt:d.createdAt||now,updatedAt:now};
   var btn=$('#qt-form [type=submit]'); btn.disabled=true;
@@ -6133,9 +6143,9 @@ function sellMembership(cid){
     if(msg){err.textContent=msg;err.hidden=false;return}
     var btn=m.querySelector('[type=submit]'); btn.disabled=true;
     var now=new Date().toISOString(), seq=nextSeq(S.members), iseq=nextSeq(S.invoices), pc=memPriceCalc(p,true);
-    var mem={id:newId('mm'),seq:seq,no:'MEM-'+pad(seq),date:st.date,start:st.date,expiry:st.expiry,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
+    var mem={id:newId('mm'),seq:seq,no:branchPreviewNo('MEM',seq),date:st.date,start:st.date,expiry:st.expiry,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
       planId:p.id,planName:p.name,price:pc.price,gst:+p.gst||0,value:r2(p.value),serviceIds:(p.serviceIds||[]).slice(),terms:p.terms||'',invoiceId:'',invoiceNo:'',createdAt:now,updatedAt:now};
-    var inv={id:newId('i'),seq:iseq,no:'INV-'+pad(iseq),date:st.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,
+    var inv={id:newId('i'),seq:iseq,no:branchPreviewNo('INV',iseq),date:st.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,
       items:[{serviceId:'',memItem:true,name:p.name+' Package',note:'Services worth '+money(p.value)+' · valid '+fmtDate(st.date)+' to '+fmtDate(st.expiry)+' · '+mem.no+' · Covers: '+((p.serviceIds||[]).length<=3?memCoverNames(p.serviceIds):(p.serviceIds.length+' services, listed on the package')),sac:p.sac||'',qty:1,rate:pc.price,discPct:0,disc:0,gst:+p.gst||0,amount:pc.price,tax:pc.tax,total:r2(pc.price+pc.tax),consumables:[]}],
       subtotal:pc.price,discount:0,taxable:pc.price,tax:pc.tax,roundOn:true,roundOff:pc.roundOff,total:pc.total,memSaleId:mem.id,memNo:mem.no,createdAt:now,updatedAt:now};
     mem.invoiceId=inv.id; mem.invoiceNo=inv.no;
@@ -6240,13 +6250,13 @@ function saveWithMembership(sp,c,show){
   var pe=splitError(draft,false);if(pe)return show(pe);
   if(!sp.inv.length&&pay>0) return show('Nothing to pay: the package covers this whole bill. Clear the payment amount.');
   var rseq=nextSeq(S.redemptions);
-  var red={id:newId('rd'),seq:rseq,no:'RED-'+pad(rseq),date:draft.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',memId:sp.m.id,memNo:sp.m.no,memPlan:sp.m.planName,
+  var red={id:newId('rd'),seq:rseq,no:branchPreviewNo('RED',rseq),date:draft.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',memId:sp.m.id,memNo:sp.m.no,memPlan:sp.m.planName,
     items:sp.slip.map(function(it){var rec=itemRecord(it);return {consumables:rec.consumables,serviceId:rec.serviceId,name:rec.name,qty:rec.qty,rate:rec.rate,discPct:rec.discPct,disc:rec.disc,worth:it.worth,partial:!!it.partial,performedBy:rec.performedBy,performedByName:rec.performedByName,referredBy:rec.referredBy,referredByName:rec.referredByName}}),
     worth:sp.used,balBefore:sp.bal,balAfter:sp.after,invoiceId:'',invoiceNo:'',createdAt:now,updatedAt:now};
   var inv=null;
   if(sp.inv.length){
     var t=sumItems(sp.inv), seq=nextSeq(S.invoices);
-    inv={id:newId('i'),seq:seq,no:'INV-'+pad(seq),date:draft.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,items:sp.inv.map(itemRecord),clubSaving:clubInfo(sp.inv).saving,clubId:clubInfo(sp.inv).id,clubNo:clubInfo(sp.inv).no,clubPlan:clubInfo(sp.inv).plan,subtotal:t.subtotal,discount:t.discount,taxable:t.taxable,tax:t.tax,roundOn:!!draft.roundOn,roundOff:t.roundOff,total:t.total,redemptionId:red.id,redemptionNo:red.no,createdAt:now,updatedAt:now};
+    inv={id:newId('i'),seq:seq,no:branchPreviewNo('INV',seq),date:draft.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,items:sp.inv.map(itemRecord),clubSaving:clubInfo(sp.inv).saving,clubId:clubInfo(sp.inv).id,clubNo:clubInfo(sp.inv).no,clubPlan:clubInfo(sp.inv).plan,subtotal:t.subtotal,discount:t.discount,taxable:t.taxable,tax:t.tax,roundOn:!!draft.roundOn,roundOff:t.roundOff,total:t.total,redemptionId:red.id,redemptionNo:red.no,createdAt:now,updatedAt:now};
     red.invoiceId=inv.id; red.invoiceNo=inv.no;
   }
   var btn=$('#inv-form [type=submit]'); btn.disabled=true;
@@ -6425,9 +6435,9 @@ function sellClub(cid){
     if(msg){err.textContent=msg;err.hidden=false;return}
     var btn=m.querySelector('[type=submit]'); btn.disabled=true;
     var now=new Date().toISOString(), seq=nextSeq(S.clubs), iseq=nextSeq(S.invoices), pc=memPriceCalc({price:p.fee,gst:p.gst},true);
-    var mem={id:newId('cm'),seq:seq,no:'MSP-'+pad(seq),date:st.date,start:st.date,expiry:st.expiry,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
+    var mem={id:newId('cm'),seq:seq,no:branchPreviewNo('MSP',seq),date:st.date,start:st.date,expiry:st.expiry,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
       planId:p.id,planName:p.name,fee:pc.price,gst:+p.gst||0,invoiceId:'',invoiceNo:'',createdAt:now,updatedAt:now};
-    var inv={id:newId('i'),seq:iseq,no:'INV-'+pad(iseq),date:st.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,
+    var inv={id:newId('i'),seq:iseq,no:branchPreviewNo('INV',iseq),date:st.date,clientId:c.id,clientName:c.name,clientPhone:c.phone,
       items:[{serviceId:'',memItem:true,name:p.name+' Membership',note:'Valid '+fmtDate(st.date)+' to '+fmtDate(st.expiry)+' · '+mem.no+' · member prices on selected services'+(p.terms?' · '+p.terms:''),sac:p.sac||'',qty:1,rate:pc.price,discPct:0,disc:0,gst:+p.gst||0,amount:pc.price,tax:pc.tax,total:r2(pc.price+pc.tax),consumables:[]}],
       subtotal:pc.price,discount:0,taxable:pc.price,tax:pc.tax,roundOn:true,roundOff:pc.roundOff,total:pc.total,clubSaleId:mem.id,clubSaleNo:mem.no,createdAt:now,updatedAt:now};
     mem.invoiceId=inv.id; mem.invoiceNo=inv.no;
@@ -6464,7 +6474,7 @@ function bringForwardClub(cid){
     if(msg){err.textContent=msg;err.hidden=false;return}
     var btn=m.querySelector('[type=submit]');btn.disabled=true;
     var now=new Date().toISOString(),seq=nextSeq(S.clubs);
-    var mem={id:newId('cm'),seq:seq,no:'MSP-'+pad(seq),date:todayStr(),start:start||'',expiry:exp,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
+    var mem={id:newId('cm'),seq:seq,no:branchPreviewNo('MSP',seq),date:todayStr(),start:start||'',expiry:exp,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
       planId:p.id,planName:p.name,fee:0,gst:0,invoiceId:'',invoiceNo:'',broughtForward:true,note:m.querySelector('#bf-note').value.trim(),createdAt:now,updatedAt:now};
     put('clubs',mem).then(function(){closeModal();toast(c.name+' added as a member till '+fmtDate(exp));viewClub(mem.id)})
       .catch(function(e2){btn.disabled=false;err.textContent=errText(e2);err.hidden=false});
@@ -6654,9 +6664,9 @@ function bulkPut(kind,objs){
   if(!window.claude&&storeMode==='live'&&kind!=='users'){
     var chunks=[];for(var i=0;i<objs.length;i+=300)chunks.push(objs.slice(i,i+300));
     return chunks.reduce(function(p,ch){return p.then(function(){
-      return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bulk',collection:COL[kind],records:ch.map(function(o){var d=Object.assign({},o);delete d.id;return {id:o.id,data:d}})})})
+      return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Clinic-Branch':ACTIVE_BRANCH||''},body:JSON.stringify({action:'bulk',collection:COL[kind],records:ch.map(function(o){var d=Object.assign({},o);delete d.id;return {id:o.id,data:d}})})})
         .then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok)throw new Error(x.error||'Import failed.');
-          ch.forEach(function(o){var l=S[kind],k=l.findIndex(function(z){return z.id===o.id});if(k>=0)l[k]=o;else l.push(o)});scheduleRefresh()})});
+          (x.records||ch).forEach(function(o){var l=S[kind],k=l.findIndex(function(z){return z.id===o.id});if(k>=0)l[k]=o;else l.push(o)});scheduleRefresh()})});
     })},Promise.resolve());
   }
   return objs.reduce(function(p,o){return p.then(function(){return put(kind,o)})},Promise.resolve());
@@ -6762,7 +6772,7 @@ function supPayDialog(sid,purchaseId){
     if(msg){err.textContent=msg;err.hidden=false;return}
     var btn=m.querySelector('[type=submit]');btn.disabled=true;
     var seq=nextSeq(S.phPays), pm=st.pid&&phMove(st.pid);
-    var obj={id:newId('sp'),seq:seq,no:'SPY-'+pad(seq),date:d,supplierId:sup.id,supplierName:sup.name,purchaseId:pm?pm.id:'',purchaseNo:pm?pm.no:'',amount:amt,mode:m.querySelector('#sp-mode').value,reference:m.querySelector('#sp-ref').value.trim(),note:m.querySelector('#sp-note').value.trim(),createdAt:new Date().toISOString()};
+    var obj={id:newId('sp'),seq:seq,no:branchPreviewNo('SPY',seq),date:d,supplierId:sup.id,supplierName:sup.name,purchaseId:pm?pm.id:'',purchaseNo:pm?pm.no:'',amount:amt,mode:m.querySelector('#sp-mode').value,reference:m.querySelector('#sp-ref').value.trim(),note:m.querySelector('#sp-note').value.trim(),createdAt:new Date().toISOString()};
     put('phPays',obj).then(function(){closeModal();toast(obj.no+' saved: '+money(amt)+' to '+sup.name)}).catch(function(e2){btn.disabled=false;err.textContent=errText(e2);err.hidden=false});
   };
 }
@@ -7094,7 +7104,7 @@ function waFirst(n){return String(n||'').trim().split(/\s+/)[0]||'there'}
 function waSesProc(s){var q=findIn('aeQuotes',s.quoteId),ln=q&&sesLine(q,s.quoteLineId),pid=s.procId||(ln&&ln.l&&ln.l.procId)||'';return {id:pid,proc:findIn('aeProcs',pid),name:(ln&&ln.l&&ln.l.name)||s.procName||''}}
 /* what to send for one document */
 function waBuild(kind,id){
-  var B=biz().name||'us', o=null, d;
+  var B=bizCtx().name||'us', o=null, d;
   if(kind==='inv'){d=invById(id);if(!d||d.cancelled)return null;
     var pm=paidMap(),x=invInfo(d,pm),recs=activeVouchers('receipts').filter(function(r){return r.invoiceId===id}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')});
     var linked=r2(recs.reduce(function(s2,r){return s2+(+r.amount||0)},0)),memPart=r2(Math.min(+d.memPaid||0,x.paid)),fromAdv=r2(Math.max(0,x.paid-Math.min(linked,x.paid)-memPart));
@@ -7132,7 +7142,7 @@ function waRun(){
   if((j.kind!=='edu')&&(!b.pdf||!b.pdf.data)){if(j.manual)toast('The PDF could not be created.');return next()}
   var body={action:'wa_send',group:b.group,kind:b.kind,docId:b.docId,docNo:b.docNo,clientId:b.clientId,clientName:b.clientName,to:b.to,params:b.params,dedupe:b.dedupe||'',manual:j.manual};
   if(b.pdf){body.pdf=waB64(b.pdf.data);body.filename=b.pdf.name}else{body.fileId=b.fileId;body.filename=b.filename}
-  fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok)throw new Error(x.error||'Request failed.');return x})})
+  fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Clinic-Branch':ACTIVE_BRANCH||''},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok)throw new Error(x.error||'Request failed.');return x})})
     .then(function(x){
       if(x.log){var i=S.waLog.findIndex(function(l){return l.id===x.log.id});if(i<0)S.waLog.push(x.log);scheduleRefresh()}
       var what=WA_LABEL[b.group]||'Message';
@@ -7290,7 +7300,7 @@ var EXP_CATS=[['Rent',false],['Salaries',true],['Electricity',false],['Internet 
 var SEQ_FLOOR={};
 /* expenses and vendor payments are partly hidden per user, so number them after the highest number on the server */
 function seqAfter(kind){var m=+SEQ_FLOOR[kind]||0;S[kind].forEach(function(x){m=Math.max(m,+x.seq||0)});SEQ_FLOOR[kind]=m+1;return m+1}
-function isMgr(){return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'}
+function isMgr(){return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'}
 function myDeptName(){return CURRENT_USER&&!isMgr()?DEPT_NAME[{Spa:'spa',Aesthetics:'aes',Pharmacy:'pha'}[CURRENT_USER.role]]||'':''}
 function expCatsFor(cur){return S.expCats.filter(function(c){return (!c.adminOnly||isAdmin())&&((c.status||'Active')==='Active'||c.id===cur)}).sort(function(a,b){return byText(a.name,b.name)})}
 function expPaidNow(e){return !!e.paidNow}
@@ -7382,7 +7392,7 @@ function editExpense(id){
     if(msg){err.textContent=msg;err.hidden=false;return}
     var btn=m.querySelector('[type=submit]'); btn.disabled=true;
     var now=new Date().toISOString(), seq=e?e.seq:seqAfter('expenses');
-    var obj={id:e?e.id:newId('ex'),seq:seq,no:e?e.no:'EXP-'+pad(seq),date:d,dept:mine||m.querySelector('#ex-dept').value,catId:c.id,catName:c.name,adminOnly:!!c.adminOnly,
+    var obj={id:e?e.id:newId('ex'),seq:seq,no:e?e.no:branchPreviewNo('EXP',seq),date:d,dept:mine||m.querySelector('#ex-dept').value,catId:c.id,catName:c.name,adminOnly:!!c.adminOnly,
       vendorId:v?v.id:'',vendorName:v?v.name:'',billNo:m.querySelector('#ex-bill').value.trim(),amount:k.amount,gst:k.gst,tax:k.tax,total:k.total,
       paidNow:st.paidNow,mode:st.paidNow?m.querySelector('#ex-mode').value:'',reference:st.paidNow?m.querySelector('#ex-ref').value.trim():'',billFile:st.billFile||null,note:m.querySelector('#ex-note').value.trim(),
       createdAt:e?e.createdAt:now,updatedAt:now,createdBy:e?e.createdBy||'':(CURRENT_USER?CURRENT_USER.name:'')};
@@ -7492,7 +7502,7 @@ function vendorPayDialog(vid,expenseId,onDone){
     if(msg){err.textContent=msg;err.hidden=false;return}
     var btn=m.querySelector('[type=submit]');btn.disabled=true;
     var seq=seqAfter('vpays'), ex=st.eid&&findIn('expenses',st.eid);
-    var obj={id:newId('vp'),seq:seq,no:'VPY-'+pad(seq),date:d,vendorId:v.id,vendorName:v.name,expenseId:ex?ex.id:'',expenseNo:ex?ex.no:'',dept:ex?ex.dept:(mine||DEPT_NAME[dept]||'Common'),adminOnly:!!(ex&&ex.adminOnly),
+    var obj={id:newId('vp'),seq:seq,no:branchPreviewNo('VPY',seq),date:d,vendorId:v.id,vendorName:v.name,expenseId:ex?ex.id:'',expenseNo:ex?ex.no:'',dept:ex?ex.dept:(mine||DEPT_NAME[dept]||'Common'),adminOnly:!!(ex&&ex.adminOnly),
       amount:amt,mode:m.querySelector('#vp-mode').value,reference:m.querySelector('#vp-ref').value.trim(),note:m.querySelector('#vp-note').value.trim(),createdAt:new Date().toISOString(),createdBy:CURRENT_USER?CURRENT_USER.name:''};
     put('vpays',obj).then(function(){closeModal();toast(obj.no+' saved: '+money(amt)+' to '+v.name);if(onDone)onDone(obj)}).catch(function(e2){btn.disabled=false;err.textContent=errText(e2);err.hidden=false});
   };
@@ -7840,6 +7850,7 @@ var curView='home';
 function show(view){
   if(view==='spa'&&!SPA_ON)view='home';
   curView=view; document.documentElement.classList.remove('resuming');
+  if(view==='home'&&isAdmin()&&BRANCH_DASH)loadBranchDashboard();
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
   window.scrollTo(0,0); closeModal();
@@ -7873,21 +7884,22 @@ $$('.mi[data-key]').forEach(function(b){b.addEventListener('click',function(){se
 $$('.mgroup').forEach(function(t){var sub=$('#'+t.getAttribute('aria-controls'));t.onclick=function(){var open=t.getAttribute('aria-expanded')!=='true';t.setAttribute('aria-expanded',String(open));sub.hidden=!open}});
 
 function roleKeys(){
-  if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager')return null;
+  if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return null;
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(CURRENT_USER.role==='Consultant/Doctor'){var acc=Array.isArray(CURRENT_USER.access)?CURRENT_USER.access:[];return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}).filter(function(k){return acc.indexOf(k)>=0}))}
   if(CURRENT_USER.role==='Aesthetics')return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
-function allowedDept(d){if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
+function allowedDept(d){if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
   var keys=roleKeys();
   $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':b.id==='btn-hr'?'hr':'pha')});
   var grid=document.querySelector('main.grid');if(grid)grid.classList.toggle('two',[].filter.call(grid.querySelectorAll('.dept'),function(b){return !b.hidden}).length===2);
   $$('.mi[data-key]').forEach(function(b){b.closest('li').hidden=!!(keys&&keys.indexOf(b.dataset.key)<0)||(!CURRENT_USER||(!CURRENT_USER.role==='Admin'&&b.dataset.key==='business'));});
   if(CURRENT_USER&&CURRENT_USER.role!=='Admin')$$('.mi[data-key="business"]').forEach(function(b){b.closest('li').hidden=true});
-  if(CURRENT_USER&&!['Admin','Manager'].includes(CURRENT_USER.role))$$('.mi[data-key="wa-settings"]').forEach(function(b){b.closest('li').hidden=true});
-  if(CURRENT_USER&&!['Admin','Manager'].includes(CURRENT_USER.role))$$('.mi[data-key="users"]').forEach(function(b){b.closest('li').hidden=true});
+  if(CURRENT_USER&&CURRENT_USER.role!=='Admin')$$('.mi[data-key="wa-settings"]').forEach(function(b){b.closest('li').hidden=true});
+  if(CURRENT_USER&&!['Admin','Manager','Branch Admin'].includes(CURRENT_USER.role))$$('.mi[data-key="users"]').forEach(function(b){b.closest('li').hidden=true});
+  if(!isAdmin())document.querySelectorAll('.mi[data-key="branches"]').forEach(function(b){b.closest('li').hidden=true});
   $$('.mgroup').forEach(function(g){var sub=$('#'+g.getAttribute('aria-controls'));g.closest('li').hidden=!$$('li',sub).some(function(li){return !li.hidden});});
 }
 function authOverlay(message){
@@ -7914,7 +7926,7 @@ function passwordDialog(){openModal('<h2>Change password</h2><form id="pw-form">
 var RESUME_KEY='resume-v1';
 function saveResume(){
   if(!CURRENT_USER) return;
-  var st={user:CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name,view:curView,key:current,
+  var st={user:CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name,branch:ACTIVE_BRANCH,view:curView,key:current,
     modes:{ai:aiMode,ses:sesMode,con:conMode,qt:qtMode,ph:phMode},
     drafts:{spa:draft,ai:aiDraft,ses:sesDraft,con:conDraft,qt:qtDraft,ph:phDraft}};
   try{sessionStorage.setItem(RESUME_KEY,JSON.stringify(st))}catch(e){try{st.drafts={};st.modes={ai:'list',ses:'list',con:'list',qt:'list',ph:{in:'list',out:'list'}};sessionStorage.setItem(RESUME_KEY,JSON.stringify(st))}catch(e2){}}
@@ -7923,8 +7935,9 @@ window.addEventListener('pagehide',saveResume);
 window.addEventListener('beforeunload',saveResume);
 function resumeApp(){
   var st=null; try{st=JSON.parse(sessionStorage.getItem(RESUME_KEY)||'null');sessionStorage.removeItem(RESUME_KEY)}catch(e){}
+  if(st&&st.branch!==ACTIVE_BRANCH)return false;
   if(!st||st.user!==(CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name)) return false;
-  if(st.view==='home'){if(CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'){show('home');return true}return false}
+  if(st.view==='home'){if(CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'){show('home');return true}return false}
   if(st.view==='hr'&&allowedDept('hr')){show('hr');return true}
   if(['spa','aes','pha'].indexOf(st.view)<0||!allowedDept(st.view)) return false;
   var btn=$('#nav-'+st.view+' .mi[data-key="'+st.key+'"]'), ok=st.key&&SECTIONS[st.key]&&btn&&!btn.closest('li').hidden;
@@ -7941,7 +7954,103 @@ function resumeApp(){
   return true;
 }
 function initials(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()}
-function startApp(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)});applyRoleUI();$$('.side').forEach(function(nav){nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=function(){authCall('logout').finally(function(){location.reload()})}});initStore();if(resumeApp())return;if(CURRENT_USER.role==='Spa')show('spa');else if(CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')show('aes');else if(CURRENT_USER.role==='Pharmacy')show('pha');else show('home');}
+function startAppCore(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)});applyRoleUI();$$('.side').forEach(function(nav){nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=function(){authCall('logout').finally(function(){location.reload()})}});mountBranchSelectors();initStore();if(resumeApp())return;if(CURRENT_USER.role==='Spa')show('spa');else if(CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')show('aes');else if(CURRENT_USER.role==='Pharmacy')show('pha');else show('home');}
+/* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
+var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null;
+var BRANCH_DOC_TYPES=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD'];
+function branchPreviewNo(type,n){if(type==='INV'&&dept==='spa')type='SPA-INV';var b=activeBranch();return ((b.prefixes||{})[type]||((b.code||'MAIN')+'-'+type))+'-'+pad(n)}
+var BRANCH_DOC_LABELS={'INV':'Aesthetics Invoice','SPA-INV':'Spa Invoice','RCT':'Receipt','APT':'Appointment','CON':'Consultation','QTN':'Quotation','SES':'Session','CNS':'Consent','PUR':'Purchase','SAL':'Pharmacy Sale','SRN':'Sales Return','EXPIRY':'Expiry','DMG':'Damage','SPI':'Spa Stock Issue','AEI':'Aesthetics Stock Issue','SPU':'Spa Usage','AEU':'Aesthetics Usage','MEM':'Package','RED':'Redemption','MSP':'Membership','SPY':'Supplier Payment','EXP':'Expense','VPY':'Vendor Payment','RFD':'Refund'};
+function activeBranch(){return BRANCHES.find(function(b){return b.id===ACTIVE_BRANCH})||{}}
+function branchNames(ids){return (ids||['main']).map(function(id){var b=BRANCHES.find(function(x){return x.id===id});return b?b.name:id}).join(', ')}
+function branchSelect(id){
+  if(id===ACTIVE_BRANCH)return;
+  if(!BRANCHES.some(function(b){return b.id===id}))return;
+  if(!window.confirm('Switch branch? Unsaved form changes will be discarded.')){paintBranchSelectors();return}
+  sessionStorage.setItem('clinicBranch:'+CURRENT_USER.id,id);
+  sessionStorage.removeItem(RESUME_KEY);location.reload();
+}
+function paintBranchSelectors(){
+  document.querySelectorAll('[data-branch-select]').forEach(function(el){el.value=ACTIVE_BRANCH});
+}
+function mountBranchSelectors(){
+  document.querySelectorAll('.wrap > header').forEach(function(h){
+    if(h.querySelector('[data-branch-control]'))return;
+    var box=document.createElement('div');box.dataset.branchControl='';box.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;margin-right:12px';
+    box.innerHTML='<label style="font-size:13px">Branch <select data-branch-select aria-label="Active branch" style="margin-left:6px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"'+(BRANCHES.length===1?' disabled':'')+'>'+optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH)+'</select></label>';
+    h.insertBefore(box,h.querySelector('.back'));
+    box.querySelector('select').onchange=function(){branchSelect(this.value)};
+  });
+  if(isAdmin()){
+    var host=document.querySelector('#view-home main.grid');
+    if(host&&!document.getElementById('branch-overview')){
+      var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview';
+      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1><div class="actions"><button class="btn" id="branch-master-home">Branches</button><button class="btn" id="branch-dash-refresh">Refresh</button></div></div><div class="toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div></div><div id="branch-dash-body" aria-live="polite"></div>';
+      host.parentNode.insertBefore(dash,host);
+      document.getElementById('branch-master-home').onclick=function(){show('aes');go('branches')};
+      document.getElementById('branch-dash-refresh').onclick=loadBranchDashboard;
+      ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
+      loadBranchDashboard();
+    }
+  }
+}
+function branchProjection(c,d,id){
+  var o=Object.assign({},d),fs={ph_items:['openingQty','openingRate'],spa_clients:['openingBal','obType'],ph_suppliers:['openingBal'],exp_vendors:['openingBal']}[c]||[];
+  fs.forEach(function(f){var m=d.branchOpenings&&d.branchOpenings[id];o[f]=m&&m[f]!=null?m[f]:(id==='main'?(d[f]||0):(f==='obType'?'Receivable':0))});delete o.branchOpenings;return o;
+}
+function branchIsScoped(c){return ['spa_invoices','spa_receipts','ph_moves','ph_receipts','ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices','ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships','spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses','exp_vendor_payments','spa_refunds','wa_log','wa_inbox'].indexOf(c)>=0}
+function loadBranchDashboard(){
+  var el=document.getElementById('branch-dash-body');if(!el)return;el.innerHTML=loadingHTML();
+  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;drawBranchDashboard()}).catch(function(e){el.textContent=e.message});
+}
+function branchDashboardMetrics(branch,from,to){
+  var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id}).map(function(d){return branchProjection(c,d,branch.id)})});
+  try{
+    var within=function(d){return (!from||(d.date||'')>=from)&&(!to||(d.date||'')<=to)},sum=function(a,f){return r2(a.reduce(function(n,x){return n+(+x[f]||0)},0))};
+    var low=phInvRows(true).filter(function(r){return r.item.status!=='Inactive'&&(r.low||r.isOut)}).length;
+    var pendingNow=pendTotal('aes')+pendTotal('pha')+(SPA_ON?pendTotal('spa'):0);
+    if(to)Object.keys(COL).forEach(function(k){if(branchIsScoped(COL[k]))S[k]=S[k].filter(function(d){return !d.date||d.date<=to})});
+    var bills=allBills().filter(function(b){return !b.opening&&within(b)}),al=allocate();
+    return {billing:sum(bills,'total')+sum(activeVouchers('phMoves').filter(function(m){return m.type==='Sale'&&!m.clientId&&within(m)}),'total'),collected:sum(allReceipts().filter(within),'amount'),outstanding:sum(allBills().filter(function(b){return (!to||(b.date||'')<=to)}).map(function(b){return {due:Math.max(0,b.total-(al.paid[b.id]||0))}}),'due'),expenses:sum(activeVouchers('expenses').filter(within),'total'),appointments:activeVouchers('aeAppts').filter(within).length,sessions:activeVouchers('aeSessions').filter(within).length,pending:pendingNow,low:low};
+  }finally{Object.keys(original).forEach(function(k){S[k]=original[k]});CLI_IX=null;}
+}
+function drawBranchDashboard(){
+  var el=document.getElementById('branch-dash-body');if(!el||!BRANCH_DASH)return;
+  var filter=document.getElementById('branch-dash-filter').value,from=document.getElementById('branch-dash-from').value,to=document.getElementById('branch-dash-to').value;
+  if(from&&to&&from>to){el.textContent='From date must be before To date.';return}
+  var rows=BRANCH_DASH.branches.filter(function(b){return !filter||b.id===filter}).map(function(b){return {branch:b,m:branchDashboardMetrics(b,from,to)}}),total={billing:0,collected:0,outstanding:0,expenses:0};
+  rows.forEach(function(r){Object.keys(total).forEach(function(k){total[k]+=r.m[k]})});
+  el.innerHTML='<div class="branch-metrics">'+[['billing','Billing'],['collected','Collections'],['outstanding','Outstanding'],['expenses','Expenses']].map(function(x){return '<div class="panel"><span class="sub">'+x[1]+'</span><strong style="display:block;font-size:24px">'+money(total[x[0]])+'</strong></div>'}).join('')+'</div><div class="tbl"><table><thead><tr><th>Branch</th><th>Billing</th><th>Collections</th><th>Outstanding</th><th>Expenses</th><th>Appointments</th><th>Sessions</th><th>Pending</th><th>Low stock</th><th>Action</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td><strong>'+esc(r.branch.name)+'</strong></td>'+['billing','collected','outstanding','expenses'].map(function(k){return '<td class="num">'+money(r.m[k])+'</td>'}).join('')+['appointments','sessions','pending','low'].map(function(k){return '<td class="num">'+r.m[k]+'</td>'}).join('')+'<td><button class="btn sm" data-open-branch="'+esc(r.branch.id)+'">Open</button></td></tr>'}).join('')+'</tbody></table></div><p class="hint">Billing, collections, expenses and activity use the selected dates. Outstanding is the unpaid balance through the To date. Pending tasks and stock show the current position.</p>';
+  el.querySelectorAll('[data-open-branch]').forEach(function(b){b.onclick=function(){if(b.dataset.openBranch===ACTIVE_BRANCH){show('aes');return}sessionStorage.setItem('clinicBranch:'+CURRENT_USER.id,b.dataset.openBranch);sessionStorage.removeItem(RESUME_KEY);location.reload()}});
+}
+SECTIONS.branches={
+  mount:function(){work.innerHTML=head('Branches','<button class="btn primary" id="branch-add">Add branch</button>')+'<div id="branch-list"></div>';document.getElementById('branch-add').onclick=function(){editBranch(null)};this.update()},
+  update:function(){var b=document.getElementById('branch-list');if(!b)return;if(!isAdmin()){b.textContent='Only Main Admin can manage branches.';return}if(!ready()){b.innerHTML=loadingHTML();return}
+    b.innerHTML='<div class="tbl"><table><thead><tr><th>Branch</th><th>Code</th><th>Address</th><th>Contact Number</th><th>Status</th><th>Invoice Prefix</th><th>Action</th></tr></thead><tbody>'+(S.branches||[]).map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.code)+'</td><td>'+esc(r.address||'')+'</td><td>'+esc(r.phone||'')+'</td><td>'+esc(r.status)+'</td><td>'+esc((r.prefixes||{}).INV||r.code+'-INV')+'</td><td><button class="btn sm" data-branch-edit="'+esc(r.id)+'">Edit</button></td></tr>'}).join('')+'</tbody></table></div>';
+    b.querySelectorAll('[data-branch-edit]').forEach(function(btn){btn.onclick=function(){editBranch(btn.dataset.branchEdit)}});
+  }
+};
+COLORS.branches=['--m10','--m10-soft'];
+function editBranch(id){
+  if(!isAdmin())return;
+  var r=(S.branches||[]).find(function(x){return x.id===id})||{},logo=r.logo||null;
+  var fields=[['name','Branch Name'],['code','Branch Code'],['address','Address'],['city','City'],['state','State'],['pin','PIN'],['phone','Contact Number'],['email','Email'],['gstin','GSTIN']];
+  var m=openModal('<h2>'+(id?'Edit':'Add')+' branch</h2><form id="branch-form"><div class="f-grid">'+fields.map(function(f){return '<div class="field"><label for="branch-'+f[0]+'">'+f[1]+(f[0]==='name'||f[0]==='code'?' *':'')+'</label><input id="branch-'+f[0]+'" maxlength="'+(f[0]==='address'?300:100)+'" value="'+esc(r[f[0]]||'')+'"'+(f[0]==='name'||f[0]==='code'?' required':'')+'></div>'}).join('')+'<div class="field"><label for="branch-status">Status</label><select id="branch-status">'+optList(['Active','Inactive'],r.status||'Active')+'</select></div><div class="field span2"><label for="branch-logo">Branch logo</label><input id="branch-logo" type="file" accept="image/png,image/jpeg,image/webp"><div id="branch-logo-preview">'+(logo&&logo.data?'<img alt="Branch logo" src="'+esc(logo.data)+'" style="max-width:160px;max-height:70px">':'Company logo will be used')+'</div><button type="button" class="btn sm" id="branch-logo-remove">Use company logo</button></div></div><h3>Document Prefixes</h3><div class="f-grid">'+BRANCH_DOC_TYPES.map(function(t){return '<div class="field"><label for="branch-prefix-'+t+'">'+esc(BRANCH_DOC_LABELS[t]||t)+'</label><input id="branch-prefix-'+t+'" data-prefix="'+t+'" maxlength="24" value="'+esc((r.prefixes||{})[t]||'')+'" placeholder="'+esc((r.code||'CODE')+'-'+t)+'"></div>'}).join('')+'</div><p class="hint">Each document type has an independent continuous serial. Existing document numbers are retained.</p><p class="err" id="branch-error" hidden></p><div class="m-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div></form>','--m10',true);
+  m.querySelector('[data-close]').onclick=closeModal;
+  m.querySelector('#branch-logo-remove').onclick=function(){logo=null;m.querySelector('#branch-logo-preview').textContent='Company logo will be used'};
+  m.querySelector('#branch-logo').onchange=function(){var f=this.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>2*1024*1024){toast('Choose a logo image under 2 MB.');return}var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){logo={data:rd.result,w:im.width,h:im.height,fmt:f.type==='image/jpeg'?'JPEG':'PNG'};m.querySelector('#branch-logo-preview').innerHTML='<img alt="Branch logo" src="'+esc(rd.result)+'" style="max-width:160px;max-height:70px">'};im.src=rd.result};rd.readAsDataURL(f)};
+  m.querySelector('#branch-form').onsubmit=function(e){e.preventDefault();var obj={id:id||newId('br'),prefixes:{},logo:logo,createdAt:r.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};fields.forEach(function(f){obj[f[0]]=m.querySelector('#branch-'+f[0]).value.trim()});obj.code=obj.code.toUpperCase();obj.status=m.querySelector('#branch-status').value;m.querySelectorAll('[data-prefix]').forEach(function(inp){if(inp.value.trim())obj.prefixes[inp.dataset.prefix]=inp.value.trim().toUpperCase()});var btn=m.querySelector('[type=submit]');btn.disabled=true;put('branches',obj).then(function(){closeModal();toast('Branch saved');authCall('branch_context').then(function(c){BRANCHES=c.branches;document.querySelectorAll('[data-branch-select]').forEach(function(el){el.innerHTML=optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH);el.disabled=BRANCHES.length===1});BRANCH_DASH=null;var dash=document.getElementById('branch-overview');if(dash)dash.remove();mountBranchSelectors()})}).catch(function(err){btn.disabled=false;var el=m.querySelector('#branch-error');el.textContent=err.message;el.hidden=false})};
+}
+
+function startApp(){
+  authCall('branch_context').then(function(c){
+    BRANCHES=c.branches||[];
+    var saved=sessionStorage.getItem('clinicBranch:'+CURRENT_USER.id);
+    ACTIVE_BRANCH=BRANCHES.some(function(b){return b.id===saved})?saved:c.defaultBranchId;
+    if(!ACTIVE_BRANCH){authOverlay('No active branch is assigned. Contact your Admin.');return}
+    sessionStorage.setItem('clinicBranch:'+CURRENT_USER.id,ACTIVE_BRANCH);startAppCore();
+  }).catch(function(e){authOverlay(e.message)});
+}
+
 function initAuth(){authCall('me').then(function(x){CURRENT_USER=x.user;startApp();if(CURRENT_USER.mustChangePassword)passwordDialog();}).catch(function(){authOverlay();});}
 initAuth();
 })();

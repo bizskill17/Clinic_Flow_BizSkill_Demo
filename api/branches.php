@@ -1,0 +1,266 @@
+<?php
+declare(strict_types=1);
+
+// Legacy records belong to main without rewriting medical or financial history.
+const DEFAULT_BRANCH = 'main';
+function branchScoped(string $c): bool {
+    return in_array($c, ['spa_invoices','spa_receipts','ph_moves','ph_receipts',
+        'ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices',
+        'ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships',
+        'spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses',
+        'exp_vendor_payments','spa_refunds','wa_log','wa_inbox'], true);
+}
+function branchOf(array $d): string { return (string)($d['branchId'] ?? DEFAULT_BRANCH); }
+function branchAdmin(array $u): bool { return ($u['role'] ?? '') === 'Branch Admin'; }
+function branchEditors(array $u): bool { return admin($u) || branchAdmin($u); }
+function branchUserIds(array $u): array {
+    // Only absent assignments use the legacy branch. An explicit empty list grants nothing.
+    return array_values(array_unique(array_filter(array_map('strval',
+        array_key_exists('branchIds', $u) && is_array($u['branchIds']) ? $u['branchIds'] : [DEFAULT_BRANCH]))));
+}
+function branchRaw(PDO $p, string $c, string $id): array {
+    $q=$p->prepare('SELECT data FROM docs WHERE collection=? AND id=?'); $q->execute([$c,$id]);
+    return json_decode((string)($q->fetchColumn() ?: '{}'), true) ?: [];
+}
+function branchRows(PDO $p): array {
+    $q=$p->query("SELECT id,data FROM docs WHERE collection='branches' ORDER BY id"); $out=[];
+    foreach ($q as $r) { $d=json_decode($r['data'],true) ?: []; $d['id']=$r['id']; $out[]=$d; }
+    return $out;
+}
+function branchBootstrap(PDO $p): void {
+    // INSERT IGNORE is atomic and does not overwrite an existing branch.
+    $b=['name'=>'Main Branch','code'=>'MAIN','status'=>'Active','address'=>'','phone'=>'',
+        'prefixes'=>[],'createdAt'=>gmdate('c')];
+    $q=$p->prepare('INSERT IGNORE INTO docs(collection,id,data,updated_at) VALUES(?,?,?,NOW(3))');
+    $q->execute(['branches',DEFAULT_BRANCH,json_encode($b)]);
+}
+function branchAllowed(PDO $p, array $u, string $id): bool {
+    if (!admin($u) && !in_array($id,branchUserIds($u),true)) return false;
+    $b=branchRaw($p,'branches',$id);
+    return $b && (($b['status'] ?? 'Active') === 'Active' || admin($u));
+}
+function branchCurrent(PDO $p, array $u): string {
+    $id=(string)($_SERVER['HTTP_X_CLINIC_BRANCH'] ?? $_GET['branchId'] ?? '');
+    if ($id==='') $id=(string)(!empty($u['defaultBranchId']) ? $u['defaultBranchId'] : (branchUserIds($u)[0] ?? DEFAULT_BRANCH));
+    if (!branchAllowed($p,$u,$id)) throw new DomainException('You do not have access to this branch.');
+    return $id;
+}
+function branchCanEdit(array $u, string $c): bool {
+    return admin($u) || (branchAdmin($u) && !in_array($c,['spa_business','branches'],true));
+}
+function branchUserVisible(array $actor, array $target, string $bid): bool {
+    if (($actor['id'] ?? '') === ($target['id'] ?? '')) return true;
+    if (admin($actor)) return true;
+    if (admin($target)) return true;
+    $ids=branchUserIds($target);
+    return in_array($bid,$ids,true);
+}
+function branchVisible(PDO $p, array $u, string $c, array $d, ?string $bid=null): bool {
+    $bid=$bid ?? branchCurrent($p,$u);
+    if ($c==='branches') return admin($u) || branchAllowed($p,$u,(string)($d['id'] ?? ''));
+    if ($c==='spa_users') return branchUserVisible($u,$d,$bid);
+    return !branchScoped($c) || branchOf($d)===$bid;
+}
+function branchOpeningFields(string $c): array {
+    return ['ph_items'=>['openingQty','openingRate'],'spa_clients'=>['openingBal','obType'],
+        'ph_suppliers'=>['openingBal'],'exp_vendors'=>['openingBal']][$c] ?? [];
+}
+function branchProject(string $c, array $d, string $bid): array {
+    foreach (branchOpeningFields($c) as $f) {
+        $d[$f]=$d['branchOpenings'][$bid][$f] ?? ($bid===DEFAULT_BRANCH ? ($d[$f] ?? ($f==='obType'?'Receivable':0)) : ($f==='obType'?'Receivable':0));
+    }
+    unset($d['branchOpenings']);
+    if (branchScoped($c)) $d['branchId']=branchOf($d);
+    return $d;
+}
+function branchValidateUser(PDO $p, array $actor, array $d, array $old): void {
+    if(isset($d['branchIds'])&&!is_array($d['branchIds']))throw new DomainException('Select branches using the branch list.');
+    $ids=branchUserIds($d);
+    if (!admin($d) && !$ids) throw new DomainException('Assign at least one branch to the user.');
+    foreach ($ids as $id) if (!branchRaw($p,'branches',$id)) throw new DomainException('Choose an existing branch.');
+    if (!empty($d['defaultBranchId']) && !in_array($d['defaultBranchId'],$ids,true))
+        throw new DomainException('The default branch must be assigned to the user.');
+    if (!admin($actor)) {
+        if (!branchAdmin($actor)) throw new DomainException('Only Admin or Branch Admin can manage users.');
+        if (in_array($d['role'] ?? '',['Admin','Manager','Branch Admin'],true) ||
+            in_array($old['role'] ?? '',['Admin','Manager','Branch Admin'],true) ||
+            array_diff($ids,branchUserIds($actor)) || ($old && array_diff(branchUserIds($old),branchUserIds($actor))))
+            throw new DomainException('You can manage department users only within your assigned branches.');
+    }
+    if ($old && admin($old) && (!admin($d)||($d['status'] ?? '')!=='Active')) {
+        $others=0;$q=$p->query("SELECT id,data FROM docs WHERE collection='spa_users'");
+        foreach($q as $r){$x=json_decode($r['data'],true)?:[];if($r['id']!==($old['id']??'')&&admin($x)&&($x['status']??'Active')==='Active')$others++;}
+        if(!$others)throw new DomainException('Keep at least one active Main Admin.');
+    }
+    $q=$p->query("SELECT id,data FROM docs WHERE collection='spa_users' FOR UPDATE");
+    foreach ($q as $r) { $u=json_decode($r['data'],true) ?: [];
+        if (($old['id'] ?? '')===$r['id']) continue;
+        if (strcasecmp((string)($u['userId'] ?? ''),(string)($d['userId'] ?? ''))===0)
+            throw new DomainException('This User ID already exists.');
+    }
+}
+function branchValidateMaster(PDO $p, string $id, array $d, array $old): void {
+    if(strlen($id)>60)throw new DomainException('The branch identifier is too long.');
+    if(isset($d['prefixes'])&&!is_array($d['prefixes']))throw new DomainException('Enter document prefixes by type.');
+    if (trim((string)($d['name'] ?? ''))==='' || !preg_match('/^[A-Z0-9][A-Z0-9_-]{0,15}$/',(string)($d['code'] ?? '')))
+        throw new DomainException('Enter a branch name and a unique code (uppercase letters, numbers, hyphen or underscore).');
+    if (!in_array($d['status'] ?? 'Active',['Active','Inactive'],true)) throw new DomainException('Choose Active or Inactive.');
+    if ($id===DEFAULT_BRANCH && ($d['status'] ?? '')!=='Active') throw new DomainException('The original branch must remain active.');
+    foreach (branchRows($p) as $b) if ($b['id']!==$id && (strcasecmp($b['code'],$d['code'])===0 || strcasecmp($b['name'],$d['name'])===0))
+        throw new DomainException('A branch with this name or code already exists.');
+    if (!empty($d['logo'])) {
+        $img=(string)($d['logo']['data'] ?? '');
+        if (strlen($img)>3000000 || !preg_match('#^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$#',$img))
+            throw new DomainException('Choose a branch logo image under 2 MB.');
+    }
+    $types=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD'];
+    $prefixes=[];
+    foreach ($types as $type) $prefixes[]=$d['prefixes'][$type] ?? ($d['code'].'-'.$type);
+    if (count(array_unique($prefixes))!==count($prefixes)) throw new DomainException('Use a different prefix for each document type.');
+    foreach (branchRows($p) as $b) if ($b['id']!==$id) foreach ($types as $type)
+        if (in_array($b['prefixes'][$type] ?? ($b['code'].'-'.$type),$prefixes,true)) throw new DomainException('This document prefix is already used by another branch.');
+    foreach (($d['prefixes'] ?? []) as $prefix) if (!preg_match('/^[A-Z0-9][A-Z0-9_-]{0,23}$/',(string)$prefix))
+        throw new DomainException('Document prefixes must use uppercase letters, numbers, hyphen or underscore.');
+}
+function branchValidateRefs(PDO $p, array $u, array $d, string $bid): void {
+    $refs=['apptId'=>'ae_appointments','conId'=>'ae_consultations','sesId'=>'ae_sessions',
+        'quoteId'=>'ae_quotations','memId'=>'spa_memberships','clubId'=>'spa_mships',
+        'memSaleId'=>'spa_memberships','clubSaleId'=>'spa_mships','redemptionId'=>'spa_redemptions',
+        'saleId'=>'ph_moves','purchaseId'=>'ph_moves','expenseId'=>'exp_expenses','aeInvId'=>'ae_invoices'];
+    $walk=function(array $node) use (&$walk,$p,$refs,$bid) {
+        foreach ($refs as $key=>$col) if (!empty($node[$key])) {
+            $r=branchRaw($p,$col,(string)$node[$key]);
+            if (!$r || branchOf($r)!==$bid) throw new DomainException('A linked record belongs to another branch or no longer exists.');
+        }
+        if (!empty($node['srcId']) && in_array($node['src'] ?? '',['con','ses'],true)) {
+            $r=branchRaw($p,$node['src']==='con'?'ae_consultations':'ae_sessions',(string)$node['srcId']);
+            if (!$r || branchOf($r)!==$bid) throw new DomainException('The invoice source is outside this branch.');
+        }
+        foreach (['invoiceId','invId'] as $key) if (!empty($node[$key]) && !str_starts_with((string)$node[$key],'ob:')) {
+            $found=false;
+            foreach (['spa_invoices','ae_invoices','ph_moves'] as $col) { $r=branchRaw($p,$col,(string)$node[$key]); if ($r) { $found=true; if (branchOf($r)!==$bid) throw new DomainException('The invoice belongs to another branch.'); } }
+            if (!$found) throw new DomainException('The linked invoice was not found.');
+        }
+        foreach (['performedBy','referredBy','witnessId'] as $key) if (!empty($node[$key])) {
+            $staff=findUser($p,(string)$node[$key]);
+            // Some historical performedBy values are display names, not user IDs.
+            if ($staff && !admin($staff) && !in_array($bid,branchUserIds($staff),true)) throw new DomainException('Choose staff assigned to this branch.');
+        }
+        foreach ($node as $value) if (is_array($value)) $walk($value);
+    };
+    $walk($d);
+    foreach (array_merge((array)($d['staffIds'] ?? []),!empty($d['staffId'])?[$d['staffId']]:[]) as $uid) {
+        $staff=findUser($p,(string)$uid);
+        if (!$staff || (!admin($staff) && !in_array($bid,branchUserIds($staff),true))) throw new DomainException('Choose staff assigned to this branch.');
+    }
+}
+function branchNumberType(string $c, array $d): string {
+    if ($c==='ph_moves') return ['Purchase'=>'PUR','Return'=>'SRN','Sale'=>'SAL','Expiry'=>'EXPIRY','Damage'=>'DMG','Spa Issue'=>'SPI','Aesthetics Issue'=>'AEI'][$d['type'] ?? ''] ?? '';
+    if ($c==='dept_usage') return ($d['dept'] ?? '')==='spa'?'SPU':'AEU';
+    return ['spa_invoices'=>'SPA-INV','ae_invoices'=>'INV','spa_receipts'=>'RCT','ph_receipts'=>'RCT',
+        'ae_appointments'=>'APT','ae_consultations'=>'CON','ae_quotations'=>'QTN','ae_sessions'=>'SES',
+        'ae_consents'=>'CNS','spa_memberships'=>'MEM','spa_redemptions'=>'RED','ph_supplier_payments'=>'SPY',
+        'spa_mships'=>'MSP','exp_expenses'=>'EXP','exp_vendor_payments'=>'VPY','spa_refunds'=>'RFD'][$c] ?? '';
+}
+function branchAllocateNumber(PDO $p, string $c, array &$d, string $bid): void {
+    $type=branchNumberType($c,$d); if ($type==='') return;
+    $b=branchRaw($p,'branches',$bid); $prefix=(string)($b['prefixes'][$type] ?? ($b['code'].'-'.$type));
+    // One counter per branch AND type. Both create and increment are protected by InnoDB's row lock.
+    $id=$bid.'|'.$type;
+    $q=$p->prepare('INSERT IGNORE INTO docs(collection,id,data,updated_at) VALUES(?,?,?,NOW(3))');
+    $q->execute(['branch_counters',$id,'{"value":0}']);
+    $q=$p->prepare("SELECT data FROM docs WHERE collection='branch_counters' AND id=? FOR UPDATE");$q->execute([$id]);
+    $n=(int)((json_decode((string)$q->fetchColumn(),true) ?: [])['value'] ?? 0);
+    // Include cancelled and legacy records; no previously issued serial is reused.
+    $q=$p->prepare('SELECT data FROM docs WHERE collection IN (?,?)');
+    $q->execute([$c,$type==='RCT'?($c==='spa_receipts'?'ph_receipts':'spa_receipts'):$c]);
+    foreach ($q as $r) { $v=json_decode($r['data'],true) ?: []; if (branchOf($v)===$bid && branchNumberType($c,$v)===$type) $n=max($n,(int)($v['seq'] ?? 0)); }
+    $n++;
+    $q=$p->prepare("UPDATE docs SET data=?,updated_at=NOW(3) WHERE collection='branch_counters' AND id=?");$q->execute([json_encode(['value'=>$n]),$id]);
+    $d['seq']=$n; $d['no']=$prefix.'-'.str_pad((string)$n,4,'0',STR_PAD_LEFT);
+}
+function branchPrepareSave(PDO $p, string $c, string $id, array $d, array $old, ?array $actor): array {
+    if (!$actor) return $d;
+    $bid=branchCurrent($p,$actor);
+    if (branchScoped($c)) {
+        if ((branchRaw($p,'branches',$bid)['status'] ?? 'Active')!=='Active') throw new DomainException('This branch is inactive.');
+        if (($old && branchOf($old)!==$bid) || (isset($d['branchId']) && $d['branchId']!==$bid))
+            throw new DomainException('You cannot change or access a record in another branch.');
+        $d['branchId']=$bid;
+        branchValidateRefs($p,$actor,$d,$bid);
+        if (!$old) branchAllocateNumber($p,$c,$d,$bid);
+        else { if (isset($old['seq'])) $d['seq']=$old['seq']; if (isset($old['no'])) $d['no']=$old['no']; }
+    }
+    if ($c==='branches') { if (!admin($actor)) throw new DomainException('Only Main Admin can manage branches.'); branchValidateMaster($p,$id,$d,$old); }
+    if ($c==='spa_users') { if ($old) $old['id']=$id; branchValidateUser($p,$actor,$d,$old); $d['branchIds']=branchUserIds($d); }
+    $fields=branchOpeningFields($c);
+    if ($fields) {
+        $map=$old['branchOpenings'] ?? [];
+        if (!isset($map[DEFAULT_BRANCH])) foreach ($fields as $f) $map[DEFAULT_BRANCH][$f]=$old[$f] ?? ($f==='obType'?'Receivable':0);
+        foreach ($fields as $f) { $map[$bid][$f]=$d[$f] ?? ($f==='obType'?'Receivable':0); $d[$f]=$map[DEFAULT_BRANCH][$f]; }
+        $d['branchOpenings']=$map;
+    }
+    return $d;
+}
+function branchFileAllowed(PDO $p, array $u, string $id): bool {
+    if (admin($u)) return true;
+    $meta=branchRaw($p,'file_meta',$id);
+    if ($meta && branchAllowed($p,$u,branchOf($meta)) && (($meta['ownerId'] ?? '')===($u['id'] ?? '') || (!isDoc($u)&&manager($u)))) return true;
+    // Shared master attachments remain shared; old private files require a visible reference.
+    $q=$p->prepare('SELECT collection,id,data FROM docs WHERE data LIKE ?');$q->execute(['%'.$id.'%']);
+    foreach ($q as $r) {
+        if (!in_array($r['collection'],['ae_consultations','ae_sessions','ae_consents','ae_procedures','exp_expenses','ph_moves'],true)) continue;
+        $d=json_decode($r['data'],true) ?: []; $d['id']=$r['id'];
+        if (!allowed($u,$r['collection'],'GET') || (isDoc($u)&&in_array($r['collection'],['ph_moves','exp_expenses'],true))) continue;
+        if (!branchScoped($r['collection']) || branchAllowed($p,$u,branchOf($d))) {
+            if (isDoc($u) && in_array($r['collection'],['ae_consultations','ae_sessions','ae_consents'],true) && !docSees(docScope($p,(string)$u['id']),$r['collection'],$d)) continue;
+            return true;
+        }
+    }
+    return false;
+}
+function branchContext(PDO $p, array $u): array {
+    $rows=array_values(array_filter(branchRows($p),fn($b)=>admin($u)||branchAllowed($p,$u,$b['id'])));
+    $id=(string)($u['defaultBranchId'] ?? '');
+    if (!in_array($id,array_column($rows,'id'),true)) $id=$rows[0]['id'] ?? '';
+    return ['branches'=>$rows,'defaultBranchId'=>$id];
+}
+function branchActionGuard(PDO $p, string $action): void {
+    $public=['login','logout','me','brand','pay_page','wa_webhook'];
+    if (in_array($action,$public,true)) return;
+    $u=me($p);
+    // Global inbox and account settings have no reliable branch origin. Restrict them to Main Admin.
+    if (in_array($action,['wa_reply','wa_read','wa_media','wa_retry','wa_get','wa_save','wa_subscribe','wa_test','pay_qr'],true) && !admin($u))
+        respond(403,['error'=>'Only Main Admin can access the shared WhatsApp account.']);
+    if (in_array($action,['wa_tick','wa_status','change_password'],true)) return;
+    try { branchCurrent($p,$u); } catch (DomainException $e) { respond(403,['error'=>$e->getMessage()]); }
+}
+
+// Serialize writes within a branch before locking individual documents. This prevents
+// first-write gap-lock races and makes linked counter allocations deterministic.
+function branchWriteLock(PDO $p, string $key): void {
+    $q=$p->prepare('INSERT IGNORE INTO docs(collection,id,data,updated_at) VALUES(?,?,?,NOW(3))');
+    $q->execute(['branch_write_locks',$key,'{}']);
+    $q=$p->prepare("SELECT id FROM docs WHERE collection='branch_write_locks' AND id=? FOR UPDATE");$q->execute([$key]);$q->fetchColumn();
+}
+function branchDeletionGuard(PDO $p, array $u, string $c, string $id): void {
+    if ($c==='branches') throw new DomainException('Deactivate a branch instead of deleting its history.');
+    if ($c==='spa_users' && $id===($u['id'] ?? '')) throw new DomainException('You cannot delete your own account.');
+    if (!branchScoped($c) && !admin($u) && $c!=='spa_users') throw new DomainException('Only Main Admin can delete shared master records.');
+    if (in_array($c,['ph_items','spa_clients','ph_suppliers','exp_vendors','ae_procedures','spa_services','spa_users'],true)) {
+        $q=$p->prepare('SELECT collection,id,data FROM docs WHERE data LIKE ?');$q->execute(['%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$id).'%']);
+        foreach ($q as $r) {
+            if ($r['collection']===$c && $r['id']===$id) continue;
+            if (branchScoped($r['collection']) && str_contains($r['data'],'"'.$id.'"')) throw new DomainException('This master is used in branch records. Set its status to Inactive instead.');
+        }
+    }
+}
+
+function branchFileDeletable(PDO $p, array $u, string $id): bool {
+    if(admin($u))return true;
+    if(!branchAdmin($u)||!branchFileAllowed($p,$u,$id))return false;
+    $q=$p->prepare("SELECT data FROM docs WHERE collection='ae_procedures' AND data LIKE ?");$q->execute(['%'.$id.'%']);
+    if($q->fetch())return false;
+    $m=branchRaw($p,'file_meta',$id);
+    return $m && branchOf($m)===branchCurrent($p,$u);
+}
