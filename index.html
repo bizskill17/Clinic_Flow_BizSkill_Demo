@@ -3193,6 +3193,7 @@ function phEntryMount(kind){
   var d=phDraft[kind]; if(!d) d=phDraft[kind]=phNewDraft(kind);
   var types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']);
   var title=kind==='in'?'Item In':'Item Issue', editing=!!d.id;
+  if(d.type&&types.indexOf(d.type)<0)types=types.concat([d.type]); /* keep an old record's type (e.g. Spa Issue) when editing it */
   phCombos=[];
   if(readOnly){work.innerHTML=head(title,'')+'<div class="empty"><strong>View only</strong>You need Contributor access to add entries.</div>';return}
   var party='';
@@ -7339,7 +7340,7 @@ function editExpense(id){
   if(!cats.length){toast('Add expense categories in Masters › Expense Categories first.');return}
   var m=openModal('<h2>'+(e?'Edit expense '+esc(e.no):'New expense')+'</h2><form id="exf" novalidate><div class="f-grid">'+
     '<div class="field"><label for="ex-date">Date</label><input type="date" id="ex-date" value="'+esc(e?e.date:todayStr())+'"></div>'+
-    '<div class="field"><label for="ex-dept">Department</label><select id="ex-dept"'+(mine?' disabled':'')+'>'+optList(mine?[mine]:EXP_DEPTS,st.dept)+'</select></div>'+
+    '<div class="field"><label for="ex-dept">Department</label><select id="ex-dept"'+(mine?' disabled':'')+'>'+optList(mine?[mine]:(st.dept&&EXP_DEPTS.indexOf(st.dept)<0?[st.dept]:[]).concat(EXP_DEPTS),st.dept)+'</select></div>'+
     '<div class="field"><label for="ex-cat">Category <span class="req">*</span></label><select id="ex-cat">'+optList([['','Select a category']].concat(cats.map(function(c){return [c.id,c.name+(c.adminOnly?' (Admin only)':'')]})),e?e.catId:'')+'</select></div>'+
     '<div class="field"><label for="ex-vendor">Vendor</label><div id="ex-vendor-host"></div></div>'+
     '<div class="field"><label for="ex-bill">Bill / invoice no.</label><input type="text" id="ex-bill" maxlength="40" autocomplete="off" value="'+esc(e?e.billNo||'':'')+'"></div>'+
