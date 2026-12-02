@@ -7588,7 +7588,7 @@ SECTIONS['vendor-payable']={
 /* ---------- Aesthetics work report (by staff / by procedure) ---------- */
 var wrF={view:'staff',from:'',to:''};
 function wrMonth(back){var t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7)-back;while(m<1){m+=12;y--}var f=y+'-'+String(m).padStart(2,'0')+'-01';if(!back)return {from:f,to:t};var end=new Date(y,m,0);return {from:f,to:ds(end)}}
-function wrPeriodLabel(){return (wrF.from?fmtDate(wrF.from):'Start')+' – '+(wrF.to?fmtDate(wrF.to):'today')}
+function wrPeriodLabel(){return (wrF.from?fmtDate(wrF.from):'Start')+' to '+(wrF.to?fmtDate(wrF.to):'today')}
 /* every session and consultation in the period, with its value before GST */
 function wrEntries(){
   var sesL={}, conL={}, pre={};
@@ -7659,15 +7659,13 @@ function wrShare(v,t){return t>0?Math.round(v/t*100)+'%':'—'}
 SECTIONS['ae-work-report']={
   mount:function(){
     if(!wrF.from&&!wrF.to){var m=wrMonth(0);wrF.from=m.from;wrF.to=m.to}
-    var st=wrF.view==='staff', tm=wrMonth(0), lm=wrMonth(1);
-    var isTM=wrF.from===tm.from&&wrF.to===tm.to, isLM=wrF.from===lm.from&&wrF.to===lm.to;
-    work.innerHTML=head('Work Report','<button class="btn" id="wr-export">Export to Excel</button>')+
+    var st=wrF.view==='staff';
+    work.innerHTML=head('Work Report','<button class="btn" id="wr-export">Export CSV</button>')+
       '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(st?' primary':'')+'" data-wrview="staff">By staff</button><button class="btn'+(!st?' primary':'')+'" data-wrview="proc">By procedure</button></div>'+
       '<div class="field"><label for="wr-dept">Department</label><select id="wr-dept" disabled><option>Aesthetics</option></select></div>'+
       dateFilters('wrd',wrF)+
-      '<div class="actions" role="group" aria-label="Quick period"><button class="btn'+(isTM?' primary':'')+'" data-wrp="0">This month</button><button class="btn'+(isLM?' primary':'')+'" data-wrp="1">Last month</button></div></div><div id="body"></div>';
+      '</div><div id="body"></div>';
     $$('[data-wrview]',work).forEach(function(x){x.onclick=function(){wrF.view=x.dataset.wrview;go(current)}});
-    $$('[data-wrp]',work).forEach(function(x){x.onclick=function(){var m=wrMonth(+x.dataset.wrp);wrF.from=m.from;wrF.to=m.to;go(current)}});
     $('#wrd-from').onchange=function(e){wrF.from=e.target.value;go(current)};
     $('#wrd-to').onchange=function(e){wrF.to=e.target.value;go(current)};
     $('#wr-export').onclick=wrExport;
@@ -7710,7 +7708,7 @@ function wrDrill(r){
 function wrExport(){
   if(!ready()){toast('Data is still loading.');return}
   var st=wrF.view==='staff', d=wrData(), T=d.T;
-  var sum=[['Work Report · Aesthetics · '+(st?'By staff':'By procedure')],['Period',wrPeriodLabel()],[],
+  var sum=[['Work Report - Aesthetics - '+(st?'By staff':'By procedure')],['Period',wrPeriodLabel()],[],
     st?['Staff','Sessions','Consultations','Units','Clients','Value before GST','Share %']:['Procedure','Sessions','Clients','Units','Value before GST','Share %']];
   d.rows.forEach(function(r){var sh=T.value>0?Math.round(r.value/T.value*100):0;
     sum.push(st?[r.name,r.sessions,r.cons,r2(r.units),r.clientN,r2(r.value),sh]:[r.name,r.key==='__con'?r.cons:r.sessions,r.clientN,r2(r.units),r2(r.value),sh])});
@@ -7718,15 +7716,7 @@ function wrExport(){
   var det=[['Date','Type','Number','Client','Procedure','Performed by','Units','Unit','Value before GST','Billing']].concat(d.entries.map(function(e){
     return [e.date,e.type,e.no||'',e.clientName,e.proc,e.staff.map(function(id){return wrStaffName(id,e)}).join(', ')||e.staffText||'',e.units||'',e.unitName,r2(e.value),e.how]}));
   var fn='work-report-'+(st?'staff':'procedure')+'-'+(wrF.from||'start')+'-to-'+(wrF.to||todayStr());
-  loadXlsx().then(function(X){
-    var wb=X.utils.book_new(), w1=X.utils.aoa_to_sheet(sum), w2=X.utils.aoa_to_sheet(det);
-    w1['!cols']=[{wch:28},{wch:12},{wch:14},{wch:10},{wch:10},{wch:16},{wch:10}];
-    w2['!cols']=[{wch:12},{wch:13},{wch:12},{wch:24},{wch:24},{wch:24},{wch:8},{wch:8},{wch:16},{wch:30}];
-    X.utils.book_append_sheet(wb,w1,st?'By staff':'By procedure');X.utils.book_append_sheet(wb,w2,'Entries');
-    saveFile(fn+'.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  }).catch(function(){ /* Excel library unavailable: CSV opens in Excel too */
-    saveFile(fn+'.csv',csv(sum.concat([[]],det)));
-  });
+  saveFile(fn+'.csv',csv(sum.concat([[]],det)));
 }
 
 /* ---------- Expense report ---------- */
