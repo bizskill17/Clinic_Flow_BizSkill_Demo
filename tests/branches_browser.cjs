@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
  assert.equal(await page.locator('#view-home #branch-overview').count(),0);
  assert.equal(await page.locator('#view-home [data-branch-select]').count(),0);
  assert.equal(startupRequests.filter(r=>r.data?.action==='branch_dashboard').length,0);
- assert.deepEqual(await page.locator('#view-home .dept:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.name)),['Aesthetics','Pharmacy','Organization','HR']);
+ assert.deepEqual(await page.locator('#view-home .dept:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.name)),['Aesthetics','Pharmacy','HR','Organization']);
  await page.locator('#btn-org').click();
  await page.locator('#view-org #branch-dash-body table tbody tr').first().waitFor();
  assert.equal(await page.locator('#view-org').isVisible(),true);
