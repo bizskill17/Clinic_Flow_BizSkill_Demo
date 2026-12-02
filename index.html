@@ -3065,6 +3065,7 @@ SECTIONS['ph-items']=simpleMaster({
     {id:'unit',label:'Unit',type:'select',noBlank:true,def:'Strip',options:function(){return PH_UNITS}},
     {id:'secQty',label:'Secondary qty per unit',type:'number',step:'1'},
     {id:'hsn',label:'HSN code',max:8,placeholderText:'e.g. 3004'},
+    {id:'batchNo',label:'Batch no',max:80},
     {id:'gst',label:'GST rate',type:'select',noBlank:true,def:'12',options:function(){return GST_RATES.map(function(g){return [String(g),g+'%']})}},
     {id:'reorder',label:'Reorder level',type:'number',step:'1'},
     {id:'openingQty',label:'Opening quantity',type:'number',step:'1',def:0},
