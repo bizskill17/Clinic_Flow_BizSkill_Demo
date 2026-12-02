@@ -83,6 +83,7 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;a
   transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
 .dept.aes{--c:var(--aes);--soft:var(--aes-soft)}
 .dept.pha{--c:var(--pha);--soft:var(--pha-soft)}
+.dept.hr{--c:var(--m10);--soft:var(--m10-soft)}
 .dept:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 12px 28px -18px var(--c)}
 .icon{width:56px;height:56px;border-radius:14px;background:var(--soft);color:var(--c);display:grid;place-items:center}
 .icon svg{width:28px;height:28px}
@@ -419,11 +420,19 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
       </span>
       <h2>Pharmacy</h2>
     </button>
+    <button class="dept hr" id="btn-hr" data-name="HR" type="button"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></svg></span><h2>HR</h2></button>
+
   </main>
   <div class="notice" id="notice" role="status" hidden>
     <span><strong id="notice-name">Aesthetics</strong> workspace is not built yet. It will open here once it is ready.</span>
     <button class="btn" id="notice-close" type="button">Dismiss</button>
   </div>
+</div>
+
+<div class="wrap wide" id="view-hr" hidden>
+  <header><div class="dept-title"><span class="icon" style="background:var(--m10-soft);color:var(--m10)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></svg></span>HR</div>
+  <button class="back" id="back-home-hr" type="button">← All departments</button></header>
+  <main style="background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--m10);border-radius:16px;padding:28px;min-height:360px"><h1 style="margin:0">HR</h1></main>
 </div>
 
 <!-- Spa -->
@@ -7826,7 +7835,7 @@ function waInboxView(b){
   if(ta) ta.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(sb)sb.click()}};
 }
 /* ---------- shell wiring ---------- */
-var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes')}, notice=$('#notice');
+var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes'),hr:$('#view-hr')}, notice=$('#notice');
 var curView='home';
 function show(view){
   if(view==='spa'&&!SPA_ON)view='home';
@@ -7843,6 +7852,8 @@ function show(view){
 }
 $('#btn-spa').onclick=function(){notice.hidden=true;show('spa')};
 $('#btn-pha').onclick=function(){notice.hidden=true;show('pha')};
+$('#btn-hr').onclick=function(){if(allowedDept('hr')){notice.hidden=true;show('hr')}};
+$('#back-home-hr').onclick=function(){show('home')};
 $('#btn-aes').onclick=function(){notice.hidden=true;show('aes')};
 $('#back-home-aes').onclick=function(){show('home')};
 $('#notice-close').onclick=function(){notice.hidden=true};
@@ -7871,7 +7882,7 @@ function roleKeys(){
 function allowedDept(d){if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
   var keys=roleKeys();
-  $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':'pha')});
+  $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':b.id==='btn-hr'?'hr':'pha')});
   var grid=document.querySelector('main.grid');if(grid)grid.classList.toggle('two',[].filter.call(grid.querySelectorAll('.dept'),function(b){return !b.hidden}).length===2);
   $$('.mi[data-key]').forEach(function(b){b.closest('li').hidden=!!(keys&&keys.indexOf(b.dataset.key)<0)||(!CURRENT_USER||(!CURRENT_USER.role==='Admin'&&b.dataset.key==='business'));});
   if(CURRENT_USER&&CURRENT_USER.role!=='Admin')$$('.mi[data-key="business"]').forEach(function(b){b.closest('li').hidden=true});
@@ -7914,6 +7925,7 @@ function resumeApp(){
   var st=null; try{st=JSON.parse(sessionStorage.getItem(RESUME_KEY)||'null');sessionStorage.removeItem(RESUME_KEY)}catch(e){}
   if(!st||st.user!==(CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name)) return false;
   if(st.view==='home'){if(CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'){show('home');return true}return false}
+  if(st.view==='hr'&&allowedDept('hr')){show('hr');return true}
   if(['spa','aes','pha'].indexOf(st.view)<0||!allowedDept(st.view)) return false;
   var btn=$('#nav-'+st.view+' .mi[data-key="'+st.key+'"]'), ok=st.key&&SECTIONS[st.key]&&btn&&!btn.closest('li').hidden;
   if(ok){
