@@ -12,7 +12,7 @@ The current code includes the PHP/MySQL API; the original export notes below pre
 - Transaction collections are branch-specific. Client/item/service/procedure masters remain shared; client/supplier/vendor opening balances and pharmacy opening stock are projected from branch-specific maps. Existing opening values belong to the original branch.
 - The original branch is `main` (initially **Main Branch**). Legacy records without `branchId` resolve to it; no medical/financial history is rewritten. Existing numbers remain unchanged.
 - New document serials are allocated on the server within InnoDB transactions. Counters are continuous by branch and document type, include cancelled/legacy serials and are never reset by deletion. Number previews can change at save if another user saves first.
-- Main Admin's home dashboard compares billing, collections, outstanding, expenses, appointments, sessions, pending work and low stock. Activity uses selected dates; pending tasks and stock show the current position.
+- Main Admin's **Organization → All Branches at a Glance** dashboard compares billing, collections, outstanding, expenses, appointments, sessions, pending work and low stock. Activity uses selected dates; pending tasks and stock show the current position.
 - Company-wide WhatsApp account settings and the shared inbox stay Main Admin-only. Transaction notifications and PDFs use the selected branch's identity. Birthday wishes remain company-wide for shared clients.
 
 ### Verification

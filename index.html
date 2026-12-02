@@ -77,7 +77,9 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;a
 /* Home */
 .grid{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .grid.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px;margin-left:auto;margin-right:auto}
-@media (max-width:820px){.grid,.grid.two{grid-template-columns:1fr}}
+.grid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.four .dept h2{font-size:26px}
+@media(max-width:1000px){.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.grid,.grid.two,.grid.four{grid-template-columns:1fr}}
 .dept{--c:var(--spa);--soft:var(--spa-soft);
   appearance:none;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 26px 24px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;min-height:200px;
@@ -85,6 +87,7 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;a
 .dept.aes{--c:var(--aes);--soft:var(--aes-soft)}
 .dept.pha{--c:var(--pha);--soft:var(--pha-soft)}
 .dept.hr{--c:var(--m10);--soft:var(--m10-soft)}
+.dept.org{--c:var(--m4);--soft:var(--m4-soft)}
 .dept:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 12px 28px -18px var(--c)}
 .icon{width:56px;height:56px;border-radius:14px;background:var(--soft);color:var(--c);display:grid;place-items:center}
 .icon svg{width:28px;height:28px}
@@ -421,6 +424,7 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
       </span>
       <h2>Pharmacy</h2>
     </button>
+    <button class="dept org" id="btn-org" data-name="Organization" type="button" hidden><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="5" rx="1"/><path d="M12 8v5M4 13h16M4 13v3M12 13v3M20 13v3"/><rect x="1" y="16" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><rect x="17" y="16" width="6" height="5" rx="1"/></svg></span><h2>Organization</h2></button>
     <button class="dept hr" id="btn-hr" data-name="HR" type="button"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></svg></span><h2>HR</h2></button>
 
   </main>
@@ -428,6 +432,11 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
     <span><strong id="notice-name">Aesthetics</strong> workspace is not built yet. It will open here once it is ready.</span>
     <button class="btn" id="notice-close" type="button">Dismiss</button>
   </div>
+</div>
+
+<div class="wrap wide" id="view-org" hidden>
+  <header><div class="dept-title"><span class="icon" style="background:var(--m4-soft);color:var(--m4)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="5" rx="1"/><path d="M12 8v5M4 13h16M4 13v3M12 13v3M20 13v3"/><rect x="1" y="16" width="6" height="5" rx="1"/><rect x="9" y="16" width="6" height="5" rx="1"/><rect x="17" y="16" width="6" height="5" rx="1"/></svg></span>Organization</div><button class="back" id="back-home-org" type="button">← All departments</button></header>
+  <main id="organization-content" aria-label="Organization dashboard"></main>
 </div>
 
 <div class="wrap wide" id="view-hr" hidden>
@@ -7848,12 +7857,13 @@ function waInboxView(b){
   if(ta) ta.onkeydown=function(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();if(sb)sb.click()}};
 }
 /* ---------- shell wiring ---------- */
-var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes'),hr:$('#view-hr')}, notice=$('#notice');
+var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes'),org:$('#view-org'),hr:$('#view-hr')}, notice=$('#notice');
 var curView='home';
 function show(view){
   if(view==='spa'&&!SPA_ON)view='home';
+  if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
-  if(view==='home'&&isAdmin()&&BRANCH_DASH)loadBranchDashboard();
+  if(view==='org'&&isAdmin())loadBranchDashboard();
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
   window.scrollTo(0,0); closeModal();
@@ -7866,6 +7876,8 @@ function show(view){
 }
 $('#btn-spa').onclick=function(){notice.hidden=true;show('spa')};
 $('#btn-pha').onclick=function(){notice.hidden=true;show('pha')};
+$('#btn-org').onclick=function(){if(isAdmin()){notice.hidden=true;show('org')}};
+$('#back-home-org').onclick=function(){show('home')};
 $('#btn-hr').onclick=function(){if(allowedDept('hr')){notice.hidden=true;show('hr')}};
 $('#back-home-hr').onclick=function(){show('home')};
 $('#btn-aes').onclick=function(){notice.hidden=true;show('aes')};
@@ -7893,11 +7905,11 @@ function roleKeys(){
   if(CURRENT_USER.role==='Aesthetics')return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
-function allowedDept(d){if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
+function allowedDept(d){if(d==='org')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
   var keys=roleKeys();
-  $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':b.id==='btn-hr'?'hr':'pha')});
-  var grid=document.querySelector('main.grid');if(grid)grid.classList.toggle('two',[].filter.call(grid.querySelectorAll('.dept'),function(b){return !b.hidden}).length===2);
+  $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':b.id==='btn-hr'?'hr':b.id==='btn-org'?'org':'pha')});
+  var grid=document.querySelector('main.grid');if(grid){var n=[].filter.call(grid.querySelectorAll('.dept'),function(b){return !b.hidden}).length;grid.classList.toggle('two',n===2);grid.classList.toggle('four',n===4);}
   $$('.mi[data-key]').forEach(function(b){b.closest('li').hidden=!!(keys&&keys.indexOf(b.dataset.key)<0)||(!CURRENT_USER||(!CURRENT_USER.role==='Admin'&&b.dataset.key==='business'));});
   if(CURRENT_USER&&CURRENT_USER.role!=='Admin')$$('.mi[data-key="business"]').forEach(function(b){b.closest('li').hidden=true});
   if(CURRENT_USER&&CURRENT_USER.role!=='Admin')$$('.mi[data-key="wa-settings"]').forEach(function(b){b.closest('li').hidden=true});
@@ -7941,6 +7953,7 @@ function resumeApp(){
   if(st&&st.branch!==ACTIVE_BRANCH)return false;
   if(!st||st.user!==(CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name)) return false;
   if(st.view==='home'){if(CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'){show('home');return true}return false}
+  if(st.view==='org'&&isAdmin()){show('org');return true}
   if(st.view==='hr'&&allowedDept('hr')){show('hr');return true}
   if(['spa','aes','pha'].indexOf(st.view)<0||!allowedDept(st.view)) return false;
   var btn=$('#nav-'+st.view+' .mi[data-key="'+st.key+'"]'), ok=st.key&&SECTIONS[st.key]&&btn&&!btn.closest('li').hidden;
@@ -7961,7 +7974,7 @@ function startAppCore(){applyRoleUI();$$('.side').forEach(function(nav){if(nav.q
 /* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
 var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false, POST_BOOT_STARTED=false;
 function finishBoot(){
-  if((ready()||storeMode==='error')&&(curView!=='home'||!isAdmin()||!BRANCH_DASH_LOADING)){
+  if((ready()||storeMode==='error')&&(curView!=='org'||!isAdmin()||!BRANCH_DASH_LOADING)){
     requestAnimationFrame(function(){document.documentElement.classList.remove('booting','resuming');if(storeMode==='live'&&!POST_BOOT_STARTED){POST_BOOT_STARTED=true;setTimeout(function(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)})},300)}});
   }
 }
@@ -7982,6 +7995,7 @@ function paintBranchSelectors(){
 }
 function mountBranchSelectors(){
   document.querySelectorAll('.wrap > header').forEach(function(h){
+    if(h.closest('#view-org'))return;
     if(h.querySelector('[data-branch-control]'))return;
     var box=document.createElement('div');box.dataset.branchControl='';box.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;margin-right:12px';
     box.innerHTML='<label style="font-size:13px">Branch <select data-branch-select aria-label="Active branch" style="margin-left:6px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"'+(BRANCHES.length===1?' disabled':'')+'>'+optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH)+'</select></label>';
@@ -7989,15 +8003,15 @@ function mountBranchSelectors(){
     box.querySelector('select').onchange=function(){branchSelect(this.value)};
   });
   if(isAdmin()){
-    var host=document.querySelector('#view-home main.grid');
+    var host=document.getElementById('organization-content');
     if(host&&!document.getElementById('branch-overview')){
       var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview';
       dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1><div class="actions"><button class="btn" id="branch-master-home">Branches</button><button class="btn" id="branch-dash-refresh">Refresh</button></div></div><div class="toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div></div><div id="branch-dash-body" aria-live="polite"></div>';
-      host.parentNode.insertBefore(dash,host);
+      host.appendChild(dash);
       document.getElementById('branch-master-home').onclick=function(){show('aes');go('branches')};
       document.getElementById('branch-dash-refresh').onclick=loadBranchDashboard;
       ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
-      loadBranchDashboard();
+      if(curView==='org')loadBranchDashboard();
     }
   }
 }
