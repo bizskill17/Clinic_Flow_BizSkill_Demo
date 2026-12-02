@@ -23,6 +23,8 @@ const assert=require('node:assert/strict');
  await page.locator('#branch-add').waitFor();
  await page.locator('#branch-list tbody tr').first().waitFor();
  await page.locator('#branch-add').click();
+ assert.equal(await page.locator('#branch-prefix-SPA-INV,#branch-prefix-SPI,#branch-prefix-SPU,#branch-prefix-MEM,#branch-prefix-RED,#branch-prefix-MSP').count(),0);
+ assert.equal(await page.locator('#branch-prefix-INV').count(),1);
  await page.locator('#branch-name').fill('East Branch');await page.locator('#branch-code').fill('EST');
  await page.locator('#branch-prefix-INV').fill('EST-BILL');
  await page.locator('#branch-form [type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'});
