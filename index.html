@@ -599,6 +599,9 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
             <li><button class="mi c7" data-key="ae-inventory">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4v10l-9 4-9-4Z"/><path d="m3 7 9 4 9-4M12 11v10"/></svg></span>
               Inventory</button></li>
+            <li><button class="mi c4" data-key="ae-work-report">
+              <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-5M12 17V8M16 17v-3M20 17V6"/></svg></span>
+              Work Report</button></li>
             <li><button class="mi c6" data-key="expenses">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
               Expenses</button></li>
@@ -1389,7 +1392,7 @@ var MODES=['Cash','UPI','Card','Bank transfer','Other'];
 var GST_RATES=[0,3,5,12,18,28,40];
 var CATS=['Massage','Facial','Body treatment','Hair','Nails','Wellness','Package'];
 var INDIA_STATES=[['Andhra Pradesh','AP'],['Arunachal Pradesh','AR'],['Assam','AS'],['Bihar','BR'],['Chhattisgarh','CG'],['Goa','GA'],['Gujarat','GJ'],['Haryana','HR'],['Himachal Pradesh','HP'],['Jharkhand','JH'],['Karnataka','KA'],['Kerala','KL'],['Madhya Pradesh','MP'],['Maharashtra','MH'],['Manipur','MN'],['Meghalaya','ML'],['Mizoram','MZ'],['Nagaland','NL'],['Odisha','OD'],['Punjab','PB'],['Rajasthan','RJ'],['Sikkim','SK'],['Tamil Nadu','TN'],['Telangana','TS'],['Tripura','TR'],['Uttar Pradesh','UP'],['Uttarakhand','UK'],['West Bengal','WB'],['Andaman and Nicobar Islands','AN'],['Chandigarh','CH'],['Dadra and Nagar Haveli and Daman and Diu','DH'],['Delhi','DL'],['Jammu and Kashmir','JK'],['Ladakh','LA'],['Lakshadweep','LD'],['Puducherry','PY']];
-var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft']};
+var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft']};
 
 /* ---------- store ---------- */
 var S={aeLineEv:[],clients:[],services:[],invoices:[],receipts:[],categories:[],cities:[],states:[],users:[],business:[],phItems:[],phCats:[],phSuppliers:[],phMoves:[],phReceipts:[],aeCats:[],aeProcs:[],aeAppts:[],aeCons:[],aeQuotes:[],aeSessions:[],aeInvoices:[],aeConsents:[],deptOpen:[],deptUsage:[],memPlans:[],members:[],redemptions:[],phPays:[],clubPlans:[],clubs:[],waLog:[],expCats:[],vendors:[],expenses:[],vpays:[],waInbox:[]};
@@ -7582,6 +7585,150 @@ SECTIONS['vendor-payable']={
   }
 };
 
+/* ---------- Aesthetics work report (by staff / by procedure) ---------- */
+var wrF={view:'staff',from:'',to:''};
+function wrMonth(back){var t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7)-back;while(m<1){m+=12;y--}var f=y+'-'+String(m).padStart(2,'0')+'-01';if(!back)return {from:f,to:t};var end=new Date(y,m,0);return {from:f,to:ds(end)}}
+function wrPeriodLabel(){return (wrF.from?fmtDate(wrF.from):'Start')+' – '+(wrF.to?fmtDate(wrF.to):'today')}
+/* every session and consultation in the period, with its value before GST */
+function wrEntries(){
+  var sesL={}, conL={}, pre={};
+  activeVouchers('aeInvoices').forEach(function(v){(v.lines||[]).forEach(function(l){
+    var net=+l.net; if(isNaN(net)) net=aiCalc(l).net;
+    if(l.src==='ses'&&l.srcId){var a=sesL[l.srcId]=sesL[l.srcId]||{net:0,qty:0,no:[]};a.net=r2(a.net+net);a.qty+=+l.qty||0;a.no.push(v.no)}
+    else if(l.src==='con'&&l.srcId){var b=conL[l.srcId]=conL[l.srcId]||{net:0,no:[]};b.net=r2(b.net+net);b.no.push(v.no)}
+    else if(l.src==='qt'&&l.quoteLineId){var k=l.quoteId+'|'+l.quoteLineId,c=pre[k]=pre[k]||{net:0,qty:0,no:[]};c.net=r2(c.net+net);c.qty+=+l.qty||0;c.no.push(v.no)}
+  })});
+  /* value every session, walking each quotation item in date order so an upfront bill covers its sessions (or units) first;
+     anything beyond the upfront quantity is billed by visit or, if not billed yet, valued at the quoted rate */
+  var byLine={}, val={};
+  activeVouchers('aeSessions').forEach(function(s){(byLine[s.quoteId+'|'+s.quoteLineId]=byLine[s.quoteId+'|'+s.quoteLineId]||[]).push(s)});
+  Object.keys(byLine).forEach(function(k){
+    var list=byLine[k].sort(function(a,b){return ((a.date||'')+(a.createdAt||'')).localeCompare((b.date||'')+(b.createdAt||''))});
+    var p=pre[k], left=p?p.qty:0, preRate=p&&p.qty>0?p.net/p.qty:0, s0=list[0], q=findIn('aeQuotes',s0.quoteId), ln=sesLine(q,s0.quoteLineId);
+    var qRate=ln?(+ln.l.rate||0)*(1-Math.min(Math.max(+ln.l.discPct||0,0),100)/100):0, upNo=p?' on '+p.no.join(', '):'';
+    list.forEach(function(s){
+      var pu=s.unitName!=null&&s.units!=null, d=sesL[s.id], v=0, how;
+      if(pu){
+        var u=+s.units||0, direct=d?Math.min(u,d.qty):0, cov=Math.max(0,Math.min(u-direct,left)), open=r2(u-direct-cov); left=r2(left-cov);
+        v=r2((d?d.net:0)+cov*preRate+open*qRate);
+        if(u<=0) how='No '+(s.unitName||'units')+' given';
+        else how=[d?'Billed on '+d.no.join(', '):'',cov>0?(d||open>0?r2(cov)+' '+(s.unitName||'units')+' billed upfront':'Billed upfront')+upNo:'',open>0?(d||cov>0?r2(open)+' '+(s.unitName||'units')+' not billed yet (quoted rate)':'Not billed yet (quoted rate)'):''].filter(Boolean).join('; ');
+      } else if(d){v=d.net;how='Billed on '+d.no.join(', ')}
+      else if(left>=1){left--;v=r2(preRate);how='Billed upfront'+upNo}
+      else{v=r2(qRate);how='Not billed yet (quoted rate)'}
+      val[s.id]={v:v,how:how};
+    });
+  });
+  var inP=function(d){return (!wrF.from||d>=wrF.from)&&(!wrF.to||d<=wrF.to)}, out=[];
+  activeVouchers('aeSessions').forEach(function(s){
+    if(!inP(s.date||'')) return;
+    var pu=s.unitName!=null&&s.units!=null, x=val[s.id]||{v:0,how:''};
+    out.push({type:'Session',id:s.id,no:s.no,date:s.date||'',clientId:s.clientId,clientName:s.clientName||'',key:s.procId||('n:'+(s.procName||'')),proc:s.procName||'—',
+      staff:(s.staffIds||[]).filter(Boolean),staffText:s.performedBy||'',units:pu?(+s.units||0):0,unitName:pu?(s.unitName||'units'):'',value:x.v,how:x.how});
+  });
+  activeVouchers('aeCons').forEach(function(c){
+    if(!inP(c.date||'')) return;
+    var b=conL[c.id];
+    out.push({type:'Consultation',id:c.id,no:c.no,date:c.date||'',clientId:c.clientId,clientName:c.clientName||'',key:'__con',proc:'Consultation',
+      staff:(c.staffIds||[]).filter(Boolean),staffText:c.doctor||'',units:0,unitName:'',value:b?b.net:0,how:b?'Billed on '+b.no.join(', '):'Not billed'});
+  });
+  return out.sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||(a.no||'').localeCompare(b.no||'')});
+}
+function wrStaffName(id,e){return userName(id)||(e&&e.staffText)||'Not assigned'}
+/* group entries into rows; a session done by two staff counts for both, with its value and units split equally */
+function wrData(){
+  var en=wrEntries(), rows={}, T={sessions:0,cons:0,units:0,value:0,clients:{}};
+  en.forEach(function(e){
+    if(e.type==='Session')T.sessions++;else T.cons++;
+    T.units=r2(T.units+e.units);T.value=r2(T.value+e.value);if(e.clientId)T.clients[e.clientId]=1;
+    var keys=wrF.view==='staff'?(e.staff.length?e.staff:['__none']):[e.key], n=keys.length;
+    keys.forEach(function(k){
+      var r=rows[k]=rows[k]||{key:k,name:wrF.view==='staff'?(k==='__none'?(e.staffText||'Not assigned'):wrStaffName(k,e)):e.proc,sessions:0,cons:0,units:0,value:0,clients:{},unitNames:{},entries:[]};
+      if(e.type==='Session')r.sessions++;else r.cons++;
+      r.units=r2(r.units+e.units/n);r.value=r2(r.value+e.value/n);if(e.clientId)r.clients[e.clientId]=1;if(e.unitName)r.unitNames[e.unitName]=1;
+      r.entries.push({e:e,share:n});
+    });
+  });
+  var list=Object.keys(rows).map(function(k){var r=rows[k];r.clientN=Object.keys(r.clients).length;r.unitLabel=Object.keys(r.unitNames).join(', ');return r});
+  list.sort(function(a,b){if(a.key==='__con')return 1;if(b.key==='__con')return -1;return b.value-a.value||(b.sessions+b.cons)-(a.sessions+a.cons)||a.name.localeCompare(b.name)});
+  T.clientN=Object.keys(T.clients).length;
+  return {rows:list,T:T,entries:en};
+}
+function wrNum(n){return n?String(r2(n)):'—'}
+function wrShare(v,t){return t>0?Math.round(v/t*100)+'%':'—'}
+SECTIONS['ae-work-report']={
+  mount:function(){
+    if(!wrF.from&&!wrF.to){var m=wrMonth(0);wrF.from=m.from;wrF.to=m.to}
+    var st=wrF.view==='staff', tm=wrMonth(0), lm=wrMonth(1);
+    var isTM=wrF.from===tm.from&&wrF.to===tm.to, isLM=wrF.from===lm.from&&wrF.to===lm.to;
+    work.innerHTML=head('Work Report','<button class="btn" id="wr-export">Export to Excel</button>')+
+      '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(st?' primary':'')+'" data-wrview="staff">By staff</button><button class="btn'+(!st?' primary':'')+'" data-wrview="proc">By procedure</button></div>'+
+      '<div class="field"><label for="wr-dept">Department</label><select id="wr-dept" disabled><option>Aesthetics</option></select></div>'+
+      dateFilters('wrd',wrF)+
+      '<div class="actions" role="group" aria-label="Quick period"><button class="btn'+(isTM?' primary':'')+'" data-wrp="0">This month</button><button class="btn'+(isLM?' primary':'')+'" data-wrp="1">Last month</button></div></div><div id="body"></div>';
+    $$('[data-wrview]',work).forEach(function(x){x.onclick=function(){wrF.view=x.dataset.wrview;go(current)}});
+    $$('[data-wrp]',work).forEach(function(x){x.onclick=function(){var m=wrMonth(+x.dataset.wrp);wrF.from=m.from;wrF.to=m.to;go(current)}});
+    $('#wrd-from').onchange=function(e){wrF.from=e.target.value;go(current)};
+    $('#wrd-to').onchange=function(e){wrF.to=e.target.value;go(current)};
+    $('#wr-export').onclick=wrExport;
+  },
+  update:function(){
+    var b=$('#body',work); if(!b) return;
+    if(!ready()){b.innerHTML=loadingHTML();return}
+    var d=wrData(), T=d.T, st=wrF.view==='staff';
+    var tiles='<div class="tiles">'+tile('--m2','Sessions done',String(T.sessions),'Completed sessions')+tile('--m5','Consultations',String(T.cons),'In this period')+tile('--m3','Clients served',String(T.clientN),'Different clients')+tile('--m6','Value of work',money0(T.value),'Before GST')+'</div>';
+    if(!d.rows.length){b.innerHTML=tiles+'<div class="empty"><strong>No work recorded in this period</strong>Change the dates to see sessions and consultations.</div>';return}
+    var hd=st?'<th>Staff</th><th class="num">Sessions</th><th class="num">Consultations</th><th class="num">Units</th><th class="num">Clients</th><th class="num">Value before GST</th><th class="num">Share</th>'
+             :'<th>Procedure</th><th class="num">Sessions</th><th class="num">Clients</th><th class="num">Units</th><th class="num">Value before GST</th><th class="num">Share</th>';
+    var body=d.rows.map(function(r,i){
+      var units='<td class="num">'+wrNum(r.units)+(r.units&&r.unitLabel?'<div class="sub">'+esc(r.unitLabel)+'</div>':'')+'</td>';
+      var name='<td><strong>'+esc(r.name)+'</strong></td>';
+      return '<tr class="tr-click" data-wr="'+i+'" title="Click to see the entries">'+name+(st?'<td class="num">'+r.sessions+'</td><td class="num">'+r.cons+'</td>'+units+'<td class="num">'+r.clientN+'</td>'
+        :'<td class="num">'+(r.key==='__con'?r.cons:r.sessions)+'</td><td class="num">'+r.clientN+'</td>'+units)+
+        '<td class="num">'+money(r.value)+'</td><td class="num">'+wrShare(r.value,T.value)+'</td></tr>'}).join('');
+    var foot=st?'<td>Total</td><td class="num">'+T.sessions+'</td><td class="num">'+T.cons+'</td><td class="num">'+wrNum(T.units)+'</td><td class="num">'+T.clientN+'</td><td class="num">'+money(T.value)+'</td><td></td>'
+               :'<td>Total</td><td class="num">'+(T.sessions+T.cons)+'</td><td class="num">'+T.clientN+'</td><td class="num">'+wrNum(T.units)+'</td><td class="num">'+money(T.value)+'</td><td></td>';
+    b.innerHTML=tiles+'<div class="tbl"><table><thead><tr>'+hd+'</tr></thead><tbody>'+body+'</tbody><tfoot><tr>'+foot+'</tr></tfoot></table></div>'+
+      '<p class="hint">Click a row to see the sessions and consultations behind it. Value is the billed amount before GST; sessions not billed yet use the quoted rate. '+(st?'A session done by two staff counts for both, with its value and units split equally.':'Units are what was used on per-unit procedures such as Botox.')+'</p>';
+    $$('[data-wr]',b).forEach(function(tr){tr.onclick=function(){wrDrill(d.rows[+tr.dataset.wr])}});
+  }
+};
+function wrDrill(r){
+  var st=wrF.view==='staff', tot=0;
+  var rows=r.entries.map(function(x){var e=x.e, v=r2(e.value/x.share), u=e.units?r2(e.units/x.share):0;tot=r2(tot+v);
+    return '<tr><td class="nowrap">'+fmtDate(e.date)+'</td><td class="nowrap"><button class="link" data-wro="'+esc(e.type+'|'+e.id)+'">'+esc(e.no||'')+'</button><div class="sub">'+esc(e.type)+'</div></td><td>'+esc(e.clientName)+'</td>'+
+      '<td>'+esc(st?e.proc:(e.staff.map(function(id){return wrStaffName(id,e)}).join(', ')||e.staffText||'—'))+(st&&x.share>1?'<div class="sub">Shared with '+esc(e.staff.length-1)+' other'+(e.staff.length>2?'s':'')+'</div>':'')+'</td>'+
+      '<td class="num">'+(u?esc(u+' '+e.unitName):'—')+'</td><td class="num">'+money(v)+'</td><td><span class="sub">'+esc(e.how)+'</span></td></tr>'}).join('');
+  openModal('<h2>'+esc(r.name)+'</h2><p class="sub">'+esc(wrPeriodLabel())+' · '+r.entries.length+' entr'+(r.entries.length===1?'y':'ies')+'</p>'+
+    '<div class="tbl"><table><thead><tr><th>Date</th><th>Entry</th><th>Client</th><th>'+(st?'Procedure':'Performed by')+'</th><th class="num">Units</th><th class="num">Value</th><th>Billing</th></tr></thead><tbody>'+rows+'</tbody>'+
+    '<tfoot><tr><td colspan="5">Total</td><td class="num">'+money(tot)+'</td><td></td></tr></tfoot></table></div>'+
+    '<div class="m-actions"><button class="btn" data-x>Close</button></div>','--m4',true,function(m){
+      m.querySelector('[data-x]').onclick=closeModal;
+      $$('[data-wro]',m).forEach(function(b){b.onclick=function(){var p=b.dataset.wro.split('|');closeModal();if(p[0]==='Session')viewSes(p[1]);else viewCon(p[1])}});
+    });
+}
+function wrExport(){
+  if(!ready()){toast('Data is still loading.');return}
+  var st=wrF.view==='staff', d=wrData(), T=d.T;
+  var sum=[['Work Report · Aesthetics · '+(st?'By staff':'By procedure')],['Period',wrPeriodLabel()],[],
+    st?['Staff','Sessions','Consultations','Units','Clients','Value before GST','Share %']:['Procedure','Sessions','Clients','Units','Value before GST','Share %']];
+  d.rows.forEach(function(r){var sh=T.value>0?Math.round(r.value/T.value*100):0;
+    sum.push(st?[r.name,r.sessions,r.cons,r2(r.units),r.clientN,r2(r.value),sh]:[r.name,r.key==='__con'?r.cons:r.sessions,r.clientN,r2(r.units),r2(r.value),sh])});
+  sum.push(st?['Total',T.sessions,T.cons,r2(T.units),T.clientN,r2(T.value),'']:['Total',T.sessions+T.cons,T.clientN,r2(T.units),r2(T.value),'']);
+  var det=[['Date','Type','Number','Client','Procedure','Performed by','Units','Unit','Value before GST','Billing']].concat(d.entries.map(function(e){
+    return [e.date,e.type,e.no||'',e.clientName,e.proc,e.staff.map(function(id){return wrStaffName(id,e)}).join(', ')||e.staffText||'',e.units||'',e.unitName,r2(e.value),e.how]}));
+  var fn='work-report-'+(st?'staff':'procedure')+'-'+(wrF.from||'start')+'-to-'+(wrF.to||todayStr());
+  loadXlsx().then(function(X){
+    var wb=X.utils.book_new(), w1=X.utils.aoa_to_sheet(sum), w2=X.utils.aoa_to_sheet(det);
+    w1['!cols']=[{wch:28},{wch:12},{wch:14},{wch:10},{wch:10},{wch:16},{wch:10}];
+    w2['!cols']=[{wch:12},{wch:13},{wch:12},{wch:24},{wch:24},{wch:24},{wch:8},{wch:8},{wch:16},{wch:30}];
+    X.utils.book_append_sheet(wb,w1,st?'By staff':'By procedure');X.utils.book_append_sheet(wb,w2,'Entries');
+    saveFile(fn+'.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  }).catch(function(){ /* Excel library unavailable: CSV opens in Excel too */
+    saveFile(fn+'.csv',csv(sum.concat([[]],det)));
+  });
+}
+
 /* ---------- Expense report ---------- */
 var erF={from:'',to:'',dept:''}, erLastDept=null;
 SECTIONS['exp-report']={
@@ -7728,7 +7875,7 @@ function roleKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager')return null;
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(CURRENT_USER.role==='Consultant/Doctor'){var acc=Array.isArray(CURRENT_USER.access)?CURRENT_USER.access:[];return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}).filter(function(k){return acc.indexOf(k)>=0}))}
-  if(CURRENT_USER.role==='Aesthetics')return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory'];
+  if(CURRENT_USER.role==='Aesthetics')return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
 function allowedDept(d){if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
