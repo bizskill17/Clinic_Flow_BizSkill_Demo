@@ -36,6 +36,7 @@ function save(PDO $p,string $c,string $id,array $d,bool $cancelling=false,?array
   if($own)$p->commit();return $related;
  }catch(Throwable $e){if($own&&$p->inTransaction())$p->rollBack();if($own&&$attempt<3&&$e instanceof PDOException&&in_array((int)($e->errorInfo[1]??0),[1020,1205,1213],true)){usleep(random_int(10000,50000));return save($p,$c,$id,$input,$cancelling,$actor,$attempt+1);}throw $e;}
 }
+if($action==='hr'){require_once __DIR__.'/hr.php';hrHandle($pdo,me($pdo),$in,$method);}
 if($action==='bootstrap'){
  $u=me($pdo);try{$bid=branchCurrent($pdo,$u);}catch(DomainException $e){respond(403,['error'=>$e->getMessage()]);}
  session_write_close();

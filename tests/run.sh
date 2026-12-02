@@ -7,7 +7,9 @@ SITE=$(mktemp -d)
 export CF_TEST_UPLOADS="$SITE/uploads"
 mkdir -p "$SITE/api" "$SITE/sessions" "$CF_TEST_UPLOADS"
 cp api/*.php "$SITE/api/"
-cp index.html "$SITE/"
+cp index.html hr.js hr.css "$SITE/"
+php -l api/hr.php
+node --check hr.js
 php -l api/index.php
 php -l api/branches.php
 python3 - "$SITE" <<'PY'
@@ -34,4 +36,6 @@ for _ in range(50):
 else:raise RuntimeError('Test API did not start')
 PY
 python3 tests/branches_http.py
+python3 tests/hr_http.py
 node tests/branches_browser.cjs
+node tests/hr_browser.cjs
