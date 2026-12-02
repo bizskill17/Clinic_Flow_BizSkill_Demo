@@ -117,6 +117,19 @@ api(a,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 api(ba,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 # Revoked/empty assignments and deactivated branches must not fall back to Main.
 put(a,'spa_users','noaccess',{'name':'No access','userId':'noaccess','role':'Pharmacy','status':'Active','branchIds':[],'password':'TestOnly123'},expected=403)
+# The bundled startup response must match normal collection reads for every role.
+for who,bid,collections in [(a,'main',['ae_invoices','spa_clients','ph_items','spa_users']), (ba,'main',['ae_invoices','spa_users']), (pha,'main',['ph_items','ph_moves']), (doc,'main',['ae_consultations','ae_sessions','spa_users']), (multi,'north',['ph_items','ph_moves'])]:
+ bundle=api(who,{'action':'bootstrap'},branch=bid)
+ check(bundle['branchId']==bid,'bootstrap branch identity')
+ check('wa_inbox' not in bundle['collections'],'inbox is not on the startup path')
+ for col in collections:
+  normal=api(who,branch=bid,method='GET',query='?collection='+col)
+  bundled=bundle['collections'][col]
+  check(sorted(bundled['records'],key=lambda r:r['id'])==sorted(normal['records'],key=lambda r:r['id']),'bootstrap same permissions/projection as '+col)
+  check(bundled['maxSeq']==normal['maxSeq'],'bootstrap same serial floor')
+ check(all('passwordHash' not in r for r in bundle['collections'].get('spa_users',{}).get('records',[])),'bootstrap does not expose password hashes')
+ check(all('branchOpenings' not in r for r in bundle['collections'].get('ph_items',{}).get('records',[])),'bootstrap does not expose other branch openings')
+api(pha,{'action':'bootstrap'},branch='north',expected=403)
 report=api(a,{'action':'branch_dashboard'})
 check(len(report['branches'])==2,'dashboard contains all branches')
 check('spa_users' not in report['collections'],'dashboard excludes account details')

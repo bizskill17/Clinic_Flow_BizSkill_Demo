@@ -4,17 +4,21 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({executablePath:process.env.CF_CHROMIUM||chromium.executablePath(),headless:true,args:['--no-sandbox']});
  const errors=[];
  async function login(user,width=1440,password='ClinicTest-Only-123'){
-  const context=await browser.newContext({viewport:{width,height:1000}});const page=await context.newPage();
+  const context=await browser.newContext({viewport:{width,height:1000}});const page=await context.newPage();const startupRequests=[];
+  page.on('request',r=>{if(r.url().includes('/api/index.php'))startupRequests.push({url:r.url(),data:r.method()==='POST'?r.postDataJSON():null})});
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://**/*',route=>route.abort());
   await page.goto('http://127.0.0.1:8099');
   await page.locator('#login-user').fill(user);await page.locator('#login-pass').fill(password);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.locator('#auth-overlay').waitFor({state:'detached'});
-  return {page,context};
+  return {page,context,startupRequests};
  }
- const {page}=await login('admin');
+ const {page,startupRequests}=await login('admin');
  await page.locator('#branch-dash-body table tbody tr').first().waitFor();
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
+ assert.equal(startupRequests.filter(r=>r.data?.action==='bootstrap').length,1);
+ assert.equal(startupRequests.filter(r=>r.url.includes('?collection=')).length,0);
  assert.equal(await page.locator('#branch-dash-body table tbody tr').count(),2);
  assert.match(await page.locator('#branch-dash-body').innerText(),/North Branch/);
  assert.match(await page.locator('#branch-dash-body .branch-metrics').innerText(),/1,800/);

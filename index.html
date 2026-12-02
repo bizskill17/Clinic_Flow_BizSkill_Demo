@@ -797,7 +797,7 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
 <div class="overlay" id="modal" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 var PDFKIT=(function(){
 'use strict';
@@ -1451,7 +1451,7 @@ function authCall(action,data){
   return fetch('api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Clinic-Branch':ACTIVE_BRANCH||''},body:JSON.stringify(Object.assign({action:action},data||{}))}).then(function(r){return r.json().catch(function(){return {}}).then(function(x){if(!r.ok)throw new Error(x.error||'Request failed.');return x})});
 }
 function permittedKeys(){
-  if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return Object.keys(COL).filter(function(k){return k!=='waInbox'||isAdmin()});
+  if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return Object.keys(COL).filter(function(k){return k!=='waInbox'});
   var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
   if(CURRENT_USER.role==='Consultant/Doctor')return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
@@ -1461,7 +1461,9 @@ function permittedKeys(){
 function initMySqlStore(){
   var keys=permittedKeys();
   Object.keys(COL).forEach(function(k){if(keys.indexOf(k)<0){S[k]=[];loaded[k]=true}});
-  keys.reduce(function(chain,k){return chain.then(function(){return apiCall('GET',{collection:COL[k]}).then(function(result){S[k]=result.records||[];SEQ_FLOOR[k]=+result.maxSeq||0;loaded[k]=true;});});},Promise.resolve()).then(function(){
+  authCall('bootstrap').then(function(bundle){
+    if(bundle.branchId!==ACTIVE_BRANCH)throw new Error('Branch data changed. Reload the page.');
+    keys.forEach(function(k){var result=(bundle.collections||{})[COL[k]]||{};S[k]=result.records||[];SEQ_FLOOR[k]=+result.maxSeq||0;loaded[k]=true;});
     DB={collection:function(collection){return {doc:function(id){return {
       set:function(data){return apiCall('POST',{collection:collection,id:id,data:data});},
       delete:function(){return apiCall('DELETE',{collection:collection,id:id});}
@@ -7955,12 +7957,12 @@ function resumeApp(){
   return true;
 }
 function initials(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()}
-function startAppCore(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)});applyRoleUI();$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=function(){authCall('logout').finally(function(){location.reload()})}});mountBranchSelectors();initStore();if(resumeApp())return;if(CURRENT_USER.role==='Spa')show('spa');else if(CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')show('aes');else if(CURRENT_USER.role==='Pharmacy')show('pha');else show('home');}
+function startAppCore(){applyRoleUI();$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=function(){authCall('logout').finally(function(){location.reload()})}});mountBranchSelectors();initStore();if(resumeApp())return;if(CURRENT_USER.role==='Spa')show('spa');else if(CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')show('aes');else if(CURRENT_USER.role==='Pharmacy')show('pha');else show('home');}
 /* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
-var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false;
+var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false, POST_BOOT_STARTED=false;
 function finishBoot(){
   if((ready()||storeMode==='error')&&(curView!=='home'||!isAdmin()||!BRANCH_DASH_LOADING)){
-    requestAnimationFrame(function(){document.documentElement.classList.remove('booting','resuming')});
+    requestAnimationFrame(function(){document.documentElement.classList.remove('booting','resuming');if(storeMode==='live'&&!POST_BOOT_STARTED){POST_BOOT_STARTED=true;setTimeout(function(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)})},300)}});
   }
 }
 var BRANCH_DOC_TYPES=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD'].filter(function(t){return SPA_ON||['SPA-INV','SPI','SPU','MEM','RED','MSP'].indexOf(t)<0});

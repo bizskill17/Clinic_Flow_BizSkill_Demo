@@ -40,10 +40,13 @@ function branchAllowed(PDO $p, array $u, string $id): bool {
     return $b && (($b['status'] ?? 'Active') === 'Active' || admin($u));
 }
 function branchCurrent(PDO $p, array $u): string {
+    static $resolved=[];
+    $cacheKey=json_encode([$u['id']??'',$u['role']??'',branchUserIds($u),$u['defaultBranchId']??'',$_SERVER['HTTP_X_CLINIC_BRANCH']??'',$_GET['branchId']??'']);
+    if(isset($resolved[$cacheKey]))return $resolved[$cacheKey];
     $id=(string)($_SERVER['HTTP_X_CLINIC_BRANCH'] ?? $_GET['branchId'] ?? '');
     if ($id==='') $id=(string)(!empty($u['defaultBranchId']) ? $u['defaultBranchId'] : (branchUserIds($u)[0] ?? DEFAULT_BRANCH));
     if (!branchAllowed($p,$u,$id)) throw new DomainException('You do not have access to this branch.');
-    return $id;
+    return $resolved[$cacheKey]=$id;
 }
 function branchCanEdit(array $u, string $c): bool {
     return admin($u) || (branchAdmin($u) && !in_array($c,['spa_business','branches'],true));
@@ -263,4 +266,38 @@ function branchFileDeletable(PDO $p, array $u, string $id): bool {
     if($q->fetch())return false;
     $m=branchRaw($p,'file_meta',$id);
     return $m && branchOf($m)===branchCurrent($p,$u);
+}
+
+// Both single-list reads and the startup bundle use the same authorization path.
+function branchReadRecord(PDO $p,array $u,string $c,string $id,array $d,string $bid,?array $scope): ?array {
+    $d['id']=$id;
+    if(!branchVisible($p,$u,$c,$d,$bid))return null;
+    $d=branchProject($c,$d,$bid);
+    if($scope!==null&&!docSees($scope,$c,$d))return null;
+    if(in_array($c,['exp_expenses','exp_vendor_payments'],true)&&!expVisible($u,$d))return null;
+    if($c==='spa_users'){
+        unset($d['passwordHash'],$d['mustChangePassword']);
+        if(!manager($u)||(branchAdmin($u)&&(admin($d)||array_diff(branchUserIds($d),branchUserIds($u))))){
+            $d=array_intersect_key($d,array_flip(['id','name','role','status','signature']));
+            $d['branchIds']=[$bid];$d['assignmentReadOnly']=true;
+        }
+        if(isset($d['access'])&&!is_array($d['access']))$d['access']=[];
+    }
+    return $d;
+}
+function branchStartupData(PDO $p,array $u,array $cols,string $bid): array {
+    // The shared inbox is loaded only when opened/polled, rather than delaying every screen.
+    $readable=array_values(array_filter($cols,fn($c)=>$c!=='wa_inbox'&&allowed($u,$c,'GET')));
+    $out=[];foreach($readable as $c)$out[$c]=['records'=>[],'maxSeq'=>0];
+    $scope=isDoc($u)?docScope($p,(string)$u['id']):null;
+    $private=['ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_consents','ae_line_events'];
+    $q=$p->prepare('SELECT collection,id,data FROM docs WHERE collection IN ('.implode(',',array_fill(0,count($readable),'?')).') ORDER BY updated_at ASC');$q->execute($readable);
+    foreach($q as $row){
+        $c=$row['collection'];$d=json_decode($row['data'],true);if(!is_array($d))continue;
+        $d['id']=$row['id'];
+        if(branchVisible($p,$u,$c,$d,$bid))$out[$c]['maxSeq']=max($out[$c]['maxSeq'],(int)($d['seq']??0));
+        $record=branchReadRecord($p,$u,$c,$row['id'],$d,$bid,in_array($c,$private,true)?$scope:null);
+        if($record!==null)$out[$c]['records'][]=$record;
+    }
+    return ['branchId'=>$bid,'collections'=>$out];
 }
