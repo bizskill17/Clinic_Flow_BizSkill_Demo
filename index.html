@@ -18,7 +18,7 @@ window.setCompanyTabBrand=function(name,src){
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}.branch-metrics .panel{margin:0;padding:16px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=4">
-<script src="hr.js?v=4"></script>
+<script src="hr.js?v=5"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -8019,10 +8019,9 @@ function mountBranchSelectors(){
     var host=document.getElementById('organization-content');
     if(host&&!document.getElementById('branch-overview')){
       var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview';
-      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1><div class="actions"><button class="btn" id="branch-master-home">Branches</button><button class="btn" id="branch-dash-refresh">Refresh</button></div></div><div class="toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div></div><div id="branch-dash-body" aria-live="polite"></div>';
+      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1><div class="actions"><button class="btn" id="branch-master-home">Branches</button></div></div><div class="toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div></div><div id="branch-dash-body" aria-live="polite"></div>';
       host.appendChild(dash);
       document.getElementById('branch-master-home').onclick=function(){show('aes');go('branches')};
-      document.getElementById('branch-dash-refresh').onclick=loadBranchDashboard;
       ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
       if(curView==='org')loadBranchDashboard();
     }
