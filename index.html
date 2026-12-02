@@ -75,7 +75,8 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;a
 
 /* Home */
 .grid{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:720px;margin-left:auto;margin-right:auto}
+@media (max-width:820px){.grid,.grid.two{grid-template-columns:1fr}}
 .dept{--c:var(--spa);--soft:var(--spa-soft);
   appearance:none;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 26px 24px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;min-height:200px;
@@ -2938,7 +2939,7 @@ SECTIONS.users=simpleMaster({
     {id:'userId',label:'User ID',req:true,max:40,placeholderText:'e.g. DR001'},
     {id:'email',label:'Email',type:'email',req:true,max:120},
     {id:'password',label:'Password',type:'password',max:128,placeholderText:'Leave blank to keep the current password'},
-    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return ['Admin','Manager','Aesthetics','Consultant/Doctor','Spa','Pharmacy']}},
+    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return ['Admin','Manager','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
     {id:'phone',label:'Phone',max:20},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
@@ -3108,6 +3109,8 @@ SECTIONS['ph-suppliers']=simpleMaster({
 /* =========================================================
    PHARMACY OPERATIONS: Item In, Item Issue, Receipts
    ========================================================= */
+/* Spa department is switched off for this clinic. Set to true to bring Spa back (code and data are kept). */
+var SPA_ON=false;
 var PH_PREFIX={Purchase:'PUR',Return:'SRN',Sale:'SAL',Expiry:'EXP',Damage:'DMG','Spa Issue':'SPI','Aesthetics Issue':'AEI'};
 var PH_KIND={Purchase:'in',Return:'in',Sale:'out',Expiry:'out',Damage:'out','Spa Issue':'out','Aesthetics Issue':'out'};
 var PH_TYPE_PILL={Purchase:'paid',Return:'partial',Sale:'paid',Expiry:'unpaid',Damage:'unpaid','Spa Issue':'off','Aesthetics Issue':'off'};
@@ -3188,7 +3191,7 @@ var phCombos=[];
 
 function phEntryMount(kind){
   var d=phDraft[kind]; if(!d) d=phDraft[kind]=phNewDraft(kind);
-  var types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage','Spa Issue','Aesthetics Issue'];
+  var types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']);
   var title=kind==='in'?'Item In':'Item Issue', editing=!!d.id;
   phCombos=[];
   if(readOnly){work.innerHTML=head(title,'')+'<div class="empty"><strong>View only</strong>You need Contributor access to add entries.</div>';return}
@@ -3421,7 +3424,7 @@ function phItemsCsv(kind){
     return [r.m.date,r.m.no,r.m.type,r.party,r.l.name].concat(cols.map(function(c){return phTypeCols(r.m.type).indexOf(c[0])<0?'':(r.l[c[0]]==null?'':r.l[c[0]])}))})));
 }
 function phListMount(kind){
-  var f=phListF[kind], types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage','Spa Issue','Aesthetics Issue'], title=kind==='in'?'Item In':'Item Issue';
+  var f=phListF[kind], types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']), title=kind==='in'?'Item In':'Item Issue';
   var iv=f.view==='items', used={}; activeVouchers('phMoves').forEach(function(m){if(m.kind===kind)(m.lines||[]).forEach(function(l){if(l.itemId)used[l.itemId]=l.name})});
   var itemOpts=Object.keys(used).map(function(k){var it=phItem(k);return [k,(it&&it.name)||used[k]]}).sort(function(a,c){return byText(a[1],c[1])});
   work.innerHTML=head(title,'<button class="btn" id="pl-export">Export CSV</button><button class="btn primary w" id="pl-new">'+PLUS+' New '+(kind==='in'?'item in':'item issue')+'</button>')+
@@ -3456,7 +3459,7 @@ function phListUpdate(kind){
   var b=$('#body',work); if(!b) return;
   if(!ready()){b.innerHTML=loadingHTML();return}
   var all=activeVouchers('phMoves').filter(function(m){return m.kind===kind});
-  if(!all.length){b.innerHTML='<div class="empty"><strong>No entries yet</strong>'+(kind==='in'?'Record purchases from suppliers and items returned by clients.':'Record sales, expired or damaged stock, and stock issued to Spa or Aesthetics.')+'</div>';return}
+  if(!all.length){b.innerHTML='<div class="empty"><strong>No entries yet</strong>'+(kind==='in'?'Record purchases from suppliers and items returned by clients.':'Record sales, expired or damaged stock, and stock issued to '+(SPA_ON?'Spa or ':'')+'Aesthetics.')+'</div>';return}
   if(phListF[kind].view==='items'){phItemsUpdate(kind);return}
   var list=phFiltered(kind);
   if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No entry matches these filters.</div>';return}
@@ -6499,7 +6502,7 @@ var IMP={
   cities:{title:'Cities',file:'cities',prefix:'ci',key:function(o){return norm(o.name)+'|'+o.stateId},keyLabel:'name and state',cols:[{k:'name',h:'City name',req:1,ex:'Guwahati'},{k:'stateId',h:'State',t:'ref',ref:'states',req:1,ex:'Assam'}]},
   users:{title:'Users',file:'users',prefix:'u',key:function(o){return norm(o.userId)},keyLabel:'User ID',single:true,
     cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',req:1,t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
-      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','Manager','Aesthetics','Consultant/Doctor','Spa','Pharmacy'],ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
+      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','Manager','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   phCats:{title:'Item Categories',file:'item-categories',prefix:'pc',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Tablets'}]},
   phItems:{title:'Items',file:'items',prefix:'pi',key:function(o){return norm(o.name)},keyLabel:'name',
     cols:[{k:'name',h:'Item name',req:1,ex:'Paracetamol 500mg'},{k:'categoryId',h:'Category',t:'ref',ref:'phCats',ex:'Tablets'},{k:'unit',h:'Unit',t:'choice',ch:function(){return PH_UNITS},def:'Strip',ex:'Strip'},{k:'secQty',h:'Secondary qty per unit',t:'int',ex:'10'},
@@ -7268,7 +7271,7 @@ function waLogView(b){
    only their own department; Admin-only categories (e.g. Salaries) are
    hidden from everyone except Admin (the server filters them too).
    ========================================================= */
-var DEPT_NAME={spa:'Spa',aes:'Aesthetics',pha:'Pharmacy'}, EXP_DEPTS=['Spa','Aesthetics','Pharmacy','Common'];
+var DEPT_NAME={spa:'Spa',aes:'Aesthetics',pha:'Pharmacy'}, EXP_DEPTS=(SPA_ON?['Spa']:[]).concat(['Aesthetics','Pharmacy','Common']);
 var EXP_CATS=[['Rent',false],['Salaries',true],['Electricity',false],['Internet & Phone',false],['Marketing',false],['Repairs & Maintenance',false],['Housekeeping',false],['Professional Fees',false],['Miscellaneous',false]];
 var SEQ_FLOOR={};
 /* expenses and vendor payments are partly hidden per user, so number them after the highest number on the server */
@@ -7688,6 +7691,7 @@ function waInboxView(b){
 var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes')}, notice=$('#notice');
 var curView='home';
 function show(view){
+  if(view==='spa'&&!SPA_ON)view='home';
   curView=view; document.documentElement.classList.remove('resuming');
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
@@ -7726,10 +7730,11 @@ function roleKeys(){
   if(CURRENT_USER.role==='Aesthetics')return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
-function allowedDept(d){return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
+function allowedDept(d){if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
   var keys=roleKeys();
   $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':'pha')});
+  var grid=document.querySelector('main.grid');if(grid)grid.classList.toggle('two',[].filter.call(grid.querySelectorAll('.dept'),function(b){return !b.hidden}).length===2);
   $$('.mi[data-key]').forEach(function(b){b.closest('li').hidden=!!(keys&&keys.indexOf(b.dataset.key)<0)||(!CURRENT_USER||(!CURRENT_USER.role==='Admin'&&b.dataset.key==='business'));});
   if(CURRENT_USER&&CURRENT_USER.role!=='Admin')$$('.mi[data-key="business"]').forEach(function(b){b.closest('li').hidden=true});
   if(CURRENT_USER&&!['Admin','Manager'].includes(CURRENT_USER.role))$$('.mi[data-key="wa-settings"]').forEach(function(b){b.closest('li').hidden=true});
