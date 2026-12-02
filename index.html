@@ -18,7 +18,7 @@ window.setCompanyTabBrand=function(name,src){
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}.branch-metrics .panel{margin:0;padding:16px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=2">
-<script src="hr.js?v=2"></script>
+<script src="hr.js?v=3"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -7876,7 +7876,7 @@ function show(view){
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
   if(view==='org'&&isAdmin())loadBranchDashboard();
-  if(view==='hr'&&allowedDept('hr')){dept='hr';ClinicHR.mount({call:authCall,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
+  if(view==='hr'&&allowedDept('hr')){dept='hr';ClinicHR.mount({call:authCall,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},revealMenu:revealActiveMenu,userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
   window.scrollTo(0,0); closeModal();
