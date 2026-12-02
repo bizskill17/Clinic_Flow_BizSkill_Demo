@@ -7591,26 +7591,40 @@ function wrMonth(back){var t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7)-back;whi
 function wrPeriodLabel(){return (wrF.from?fmtDate(wrF.from):'Start')+' – '+(wrF.to?fmtDate(wrF.to):'today')}
 /* every session and consultation in the period, with its value before GST */
 function wrEntries(){
-  var bm=aiBilledMap(), sesL={}, conL={}, pre={};
+  var sesL={}, conL={}, pre={};
   activeVouchers('aeInvoices').forEach(function(v){(v.lines||[]).forEach(function(l){
     var net=+l.net; if(isNaN(net)) net=aiCalc(l).net;
-    if(l.src==='ses'&&l.srcId){var a=sesL[l.srcId]=sesL[l.srcId]||{net:0,no:[]};a.net=r2(a.net+net);a.no.push(v.no)}
+    if(l.src==='ses'&&l.srcId){var a=sesL[l.srcId]=sesL[l.srcId]||{net:0,qty:0,no:[]};a.net=r2(a.net+net);a.qty+=+l.qty||0;a.no.push(v.no)}
     else if(l.src==='con'&&l.srcId){var b=conL[l.srcId]=conL[l.srcId]||{net:0,no:[]};b.net=r2(b.net+net);b.no.push(v.no)}
     else if(l.src==='qt'&&l.quoteLineId){var k=l.quoteId+'|'+l.quoteLineId,c=pre[k]=pre[k]||{net:0,qty:0,no:[]};c.net=r2(c.net+net);c.qty+=+l.qty||0;c.no.push(v.no)}
   })});
+  /* value every session, walking each quotation item in date order so an upfront bill covers its sessions (or units) first;
+     anything beyond the upfront quantity is billed by visit or, if not billed yet, valued at the quoted rate */
+  var byLine={}, val={};
+  activeVouchers('aeSessions').forEach(function(s){(byLine[s.quoteId+'|'+s.quoteLineId]=byLine[s.quoteId+'|'+s.quoteLineId]||[]).push(s)});
+  Object.keys(byLine).forEach(function(k){
+    var list=byLine[k].sort(function(a,b){return ((a.date||'')+(a.createdAt||'')).localeCompare((b.date||'')+(b.createdAt||''))});
+    var p=pre[k], left=p?p.qty:0, preRate=p&&p.qty>0?p.net/p.qty:0, s0=list[0], q=findIn('aeQuotes',s0.quoteId), ln=sesLine(q,s0.quoteLineId);
+    var qRate=ln?(+ln.l.rate||0)*(1-Math.min(Math.max(+ln.l.discPct||0,0),100)/100):0, upNo=p?' on '+p.no.join(', '):'';
+    list.forEach(function(s){
+      var pu=s.unitName!=null&&s.units!=null, d=sesL[s.id], v=0, how;
+      if(pu){
+        var u=+s.units||0, direct=d?Math.min(u,d.qty):0, cov=Math.max(0,Math.min(u-direct,left)), open=r2(u-direct-cov); left=r2(left-cov);
+        v=r2((d?d.net:0)+cov*preRate+open*qRate);
+        if(u<=0) how='No '+(s.unitName||'units')+' given';
+        else how=[d?'Billed on '+d.no.join(', '):'',cov>0?(d||open>0?r2(cov)+' '+(s.unitName||'units')+' billed upfront':'Billed upfront')+upNo:'',open>0?(d||cov>0?r2(open)+' '+(s.unitName||'units')+' not billed yet (quoted rate)':'Not billed yet (quoted rate)'):''].filter(Boolean).join('; ');
+      } else if(d){v=d.net;how='Billed on '+d.no.join(', ')}
+      else if(left>=1){left--;v=r2(preRate);how='Billed upfront'+upNo}
+      else{v=r2(qRate);how='Not billed yet (quoted rate)'}
+      val[s.id]={v:v,how:how};
+    });
+  });
   var inP=function(d){return (!wrF.from||d>=wrF.from)&&(!wrF.to||d<=wrF.to)}, out=[];
   activeVouchers('aeSessions').forEach(function(s){
     if(!inP(s.date||'')) return;
-    var pu=s.unitName!=null&&s.units!=null, qty=pu?(+s.units||0):1, val=0, how='';
-    if(sesL[s.id]){val=sesL[s.id].net;how='Billed on '+sesL[s.id].no.join(', ')}
-    else{
-      var k=s.quoteId+'|'+s.quoteLineId, p=pre[k], q=findIn('aeQuotes',s.quoteId), ln=sesLine(q,s.quoteLineId), sb=sesBilling(s,bm);
-      var rate=p&&p.qty>0?p.net/p.qty:(ln?(+ln.l.rate||0)*(1-Math.min(Math.max(+ln.l.discPct||0,0),100)/100):0);
-      val=r2(rate*qty);
-      how=sb.billed?(sb.how==='Billed upfront'&&p?'Billed upfront on '+p.no.join(', '):sb.how):'Not billed yet (quoted rate)';
-    }
+    var pu=s.unitName!=null&&s.units!=null, x=val[s.id]||{v:0,how:''};
     out.push({type:'Session',id:s.id,no:s.no,date:s.date||'',clientId:s.clientId,clientName:s.clientName||'',key:s.procId||('n:'+(s.procName||'')),proc:s.procName||'—',
-      staff:(s.staffIds||[]).filter(Boolean),staffText:s.performedBy||'',units:pu?qty:0,unitName:pu?(s.unitName||'units'):'',value:val,how:how});
+      staff:(s.staffIds||[]).filter(Boolean),staffText:s.performedBy||'',units:pu?(+s.units||0):0,unitName:pu?(s.unitName||'units'):'',value:x.v,how:x.how});
   });
   activeVouchers('aeCons').forEach(function(c){
     if(!inP(c.date||'')) return;
