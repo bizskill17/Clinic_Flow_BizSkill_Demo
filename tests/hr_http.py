@@ -72,4 +72,13 @@ punch=call(doc,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10))['r
 assert punch['late'] is False and not punch['shift']
 call(doc,op='punch',type='out',location=dict(lat=26,lng=91,accuracy=10))
 call(admin,op='correct',userId='doctor',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='No shift required')
+
+# Holiday deletion is restricted to branch admins and removes only the selected branch copy.
+holiday=save('holidays',dict(name='Delete test',date=str(start+timedelta(days=4))),branchIds=['main','north'])
+call(staff,op='deleteHoliday',id=holiday['id'],ok=False)
+call(admin,op='deleteHoliday',id='not-found',ok=False)
+call(ba,op='deleteHoliday',id=holiday['id'])
+assert not any(h['id']==holiday['id'] for h in call(admin,op='state')['data']['holidays'])
+assert any(h['id']==holiday['id'] for h in call(admin,branch='north',op='state')['data']['holidays'])
+call(admin,op='deleteHoliday',id=holiday['id'],ok=False)
 print(f'HR API: {checks} checks passed')
