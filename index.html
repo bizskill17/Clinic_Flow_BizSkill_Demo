@@ -17,8 +17,8 @@ window.setCompanyTabBrand=function(name,src){
 <style>[hidden]{display:none!important}.booting .wrap{visibility:hidden!important}.booting body::before{content:'Loading…';position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui;color:#5d6d70;background:#f3f6f5;z-index:9000}.booting body:has(#auth-overlay)::before{display:none}.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}}
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 20px}.branch-metrics .panel{margin:0;padding:16px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}}
 </style>
-<link rel="stylesheet" href="hr.css?v=1">
-<script src="hr.js?v=1"></script>
+<link rel="stylesheet" href="hr.css?v=2">
+<script src="hr.js?v=2"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -452,9 +452,9 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
 </div>
 
 <div class="wrap wide" id="view-hr" hidden>
-  <header><div class="dept-title"><span class="icon" style="background:var(--m10-soft);color:var(--m10)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></svg></span>HR</div>
+  <header><div class="dept-title"><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" data-menu><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="icon" style="background:var(--m10-soft);color:var(--m10)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></svg></span>HR</div>
   <button class="back" id="back-home-hr" type="button">← All departments</button></header>
-  <main aria-label="HR workspace" style="background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--m10);border-radius:16px;padding:28px;min-height:360px"></main>
+  <div class="layout" id="hr-shell" aria-label="HR workspace"></div>
 </div>
 
 <!-- Spa -->
@@ -7876,7 +7876,7 @@ function show(view){
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
   if(view==='org'&&isAdmin())loadBranchDashboard();
-  if(view==='hr'&&allowedDept('hr'))ClinicHR.mount({call:authCall,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast});
+  if(view==='hr'&&allowedDept('hr')){dept='hr';ClinicHR.mount({call:authCall,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
   window.scrollTo(0,0); closeModal();

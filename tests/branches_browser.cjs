@@ -81,7 +81,7 @@ const assert=require('node:assert/strict');
  assert.equal(await reloadTest.page.locator('#view-hr').isVisible(),true);
  assert.equal(await reloadTest.page.locator('#view-home').isVisible(),false);
  assert.equal(await reloadTest.page.locator('#btn-hr').count(),1);
- assert.equal(await reloadTest.page.locator('.sidebar-user').count(),3);
+ assert.equal(await reloadTest.page.locator('.sidebar-user').count(),4);
  await reloadTest.page.locator('#back-home-hr').click();
  const fresh=await reloadTest.context.newPage();
  await fresh.route('https://**/*',route=>route.abort());
