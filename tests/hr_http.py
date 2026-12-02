@@ -64,4 +64,12 @@ mult=login('multipha')
 for branch in ['main','north']:call(mult,branch=branch,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10))
 assert len(call(mult,op='state')['data']['attendance'])==1
 assert len(call(mult,branch='north',op='state')['data']['attendance'])==1
+
+# Employee setup and attendance must work without code, shift or reporting manager.
+simple=save('employees',dict(name='Doctor',userId='doctor',joining='2020-01-01',weeklyOff=[]))
+doc=login('doctor')
+punch=call(doc,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10))['record']
+assert punch['late'] is False and not punch['shift']
+call(doc,op='punch',type='out',location=dict(lat=26,lng=91,accuracy=10))
+call(admin,op='correct',userId='doctor',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='No shift required')
 print(f'HR API: {checks} checks passed')
