@@ -109,6 +109,7 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;a
 /* Department view */
 .back{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 .back svg{width:16px;height:16px}
+header:has(>[data-branch-control]){column-gap:12px}header:has(>[data-branch-control])>.back{min-height:38px;white-space:nowrap;margin:0}
 .dept-title{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:24px}
 .dept-title .icon{width:40px;height:40px;border-radius:11px;background:var(--spa-soft);color:var(--spa)}
 .dept-title .icon svg{width:22px;height:22px}
@@ -8010,8 +8011,8 @@ function mountBranchSelectors(){
   document.querySelectorAll('.wrap > header').forEach(function(h){
     if(h.closest('#view-org,#view-home'))return;
     if(h.querySelector('[data-branch-control]'))return;
-    var box=document.createElement('div');box.dataset.branchControl='';box.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;margin-right:12px';
-    box.innerHTML='<label style="font-size:13px">Branch <select data-branch-select aria-label="Active branch" style="margin-left:6px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"'+(BRANCHES.length===1?' disabled':'')+'>'+optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH)+'</select></label>';
+    var box=document.createElement('div');box.dataset.branchControl='';box.style.cssText='display:flex;align-items:center;flex:0 0 auto;margin-left:auto';
+    box.innerHTML='<label style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;margin:0">Branch <select data-branch-select aria-label="Active branch" style="width:auto;min-width:120px;height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"'+(BRANCHES.length===1?' disabled':'')+'>'+optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH)+'</select></label>';
     h.insertBefore(box,h.querySelector('.back'));
     box.querySelector('select').onchange=function(){branchSelect(this.value)};
   });
