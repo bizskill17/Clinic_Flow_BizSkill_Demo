@@ -18,7 +18,7 @@ window.setCompanyTabBrand=function(name,src){
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=7">
-<script src="hr.js?v=11"></script>
+<script src="hr.js?v=12"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -1416,7 +1416,7 @@ function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
 function nowIST(){var d=new Date();return new Date(d.getTime()+(d.getTimezoneOffset()+330)*60000)}
 function todayStr(){return ds(nowIST())}
 function parseD(s){var p=String(s||'').split('-').map(Number);return new Date(p[0],(p[1]||1)-1,p[2]||1)}
-function fmtDate(s){return s?parseD(s).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):''}
+function fmtDate(s){return s?String(s).replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1'):''}
 function daysSince(s){var t=nowIST();t=new Date(t.getFullYear(),t.getMonth(),t.getDate());return Math.max(0,Math.round((t-parseD(s))/86400000))}
 function newId(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function pad(n){return String(n).padStart(4,'0')}
@@ -3059,7 +3059,7 @@ SECTIONS.business={
       '<h3 class="sec-h">Logo</h3><div class="logo-row"><div class="logo-box" id="bf-logo-prev">'+(bizLogo()&&bizLogo().data?'<img src="'+bizLogo().data+'" alt="Business logo">':'<span class="sub">No logo</span>')+'</div>'+
       (readOnly?'':'<div><label class="btn" for="bf-logo-file" style="cursor:pointer">'+(bizLogo()?'Replace logo':'Upload logo')+'</label><input type="file" id="bf-logo-file" accept="image/png,image/jpeg,image/webp" hidden> '+(bizLogo()?'<button type="button" class="btn danger" id="bf-logo-rm">Remove logo</button>':'')+'<p class="hint" style="margin:6px 0 0">PNG or JPG.</p><p class="err" id="bf-logo-err" hidden></p></div>')+'</div>'+
       '<p class="err" id="bf-err" hidden></p>'+
-      (readOnly?'':'<div class="form-actions"><button type="submit" class="btn primary">Save details</button>'+(p.updatedAt?'<span class="hint">Last saved '+esc(new Date(p.updatedAt).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</span>':'')+'</div>')+'</form>';
+      (readOnly?'':'<div class="form-actions"><button type="submit" class="btn primary">Save details</button>'+(p.updatedAt?'<span class="hint">Last saved '+esc(new Date(p.updatedAt).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}))+'</span>':'')+'</div>')+'</form>';
     bindContactPhone($('#bf-phone',b));
     var f=$('#bf',b);
     f.addEventListener('input',function(e){if(e.target.id!=='bf-logo-file')bizDirty=true});
@@ -4361,7 +4361,7 @@ function consentNeeded(quoteId,lineKey,exceptSesId){
   if(consentFor(quoteId,lineKey)) return false;
   return !activeVouchers('aeSessions').some(function(s){return s.quoteId===quoteId&&s.quoteLineId===lineKey&&s.id!==exceptSesId});
 }
-function istStamp(iso){try{return new Date(iso).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true})+' IST'}catch(e){return iso||''}}
+function istStamp(iso){try{return new Date(iso).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true})+' IST'}catch(e){return iso||''}}
 /* open the consent dialog for a quotation item; onDone(consent) runs after saving */
 function openConsent(quoteId,lineKey,onDone){
   if(readOnly){toast('You need Contributor access to record consent.');return}
@@ -7198,7 +7198,7 @@ function waRowBtn(kind,id,ok,label){return WA.configured&&!readOnly&&ok?'<button
 function waTag(kind,docId){
   if(!WA.configured) return '';
   var g=WA_GROUP[kind], l=waLast(docId,g), t=l?new Date(l.at):null;
-  var when=t?t.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',hour12:true}):'';
+  var when=t?t.toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}):'';
   return '<div class="wa-tag"><span class="wa-ic" aria-hidden="true">'+WA_ICON+'</span>'+(l?(l.status!=='failed'?'<span class="ok">'+esc(WA_LABEL[g]||'Message')+' '+esc((WA_ST[l.status]||WA_ST.sent)[0].toLowerCase())+'</span>'+(l.test?' <span class="pill partial">to test number</span>':'')+' · '+esc(when):'<span class="bad">Not delivered</span> · '+esc(l.error||'')+' · '+esc(when)):'<span class="sub">Not sent on WhatsApp yet</span>')+
     (readOnly?'':' <button type="button" class="link" data-wares="'+esc(kind)+'|'+esc(docId)+'">'+(l?'Resend':'Send')+' on WhatsApp</button>')+'</div>';
 }
@@ -7257,7 +7257,7 @@ SECTIONS['wa-settings']={
         (c.verifyToken?'<div class="f-grid"><div class="field span2"><label>Callback URL</label><div class="wa-cron"><code id="wa-cb">'+esc(location.origin+location.pathname.replace(/[^/]*$/,'')+'api/index.php?action=wa_webhook')+'</code><button type="button" class="btn sm" data-copy="wa-cb">Copy</button></div></div><div class="field span2"><label>Verify token</label><div class="wa-cron"><code id="wa-vt">'+esc(c.verifyToken)+'</code><button type="button" class="btn sm" data-copy="wa-vt">Copy</button></div></div>'+
         '<div class="field span2"><label for="wa-secret">App secret (optional, adds a security check)</label><input type="password" id="wa-secret" autocomplete="new-password" placeholder="'+(c.appSecretSet?'Saved · paste a new one to replace':'Meta app › App settings › Basic › App secret')+'"></div></div>':'<p class="sub" style="margin:0">Save settings once to create the verify token.</p>')+'</div>'+
       '<div class="panel" style="margin-top:14px"><h3>6 · Birthday wishes</h3><p class="hint" style="margin:-4px 0 10px">Sent automatically once a day, the first time anyone uses the system after 9:00 AM. No setup needed.</p>'+
-        '<p style="margin:0">'+(function(r){if(!r)return '<span class="sub">Not run yet.</span>';var d=new Date(r.at),t=d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',hour12:true});return r.state==='done'?'Last run: <strong>'+esc(t)+'</strong> · '+(r.sent||0)+' sent'+(r.failed?' · <span class="due">'+r.failed+' failed</span>':''):'Running since '+esc(t)})(c.lastRun)+'</p></div>'+
+        '<p style="margin:0">'+(function(r){if(!r)return '<span class="sub">Not run yet.</span>';var d=new Date(r.at),t=d.toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});return r.state==='done'?'Last run: <strong>'+esc(t)+'</strong> · '+(r.sent||0)+' sent'+(r.failed?' · <span class="due">'+r.failed+' failed</span>':''):'Running since '+esc(t)})(c.lastRun)+'</p></div>'+
       '<div class="panel" style="margin-top:14px"><h3>7 · Pay now page</h3><p class="hint" style="margin:-4px 0 10px">A page with your UPI QR code. Clients pay, then send the screenshot on WhatsApp, and your team records the receipt.</p>'+
         '<div class="field" style="margin-bottom:12px"><label>Your QR code</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'+(c.qrImg?'<img src="'+esc(c.qrImg)+'" alt="Your QR code" style="width:110px;height:110px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff">':'<span class="sub">Not uploaded. The page makes a QR code from your UPI ID.</span>')+
         '<label class="btn sm" style="cursor:pointer">'+(c.qrImg?'Change image':'Upload QR image')+'<input type="file" id="wa-qrf" accept="image/png,image/jpeg,image/webp" hidden></label>'+(c.qrImg?'<button type="button" class="btn sm" id="wa-qrdel">Remove</button>':'')+'</div></div>'+
@@ -7311,7 +7311,7 @@ function waLogView(b){
   $('#wl-q',b).oninput=function(e){waLogF.q=e.target.value;waLogView(b)}; $('#wl-st',b).onchange=function(e){waLogF.status=e.target.value;waLogView(b)};
   var t=$('#wl-body',b);
   if(!all.length){t.innerHTML='<div class="empty"><strong>No messages yet</strong>Messages sent on WhatsApp will be listed here.</div>';return}
-  t.innerHTML=list.length?'<div class="tbl"><table><thead><tr><th>Timestamp</th><th>Message</th><th>Client</th><th>Number</th><th>Sent by</th><th>Status</th></tr></thead><tbody>'+list.slice(0,500).map(function(l){var d=new Date(l.at);return '<tr><td class="nowrap">'+esc(d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}))+'</td><td>'+esc(WA_LABEL[l.group]||l.group||'')+(l.docNo?'<div class="sub">'+esc(l.docNo)+'</div>':'')+'</td><td>'+esc(l.clientName||'')+'</td><td class="nowrap">'+esc(l.to||'')+(l.test?'<div class="sub">Test · client '+esc(l.origTo||'no number')+'</div>':'')+'</td><td>'+esc(l.by||'—')+(l.manual?'<div class="sub">Resent</div>':'')+'</td><td>'+(function(){var w=WA_ST[l.status]||WA_ST.sent;return '<span class="pill '+w[1]+'">'+w[0]+'</span>'+(l.status==='failed'?'<div class="sub">'+esc(l.error||'')+'</div>':'')+(l.status==='failed'&&l.retryAt?'<div class="sub" style="color:#9a5b00">Will retry automatically at '+esc(new Date(l.retryAt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}))+'</div>':'')+(l.retries?'<div class="sub">Retried '+l.retries+(l.retries>1?' times':' time')+'</div>':'')})()+'</td></tr>'}).join('')+'</tbody></table></div><p class="hint">'+countOf(Math.min(list.length,500),all.length,'messages')+'</p>':'<div class="empty"><strong>No matches</strong>No message matches these filters.</div>';
+  t.innerHTML=list.length?'<div class="tbl"><table><thead><tr><th>Timestamp</th><th>Message</th><th>Client</th><th>Number</th><th>Sent by</th><th>Status</th></tr></thead><tbody>'+list.slice(0,500).map(function(l){var d=new Date(l.at);return '<tr><td class="nowrap">'+esc(d.toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}))+'</td><td>'+esc(WA_LABEL[l.group]||l.group||'')+(l.docNo?'<div class="sub">'+esc(l.docNo)+'</div>':'')+'</td><td>'+esc(l.clientName||'')+'</td><td class="nowrap">'+esc(l.to||'')+(l.test?'<div class="sub">Test · client '+esc(l.origTo||'no number')+'</div>':'')+'</td><td>'+esc(l.by||'—')+(l.manual?'<div class="sub">Resent</div>':'')+'</td><td>'+(function(){var w=WA_ST[l.status]||WA_ST.sent;return '<span class="pill '+w[1]+'">'+w[0]+'</span>'+(l.status==='failed'?'<div class="sub">'+esc(l.error||'')+'</div>':'')+(l.status==='failed'&&l.retryAt?'<div class="sub" style="color:#9a5b00">Will retry automatically at '+esc(new Date(l.retryAt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}))+'</div>':'')+(l.retries?'<div class="sub">Retried '+l.retries+(l.retries>1?' times':' time')+'</div>':'')})()+'</td></tr>'}).join('')+'</tbody></table></div><p class="hint">'+countOf(Math.min(list.length,500),all.length,'messages')+'</p>':'<div class="empty"><strong>No matches</strong>No message matches these filters.</div>';
 }
 
 /* =========================================================
@@ -7825,7 +7825,7 @@ function waConvs(){
     c.msgs.sort(function(a,b){return (a.at||'').localeCompare(b.at||'')});c.preview=c.msgs[c.msgs.length-1]});
   return Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return (b.last||'').localeCompare(a.last||'')});
 }
-function waWhen(iso,short){if(!iso)return '';var d=new Date(iso),t=new Date();var same=d.toDateString()===t.toDateString();return d.toLocaleString('en-IN',same&&short?{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}:{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',hour12:true})}
+function waWhen(iso,short){if(!iso)return '';var d=new Date(iso),t=new Date();var same=d.toDateString()===t.toDateString();return d.toLocaleString('en-GB',same&&short?{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}:{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true})}
 function waMsgBody(m){
   var t=m.type||'text', link=function(lbl){return '<a class="wa-media" href="api/index.php?action=wa_media&id='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener">'+lbl+'</a>'};
   var media=t==='image'?'<a href="api/index.php?action=wa_media&id='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener"><img class="wa-img" loading="lazy" alt="Photo from client" src="api/index.php?action=wa_media&id='+encodeURIComponent(m.id)+'"></a>':
