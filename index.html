@@ -18,7 +18,7 @@ window.setCompanyTabBrand=function(name,src){
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=7">
-<script src="hr.js?v=18"></script>
+<script src="hr.js?v=19"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -7872,12 +7872,12 @@ function waInboxView(b){
 /* ---------- shell wiring ---------- */
 var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes'),org:$('#view-org'),hr:$('#view-hr')}, notice=$('#notice');
 var curView='home';
-function show(view){
+function show(view,hrResume){
   if(view==='spa'&&!SPA_ON)view='home';
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
   if(view==='org'&&isAdmin())loadBranchDashboard();
-  if(view==='hr'&&allowedDept('hr')){dept='hr';ClinicHR.mount({call:authCall,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},revealMenu:revealActiveMenu,userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
+  if(view==='hr'&&allowedDept('hr')){dept='hr';ClinicHR.mount({resume:hrResume,call:authCall,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},revealMenu:revealActiveMenu,userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
   window.scrollTo(0,0); closeModal();
@@ -7955,7 +7955,7 @@ function passwordDialog(){openModal('<h2>Change password</h2><form id="pw-form">
 var RESUME_KEY='resume-v1';
 function saveResume(){
   if(!CURRENT_USER) return;
-  var st={user:CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name,branch:ACTIVE_BRANCH,view:curView,key:current,
+  var st={user:CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name,branch:ACTIVE_BRANCH,view:curView,key:current,hr:curView==='hr'&&typeof ClinicHR.snapshot==='function'?ClinicHR.snapshot():null,
     modes:{ai:aiMode,ses:sesMode,con:conMode,qt:qtMode,ph:phMode},
     drafts:{spa:draft,ai:aiDraft,ses:sesDraft,con:conDraft,qt:qtDraft,ph:phDraft}};
   try{sessionStorage.setItem(RESUME_KEY,JSON.stringify(st))}catch(e){try{st.drafts={};st.modes={ai:'list',ses:'list',con:'list',qt:'list',ph:{in:'list',out:'list'}};sessionStorage.setItem(RESUME_KEY,JSON.stringify(st))}catch(e2){}}
@@ -7968,7 +7968,7 @@ function resumeApp(){
   if(!st||st.user!==(CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name)) return false;
   if(st.view==='home'){if(CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'){show('home');return true}return false}
   if(st.view==='org'&&isAdmin()){show('org');return true}
-  if(st.view==='hr'&&allowedDept('hr')){show('hr');return true}
+  if(st.view==='hr'&&allowedDept('hr')){show('hr',st.hr);return true}
   if(['spa','aes','pha'].indexOf(st.view)<0||!allowedDept(st.view)) return false;
   var btn=$('#nav-'+st.view+' .mi[data-key="'+st.key+'"]'), ok=st.key&&SECTIONS[st.key]&&btn&&!btn.closest('li').hidden;
   if(ok){
