@@ -40,8 +40,9 @@ call(north,branch='north',op='decision',id=l['id'],status='Approved',ok=False)
 call(admin,op='decision',id=l['id'],status='Approved',remarks='Approved')
 call(admin,op='decision',id=l['id'],status='Approved',ok=False)
 s=call(staff,op='state');assert s['balances']['pharmacy'][type_['id']]==11;assert len(s['data']['employees'])==1
-la=leave(admin,start)['record'];call(admin,op='decision',id=la['id'],status='Approved',ok=False)
-call(ba,op='decision',id=la['id'],status='Rejected')
+la=leave(admin,start)['record'];assert call(admin,op='decision',id=la['id'],status='Approved')['record']['status']=='Approved'
+la2=leave(admin,start+timedelta(days=1))['record'];assert call(admin,op='decision',id=la2['id'],status='Rejected')['record']['status']=='Rejected'
+la3=leave(admin,start+timedelta(days=2))['record'];call(ba,op='decision',id=la3['id'],status='Rejected')
 l2=leave(staff,start+timedelta(days=1),halfDay=True)['record'];call(staff,op='decision',id=l2['id'],status='Cancelled')
 assert call(staff,op='state')['balances']['pharmacy'][type_['id']]==11
 save('holidays',dict(name='Shared holiday',date=str(start+timedelta(days=3))),branchIds=['main','north'])
