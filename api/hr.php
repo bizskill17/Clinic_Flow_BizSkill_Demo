@@ -41,6 +41,12 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   if($c==='holidays'&&isset($in['branchIds'])){
    $targets=array_values(array_unique(array_map('strval',(array)$in['branchIds'])));if(!$targets||!in_array($bid,$targets,true))throw new DomainException('Include the current branch when applying a holiday.');sort($targets);foreach($targets as $targetBid){if(!branchAllowed($p,$u,$targetBid))throw new DomainException('A selected branch is outside your access.');if($targetBid!==$bid)branchWriteLock($p,'hr:'.$targetBid);foreach(hrRows($p,'holidays',$targetBid) as $h)if($h['id']!==$id&&$h['date']===$d['date'])throw new DomainException('A holiday already exists in a selected branch on this date.');hrPut($p,$c,$targetBid,$d);}$rec=$d;
   }else $rec=hrPut($p,$c,$bid,$d);
+ }elseif($op==='deleteEmployee'){
+  if(!$manage)throw new DomainException('Only Main Admin or Branch Admin can delete employees.');
+  $id=(string)($in['id']??'');$rec=hrFind(hrRows($p,'employees',$bid),$id);
+  if(!$rec)throw new DomainException('This employee no longer exists in the selected branch.');
+  foreach(['attendance','leaves','audit'] as $collection)foreach(hrRows($p,$collection,$bid) as $row)if(($row['userId']??'')===$rec['userId'])throw new DomainException('This employee has attendance or leave history. Set the employee to Inactive instead.');
+  $q=$p->prepare('DELETE FROM docs WHERE collection=? AND id=?');$q->execute(['hr_employees',sha1($bid.'|'.$id)]);
  }elseif($op==='deleteHoliday'){
   if(!$manage)throw new DomainException('Only Main Admin or Branch Admin can delete holidays.');
   $id=(string)($in['id']??'');$rec=hrFind(hrRows($p,'holidays',$bid),$id);
