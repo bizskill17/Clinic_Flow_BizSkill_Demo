@@ -9,7 +9,9 @@ assert.equal(await page.locator('#view-hr .layout > .side').count(),1);assert.eq
 await page.locator('#nav-hr').getByRole('button',{name:'Settings',exact:true}).click();
 for(const label of ['Cities','States','Users','WhatsApp'])assert.equal(await page.locator('#hr-settings').getByRole('button',{name:label,exact:true}).count(),1);
 await page.locator('#hr-settings').getByRole('button',{name:'Users',exact:true}).click();
-await page.locator('#work-hr').getByRole('button',{name:'Add User',exact:true}).waitFor();
+await page.locator('#work-hr #sm-add').waitFor();
+assert.equal(await page.locator('#work-hr .w-head h1').innerText(),'Users');
+assert.match(await page.locator('#work-hr #sm-add').innerText(),/^Add user$/i);
 await page.locator('#nav-hr').getByRole('button',{name:'Dashboard',exact:true}).click();
 await page.waitForFunction(()=>{const n=document.querySelector('#nav-hr');return Math.abs(parseFloat(n.style.maxHeight)-(innerHeight-n.getBoundingClientRect().top-12))<2});
 await page.locator('#nav-hr').evaluate(el=>el.scrollTop=el.scrollHeight);
