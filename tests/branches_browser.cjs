@@ -54,8 +54,11 @@ const assert=require('node:assert/strict');
  await page.locator('[data-chk="branchIds"][value="main"]').check();await page.locator('[data-chk="branchIds"][value="north"]').check();
  await page.locator('#mf-defaultBranchId').selectOption('north');
  await page.locator('#mf [type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'});
- assert.match(await page.locator('#body').innerText(),/Browser User/);
- page.on('dialog',d=>d.accept());
+await page.locator('#body').getByRole('cell', {
+  name: 'Browser User',
+  exact: true
+}).waitFor({state: 'visible'});
+assert.match(await page.locator('#body').innerText(), /Browser User/);
  await page.locator('#view-aes [data-branch-select]').selectOption('north');
  await page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='north');
  await page.locator('#btn-pha').click();
