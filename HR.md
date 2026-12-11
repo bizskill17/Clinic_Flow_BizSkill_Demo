@@ -61,3 +61,7 @@ Status: approved for implementation; the checklist below describes target behavi
 - [ ] Monthly date-wise grid and summary; Excel/PDF exports, with salary visibility enforced for administrators.
 - [ ] Update hr.js, hr.css, api/hr.php, index.html, HR documentation and API/browser tests.
 - [ ] Test branch isolation, role restrictions, duplicate/concurrent punches, overnight attendance, multiple breaks, corrections, GPS failures, leave overlaps, self-approval, CL carry-forward and caps, joining dates, future dates, salary rounding, legacy records and mobile layout before release.
+
+### Implementation progress
+
+First functional increment: employee department/designation and scheduled timings, per-employee grace settings, multiple GPS break punches, net working duration, break details, no self-approval and mandatory rejection remarks. Existing login and branch scope retained. Remaining roadmap items are pending; full API/browser regression not yet executed.
