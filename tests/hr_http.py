@@ -27,7 +27,16 @@ call(staff,op='punch',type='in',location={},ok=False)
 call(staff,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=900),ok=False)
 a=call(staff,op='punch',type='in',location=dict(lat=27,lng=91,accuracy=10))['record'];assert a['inLocation']['outside'] and a['inAt'].endswith('+05:30')
 call(staff,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10),ok=False)
-call(staff,op='punch',type='out',location=dict(lat=26,lng=91,accuracy=10))
+geo=dict(lat=26,lng=91,accuracy=10)
+call(staff,op='punch',type='breakIn',location=geo,ok=False)
+for i in range(2):
+ call(staff,op='punch',type='breakOut',location=geo)
+ call(staff,op='punch',type='breakOut',location=geo,ok=False)
+ call(staff,op='punch',type='out',location=geo,ok=False)
+ call(staff,op='punch',type='breakIn',location=geo)
+completed=call(staff,op='punch',type='out',location=geo)['record']
+assert len(completed['breaks'])==2 and all(b.get('inAt') for b in completed['breaks'])
+assert completed['breakMinutes']>=0 and completed['hours']>=0
 call(staff,op='punch',type='out',location=dict(lat=26,lng=91,accuracy=10),ok=False)
 start=TODAY+timedelta(days=2)
 if start.year!=TODAY.year:start=TODAY-timedelta(days=3)
@@ -40,9 +49,14 @@ call(north,branch='north',op='decision',id=l['id'],status='Approved',ok=False)
 call(admin,op='decision',id=l['id'],status='Approved',remarks='Approved')
 call(admin,op='decision',id=l['id'],status='Approved',ok=False)
 s=call(staff,op='state');assert s['balances']['pharmacy'][type_['id']]==11;assert len(s['data']['employees'])==1
-la=leave(admin,start)['record'];assert call(admin,op='decision',id=la['id'],status='Approved')['record']['status']=='Approved'
-la2=leave(admin,start+timedelta(days=1))['record'];assert call(admin,op='decision',id=la2['id'],status='Rejected')['record']['status']=='Rejected'
-la3=leave(admin,start+timedelta(days=2))['record'];call(ba,op='decision',id=la3['id'],status='Rejected')
+la=leave(admin,start)['record']
+call(admin,op='decision',id=la['id'],status='Approved',ok=False)
+assert call(ba,op='decision',id=la['id'],status='Approved')['record']['status']=='Approved'
+la2=leave(admin,start+timedelta(days=1))['record']
+call(admin,op='decision',id=la2['id'],status='Rejected',remarks='Self rejection',ok=False)
+call(ba,op='decision',id=la2['id'],status='Rejected',ok=False)
+assert call(ba,op='decision',id=la2['id'],status='Rejected',remarks='Not approved')['record']['status']=='Rejected'
+la3=leave(admin,start+timedelta(days=2))['record'];call(ba,op='decision',id=la3['id'],status='Rejected',remarks='Not approved')
 l2=leave(staff,start+timedelta(days=1),halfDay=True)['record'];call(staff,op='decision',id=l2['id'],status='Cancelled')
 assert call(staff,op='state')['balances']['pharmacy'][type_['id']]==11
 save('holidays',dict(name='Shared holiday',date=str(start+timedelta(days=3))),branchIds=['main','north'])
