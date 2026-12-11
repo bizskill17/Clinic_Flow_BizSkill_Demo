@@ -2985,7 +2985,6 @@ SECTIONS.users=simpleMaster({
     {id:'password',label:'Password',type:'password',max:128,placeholderText:'Leave blank to keep the current password'},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
     {id:'branchIds',label:'Assigned Branches',type:'checks',options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
-    {id:'defaultBranchId',label:'Default Branch',type:'select',placeholder:function(){return 'Select default branch'},options:function(){return BRANCHES.map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:20},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
@@ -2995,7 +2994,6 @@ SECTIONS.users=simpleMaster({
   search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+(r.role||'')+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
     if(o.role!=='Admin'&&(!o.branchIds||!o.branchIds.length))return 'Assign at least one branch.';
-    if(o.defaultBranchId&&o.branchIds.indexOf(o.defaultBranchId)<0)return 'Default Branch must be one of the assigned branches.';
     if(!/^\S+@\S+\.\S+$/.test(o.email||''))return 'Enter a valid email address.';
     if(!id&&!o.password)return 'Enter a password for the new user.';
     if(o.password&&o.password.length<8)return 'Password must be at least 8 characters.';

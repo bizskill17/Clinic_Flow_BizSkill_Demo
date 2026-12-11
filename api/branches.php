@@ -41,10 +41,10 @@ function branchAllowed(PDO $p, array $u, string $id): bool {
 }
 function branchCurrent(PDO $p, array $u): string {
     static $resolved=[];
-    $cacheKey=json_encode([$u['id']??'',$u['role']??'',branchUserIds($u),$u['defaultBranchId']??'',$_SERVER['HTTP_X_CLINIC_BRANCH']??'',$_GET['branchId']??'']);
+    $cacheKey=json_encode([$u['id']??'',$u['role']??'',branchUserIds($u),$_SERVER['HTTP_X_CLINIC_BRANCH']??'',$_GET['branchId']??'']);
     if(isset($resolved[$cacheKey]))return $resolved[$cacheKey];
     $id=(string)($_SERVER['HTTP_X_CLINIC_BRANCH'] ?? $_GET['branchId'] ?? '');
-    if ($id==='') $id=(string)(!empty($u['defaultBranchId']) ? $u['defaultBranchId'] : (branchUserIds($u)[0] ?? DEFAULT_BRANCH));
+    if ($id==='') { $assigned=branchUserIds($u);$id=admin($u)?DEFAULT_BRANCH:($assigned[0]??DEFAULT_BRANCH); }
     if (!branchAllowed($p,$u,$id)) throw new DomainException('You do not have access to this branch.');
     return $resolved[$cacheKey]=$id;
 }
@@ -81,8 +81,6 @@ function branchValidateUser(PDO $p, array $actor, array $d, array $old): void {
     $ids=branchUserIds($d);
     if (!admin($d) && !$ids) throw new DomainException('Assign at least one branch to the user.');
     foreach ($ids as $id) if (!branchRaw($p,'branches',$id)) throw new DomainException('Choose an existing branch.');
-    if (!empty($d['defaultBranchId']) && !in_array($d['defaultBranchId'],$ids,true))
-        throw new DomainException('The default branch must be assigned to the user.');
     if (!admin($actor)) {
         if (!branchAdmin($actor)) throw new DomainException('Only Admin or Branch Admin can manage users.');
         if (in_array($d['role'] ?? '',['Admin','Manager','Branch Admin'],true) ||
@@ -224,8 +222,10 @@ function branchFileAllowed(PDO $p, array $u, string $id): bool {
 }
 function branchContext(PDO $p, array $u): array {
     $rows=array_values(array_filter(branchRows($p),fn($b)=>admin($u)||branchAllowed($p,$u,$b['id'])));
-    $id=(string)($u['defaultBranchId'] ?? '');
-    if (!in_array($id,array_column($rows,'id'),true)) $id=$rows[0]['id'] ?? '';
+    $available=array_column($rows,'id');$id='';
+    if(admin($u) && in_array(DEFAULT_BRANCH,$available,true))$id=DEFAULT_BRANCH;
+    else foreach(branchUserIds($u) as $assigned)if(in_array($assigned,$available,true)){$id=$assigned;break;}
+    if($id==='')$id=$rows[0]['id']??'';
     return ['branches'=>$rows,'defaultBranchId'=>$id];
 }
 function branchActionGuard(PDO $p, string $action): void {
