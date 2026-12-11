@@ -52,7 +52,7 @@ const assert=require('node:assert/strict');
  await page.locator('#mf-name').fill('Browser User');await page.locator('#mf-userId').fill('browseruser');await page.locator('#mf-email').fill('browser@example.test');await page.locator('#mf-password').fill('BrowserTest-Only-123');
  await page.locator('#mf-role').selectOption('Pharmacy');
  await page.locator('[data-chk="branchIds"][value="main"]').check();await page.locator('[data-chk="branchIds"][value="north"]').check();
- await page.locator('#mf-defaultBranchId').selectOption('north');
+ assert.equal(await page.locator('#mf-defaultBranchId').count(),0);
  await page.locator('#mf [type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'});
 await page.locator('#body').getByRole('cell', {
   name: 'Browser User',
@@ -100,7 +100,7 @@ assert.match(await page.locator('#body').innerText(), /Browser User/);
  assert.equal(await fresh.locator('#view-home').isVisible(),true);
  assert.equal(await fresh.locator('#btn-hr').count(),1);
  const assigned=await login('browseruser',1440,'BrowserTest-Only-123');
- await assigned.page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='north');
+ await assigned.page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='main');
  const ba=await login('branchadmin');await ba.page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));assert.equal(await ba.page.locator('#btn-org').isVisible(),false);await ba.page.locator('#btn-aes').click();
  assert.equal(await ba.page.locator('#view-aes [data-branch-select]').isDisabled(),true);
  assert.equal(await ba.page.locator('#nav-aes [data-key="branches"]').isVisible(),false);
