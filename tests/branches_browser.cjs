@@ -59,7 +59,10 @@ await page.locator('#body').getByRole('cell', {
   exact: true
 }).waitFor({state: 'visible'});
 assert.match(await page.locator('#body').innerText(), /Browser User/);
- await page.locator('#view-aes [data-branch-select]').selectOption('north');
+  // Branch changes require confirmation and reload the application.
+  page.once('dialog',async d=>{assert.match(d.message(),/Switch branch/);await d.accept()});
+  await Promise.all([page.waitForEvent('load'),page.locator('#view-aes [data-branch-select]').selectOption('north')]);
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  await page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='north');
  await page.locator('#btn-pha').click();
  await page.locator('#nav-pha .mgroup').filter({hasText:'Masters'}).click();
