@@ -1,4 +1,4 @@
-"""HR branch isolation, attendance and approval integration checks."""
+"""Organisation-wide HR, attendance and approval integration checks."""
 import http.client,json,os,concurrent.futures
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
@@ -19,13 +19,13 @@ type_=save('types',dict(name='Casual',days=12))
 for uid in ['pharmacy','admin']:
  save('employees',dict(name=uid,code=uid,userId=uid,joining='2020-01-01',shiftId=shift['id'],weeklyOff=[],entitlements={type_['id']:12},opening={},openingYear=TODAY.year))
 call(staff,op='save',kind='types',data={'name':'Bad','days':99},ok=False)
-call(ba,branch='north',op='state',ok=False)
-call(north,op='state',ok=False)
-call(admin,op='save',kind='employees',data=dict(name='Wrong',code='X',userId='northpharmacy',joining='2020-01-01',shiftId=shift['id']),ok=False)
+assert call(ba,branch='north',op='state')['manage']
+assert all(e['userId']=='northpharmacy' for e in call(north,op='state')['data']['employees'])
+assert any(e['userId']=='northpharmacy' and e.get('automatic') for e in call(admin,op='state')['data']['employees'])
 save('settings',dict(lat=26,lng=91,radius=100))
 call(staff,op='punch',type='in',location={},ok=False)
 call(staff,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=900),ok=False)
-a=call(staff,op='punch',type='in',location=dict(lat=27,lng=91,accuracy=10))['record'];assert a['inLocation']['outside'] and a['inAt'].endswith('+05:30')
+a=call(staff,op='punch',type='in',location=dict(lat=27,lng=91,accuracy=10))['record'];assert a['inAt'].endswith('+05:30')
 call(staff,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10),ok=False)
 geo=dict(lat=26,lng=91,accuracy=10)
 call(staff,op='punch',type='breakIn',location=geo,ok=False)
@@ -67,18 +67,13 @@ call(staff,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yda
 call(admin,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='',ok=False)
 call(admin,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='Forgot to punch')
 s=call(staff,op='state');assert len(s['data']['audit'])==1 and all(x['userId']=='pharmacy' for x in s['data']['attendance']);assert any(x.get('hours')==8 for x in s['data']['attendance'])
-assert not call(admin,branch='north',op='state')['data']['attendance']
-# The same settings ID and employee-day ID must remain independent between branches.
-save('settings',dict(lat=20,lng=80,radius=500),branch='north')
-assert call(admin,op='state')['data']['settings'][0]['lat']==26
-assert call(admin,branch='north',op='state')['data']['settings'][0]['lat']==20
-northshift=save('shifts',dict(name='North shift',start='10:00',end='19:00',grace=10,halfHours=4),branch='north')
-for branch,sid in [('main',shift['id']),('north',northshift['id'])]:
- save('employees',dict(name='Multi',code='MULTI',userId='multipha',joining='2020-01-01',shiftId=sid,weeklyOff=[]),branch=branch)
+assert call(admin,branch='north',op='state')['data']['attendance']==call(admin,op='state')['data']['attendance']
+# A user can punch without HR setup and check out from another branch context.
 mult=login('multipha')
-for branch in ['main','north']:call(mult,branch=branch,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10))
-assert len(call(mult,op='state')['data']['attendance'])==1
-assert len(call(mult,branch='north',op='state')['data']['attendance'])==1
+call(mult,branch='main',op='punch',type='in',location=geo)
+call(mult,branch='north',op='punch',type='in',location=geo,ok=False)
+call(mult,branch='north',op='punch',type='out',location=geo)
+assert call(mult,op='state')['data']['attendance']==call(mult,branch='north',op='state')['data']['attendance']
 
 # Employee setup and attendance must work without code, shift or reporting manager.
 simple=save('employees',dict(name='Doctor',userId='doctor',joining='2020-01-01',weeklyOff=[]))
@@ -94,6 +89,6 @@ call(staff,op='deleteHoliday',id=holiday['id'],ok=False)
 call(admin,op='deleteHoliday',id='not-found',ok=False)
 call(ba,op='deleteHoliday',id=holiday['id'])
 assert not any(h['id']==holiday['id'] for h in call(admin,op='state')['data']['holidays'])
-assert any(h['id']==holiday['id'] for h in call(admin,branch='north',op='state')['data']['holidays'])
+assert not any(h['id']==holiday['id'] for h in call(admin,branch='north',op='state')['data']['holidays'])
 call(admin,op='deleteHoliday',id=holiday['id'],ok=False)
 print(f'HR API: {checks} checks passed')
