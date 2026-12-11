@@ -12,7 +12,7 @@ const attendanceActions=(uid,date,a)=>'<div class="hr-attendance-actions">'+atte
 const btn=(label,act,id='')=>'<button type="button" class="btn'+(['employee','shift','type','holiday','apply','in','location'].includes(act)?' primary':'')+'" data-hr="'+act+'" data-id="'+E(id)+'">'+E(label)+'</button>';
 const displayDate=v=>v?String(v).replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1'):'—';
 const breakMinutes=a=>(a.breaks||[]).reduce((n,b)=>n+(b.inAt?Math.max(0,(Date.parse(b.inAt)-Date.parse(b.outAt))/60000):0),0);
-const breakSummary=a=>{const breaks=a.breaks||[];if(!breaks.length)return '—';const open=breaks.find(b=>b.outAt&&!b.inAt);return open?'<span class="hr-break-open">On break · since '+E(punchTime(open.outAt))+'</span>':E(duration(Math.round(breakMinutes(a))));};
+const breakSummary=a=>{const breaks=a.breaks||[];if(!breaks.length)return '—';const open=breaks.find(b=>b.outAt&&!b.inAt);return open?'<span class="hr-break-open">'+E(punchTime(open.outAt))+'</span>':E(duration(Math.round(breakMinutes(a))));};
 const attendanceMinutes=a=>{if(!a.inAt||!a.outAt)return null;const ms=Date.parse(a.outAt)-Date.parse(a.inAt);return Number.isFinite(ms)&&ms>=0?Math.max(0,Math.round(ms/60000-breakMinutes(a))):null;};
 const duration=m=>{if(m==null)return '—';const h=Math.floor(m/60),r=m%60;return (h?h+'hr':'')+(h&&r?' ':'')+(r||!h?r+'m':'');};
 const punchTime=v=>v?new Date(v).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}):'—';
