@@ -48,3 +48,14 @@
 #hr-shell[data-hr-theme] .hr-daily tbody tr:nth-child(odd),#hr-shell[data-hr-theme] .hr-summary tbody tr:nth-child(odd) td{background:var(--hr-alt,var(--surface))}
 #hr-shell[data-hr-theme] .hr-daily tbody tr:nth-child(even),#hr-shell[data-hr-theme] .hr-summary tbody tr:nth-child(even) td{background:var(--hr-soft,var(--surface))}
 #hr-shell[data-hr-theme] .hr-summary .hr-total td{background:var(--hr-head,var(--wsoft))}
+
+/* Distinct attendance action colours, independent of the selected palette. */
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="in"]{--hr-action:#167347}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="out"]{--hr-action:#b42332}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="breakOut"]{--hr-action:#a45d08}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="breakIn"]{--hr-action:#175fa8}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="correct"]{--hr-action:#7452a3}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="dailyExport"],#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="export"]{--hr-action:#146d73}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="dailyPrint"]{--hr-action:#475569}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn:is([data-hr="in"],[data-hr="out"],[data-hr="breakOut"],[data-hr="breakIn"],[data-hr="correct"],[data-hr="dailyExport"],[data-hr="export"],[data-hr="dailyPrint"]){background:var(--hr-action);border-color:var(--hr-action);color:#fff;font-weight:600}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn:is([data-hr="in"],[data-hr="out"],[data-hr="breakOut"],[data-hr="breakIn"],[data-hr="correct"],[data-hr="dailyExport"],[data-hr="export"],[data-hr="dailyPrint"]):hover:not(:disabled){filter:brightness(.9)}
