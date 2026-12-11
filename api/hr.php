@@ -11,7 +11,18 @@ function hrDays(array $leave,array $emp,array $holidays): array {$o=[];$start=ne
 // Balance is calendar-year entitlement plus an explicit opening adjustment for that year.
 function hrAvailable(PDO $p,string $bid,array $emp,array $type,int $year,string $exclude='',?array $leaves=null,?array $holidays=null): float {$used=0;foreach(($leaves??hrRows($p,'leaves',$bid)) as $l)if($l['id']!==$exclude&&$l['userId']===$emp['userId']&&$l['typeId']===$type['id']&&$l['status']==='Approved')foreach(($l['dayUnits']??hrDays($l,$emp,$holidays??hrRows($p,'holidays',$bid))) as $date=>$n)if((int)substr($date,0,4)===$year)$used+=$n;return (float)($emp['entitlements'][$type['id']]??$type['days'])+((int)($emp['openingYear']??0)===$year?(float)($emp['opening'][$type['id']]??0):0)-$used;}
 function hrGeo(array $g,array $settings,array $policy=[]): array {foreach(['lat','lng','accuracy'] as $k)if(!isset($g[$k])||!is_numeric($g[$k])||!is_finite((float)$g[$k]))throw new DomainException('Allow location access and try again.');$lat=(float)$g['lat'];$lng=(float)$g['lng'];$acc=(float)$g['accuracy'];if(abs($lat)>90||abs($lng)>180||$acc<0||$acc>($policy['gpsAccuracy']??200))throw new DomainException('Location accuracy is outside the permitted limit. Try again outdoors.');$dist=null;if(isset($settings['lat'],$settings['lng'])&&$settings['lat']!==''&&$settings['lng']!==''){$a=sin(deg2rad($lat-(float)$settings['lat'])/2)**2+cos(deg2rad($lat))*cos(deg2rad((float)$settings['lat']))*sin(deg2rad($lng-(float)$settings['lng'])/2)**2;$dist=round(6371000*2*asin(sqrt(min(1,$a))));}$outside=$dist!==null&&$dist>(float)($settings['radius']??200);if($outside&&!empty($policy['strictRadius']))throw new DomainException('You are outside the allowed branch radius.');$result=['lat'=>$lat,'lng'=>$lng,'accuracy'=>$acc,'distance'=>$dist,'outside'=>$outside];
- $key=$policy['locationApiKey']??'';if($key!==''&&function_exists('curl_init')){$provider=$policy['locationProvider']??'google';$url=$provider==='geoapify'?'https://api.geoapify.com/v1/geocode/reverse?'.http_build_query(['lat'=>$lat,'lon'=>$lng,'apiKey'=>$key,'format'=>'json']):'https://maps.googleapis.com/maps/api/geocode/json?'.http_build_query(['latlng'=>$lat.','.$lng,'key'=>$key]);$ch=curl_init($url);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>2,CURLOPT_TIMEOUT=>4,CURLOPT_FOLLOWLOCATION=>false]);$raw=curl_exec($ch);curl_close($ch);if(is_string($raw)){$geo=json_decode($raw,true);$address=$provider==='geoapify'?($geo['results'][0]['formatted']??''):(($geo['status']??'')==='OK'?($geo['results'][0]['formatted_address']??''):'');if(is_string($address)&&$address!=='')$result['address']=substr($address,0,500);}}return $result;}
+ $address=hrReverseAddress($lat,$lng,$policy);if($address!=='')$result['address']=$address;return $result;}
+function hrReverseAddress(float $lat,float $lng,array $policy,bool $strict=false): string {
+ $key=$policy['locationApiKey']??'';$provider=$policy['locationProvider']??'google';
+ if($key===''){if($strict)throw new DomainException('Configure a location API key in HR Settings first.');return '';}
+ if(!function_exists('curl_init')){if($strict)throw new DomainException('PHP cURL is not enabled on the hosting server.');return '';}
+ $url=$provider==='geoapify'?'https://api.geoapify.com/v1/geocode/reverse?'.http_build_query(['lat'=>$lat,'lon'=>$lng,'apiKey'=>$key,'format'=>'json']):'https://maps.googleapis.com/maps/api/geocode/json?'.http_build_query(['latlng'=>$lat.','.$lng,'key'=>$key]);
+ $ch=curl_init($url);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>6,CURLOPT_FOLLOWLOCATION=>false]);$raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+ if(!is_string($raw)||$status!==200){if($strict)throw new DomainException('Location API request failed (HTTP '.$status.'). Check provider, key, restrictions and quota.');return '';}
+ $geo=json_decode($raw,true);$row=$geo['results'][0]??[];$address=$provider==='geoapify'?($row['formatted']??''):(($geo['status']??'')==='OK'?($row['formatted_address']??''):'');
+ if(!is_string($address)||trim($address)===''){if($strict)throw new DomainException('Location API returned no address. Check the API configuration or try another location.');return '';}
+ return substr(trim($address),0,500);
+}
 function hrHandle(PDO $p,array $u,array $in,string $method): void {
  if($method!=='POST')respond(405,['error'=>'Use POST.']);
  try {
@@ -66,6 +77,16 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   $id=(string)($in['id']??'');$rec=hrFind(hrRows($p,'holidays',$bid),$id);
   if(!$rec)throw new DomainException('This holiday no longer exists in the selected branch.');
   $q=$p->prepare('DELETE FROM docs WHERE collection=? AND id=?');$q->execute(['hr_holidays',sha1($bid.'|'.$id)]);
+ }elseif($op==='refreshAddress'){
+  if(!$manage)throw new DomainException('Only authorised administrators may refresh attendance addresses.');
+  $rec=hrFind(hrRows($p,'attendance',$bid),(string)($in['id']??''));if(!$rec)throw new DomainException('Attendance record not found.');
+  $policy=hrFind(hrRows($p,'settings',$bid),'policy');$count=0;
+  foreach(['inLocation','outLocation'] as $k){$g=$rec[$k]??null;if(!is_array($g)||!isset($g['lat'],$g['lng'])||!is_numeric($g['lat'])||!is_numeric($g['lng'])||!empty($g['address']))continue;
+   $lat=(float)$g['lat'];$lng=(float)$g['lng'];if(!is_finite($lat)||!is_finite($lng)||abs($lat)>90||abs($lng)>180)continue;
+   $rec[$k]['address']=hrReverseAddress($lat,$lng,$policy,true);$count++;
+  }
+  if(!$count)throw new DomainException('No unresolved check-in or check-out coordinates found.');
+  $rec=hrPut($p,'attendance',$bid,$rec);
  }elseif($op==='punch'){
   if(!$emp||($emp['status']??'Active')!=='Active'||$emp['joining']>$today)throw new DomainException('Ask your Branch Admin to set up your active employee record first.');
   $type=(string)($in['type']??'');if(!in_array($type,['in','out','breakOut','breakIn'],true))throw new DomainException('Choose check in or check out.');$rows=hrRows($p,'attendance',$bid);$open=array_values(array_filter($rows,fn($r)=>$r['userId']===$uid&&!empty($r['inAt'])&&empty($r['outAt'])));$loc=hrGeo((array)($in['location']??[]),hrFind(hrRows($p,'settings',$bid),'location'),hrFind(hrRows($p,'settings',$bid),'policy'));
