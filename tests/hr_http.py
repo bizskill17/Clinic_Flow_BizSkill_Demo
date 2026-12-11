@@ -91,4 +91,13 @@ call(ba,op='deleteHoliday',id=holiday['id'])
 assert not any(h['id']==holiday['id'] for h in call(admin,op='state')['data']['holidays'])
 assert not any(h['id']==holiday['id'] for h in call(admin,branch='north',op='state')['data']['holidays'])
 call(admin,op='deleteHoliday',id=holiday['id'],ok=False)
+# Only Main Admin may delete leave, including approved leave.
+assert call(admin,op='state')['canDeleteLeave']
+assert not call(ba,op='state')['canDeleteLeave']
+call(staff,op='deleteLeave',id=l['id'],ok=False)
+call(ba,op='deleteLeave',id=l['id'],ok=False)
+call(admin,op='deleteLeave',id=l['id'])
+assert not any(x['id']==l['id'] for x in call(staff,op='state')['data']['leaves'])
+assert call(staff,op='state')['balances']['pharmacy'][type_['id']]==12
+call(admin,op='deleteLeave',id=l['id'],ok=False)
 print(f'HR API: {checks} checks passed')
