@@ -23,3 +23,41 @@ Monthly Sheet uses saved attendance and approved leave. Future dates and dates b
 HR data uses private `hr_*` collections in the existing `docs` table with branch-qualified keys. No manual SQL migration is required. Generic collection endpoints cannot read or write these collections; dedicated HR actions enforce scope, identity, approval and validation. All HR writes are transactional.
 
 Run `tests/run.sh` against a disposable `clinic_test_*` database for existing branch tests plus HR API and browser coverage.
+
+
+## Approved HR upgrade roadmap (11/12/2026)
+
+Status: approved for implementation; the checklist below describes target behavior, not released features.
+
+### Phase 1 — Employees and permissions
+- [ ] Retain existing Clinic Flow user ID/password authentication; no Google login or WordPress dependency.
+- [ ] Keep branch selection, existing user accounts, employee IDs and historical records.
+- [ ] Add designation master, existing department association, employee-specific scheduled in/out times, effective-dated weekly offs, monthly salary, CL opening balance and effective date.
+- [ ] Add branch-scoped HR permission; HR cannot manage administrator accounts. Restrict salary data to authorised administrators on the server, not just in UI.
+
+### Phase 2 — Attendance and breaks
+- [ ] Add Punch In, Break Out, Break In and Punch Out with multiple breaks and server-side state validation. Prevent duplicate punches, overlapping breaks and checkout with open break.
+- [ ] Capture GPS at each employee punch; retain existing accuracy and radius validation, outside-radius flag and IST server timestamps.
+- [ ] Calculate net working minutes as elapsed time less completed breaks; show live duration, break detail and missing punches.
+- [ ] Add configurable late/early thresholds and mandatory reasons when exceeded.
+- [ ] Retain overnight duty, manual admin corrections and before/after audit records. Correct breaks without fabricating GPS.
+- [ ] Add current-date HR punches for authorised non-admin employees, record actor and source, prevent historical editing by HR.
+
+### Phase 3 — Leave and holidays
+- [ ] Simplified leave form: from/to dates, reason and optional private PDF/image attachment (2 MB maximum); no separate leave type selection required.
+- [ ] Pending approval, approve/reject, mandatory rejection remarks, applicant cancellation while pending; final decisions immutable and no self-approval for any role.
+- [ ] Preserve branch holiday calendars, multi-branch holiday entry and effective-dated weekly off history; exclude nonworking days from leave units.
+
+### Phase 4 — CL and monthly salary summary
+- [ ] Replace new annual entitlement workflow with effective-dated monthly CL credits and monthly utilisation limit, opening balance, carry-forward and consistent usage ledger.
+- [ ] Preserve legacy leave records and approved day-unit snapshots. Define migration cutover and reconcile balances before enabling salary calculations; do not silently convert historical annual entitlement to monthly credit.
+- [ ] Calculate attendance and CL by elapsed eligible dates only, excluding dates before joining; count each date once. Flag missing checkout and attendance/leave conflicts for review.
+- [ ] Report opening CL, credit, used, closing balance, present, absent, leave, holiday, weekly off, late, net hours and payable days. Apply eligible CL to approved leave and absence consistently within balance and monthly cap.
+- [ ] Gross attendance-based salary = monthly salary / calendar days in month × payable days. No statutory payroll implied. Do not finalise unresolved attendance or future dates.
+
+### Phase 5 — Screens, exports and verification
+- [ ] Navigation: Dashboard; Attendance (Punch Attendance, Daily Attendance, Monthly Attendance Sheet); Leave (Apply Leave, Pending Leave Approval, Leave Records); Masters (Employees, Designations, Holidays, Branch Location); Settings (General, Attendance, Leave).
+- [ ] Daily register: date range, employee, department, designation, status, punch times, breaks, net hours, remarks and location details.
+- [ ] Monthly date-wise grid and summary; Excel/PDF exports, with salary visibility enforced for administrators.
+- [ ] Update hr.js, hr.css, api/hr.php, index.html, HR documentation and API/browser tests.
+- [ ] Test branch isolation, role restrictions, duplicate/concurrent punches, overnight attendance, multiple breaks, corrections, GPS failures, leave overlaps, self-approval, CL carry-forward and caps, joining dates, future dates, salary rounding, legacy records and mobile layout before release.
