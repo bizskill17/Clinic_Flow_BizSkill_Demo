@@ -10,6 +10,7 @@ cp api/*.php "$SITE/api/"
 cp index.html hr.js hr.css "$SITE/"
 php -l api/hr.php
 node --check hr.js
+node tests/hr_cl.cjs
 php -l api/index.php
 php -l api/branches.php
 python3 - "$SITE" <<'PY'
