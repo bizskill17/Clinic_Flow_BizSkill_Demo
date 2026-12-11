@@ -18,7 +18,7 @@ window.setCompanyTabBrand=function(name,src){
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=15">
-<script src="hr.js?v=42"></script>
+<script src="hr.js?v=43"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -2983,7 +2983,7 @@ SECTIONS.users=simpleMaster({
     {id:'userId',label:'User ID',req:true,max:40,placeholderText:'e.g. DR001'},
     {id:'email',label:'Email',type:'email',req:true,max:120},
     {id:'password',label:'Password',type:'password',max:128,placeholderText:'Leave blank to keep the current password'},
-    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','Aesthetics','Consultant/Doctor']:['Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
+    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
     {id:'branchIds',label:'Assigned Branches',type:'checks',options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'defaultBranchId',label:'Default Branch',type:'select',placeholder:function(){return 'Select default branch'},options:function(){return BRANCHES.map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:20},
@@ -6552,7 +6552,7 @@ var IMP={
   cities:{title:'Cities',file:'cities',prefix:'ci',key:function(o){return norm(o.name)+'|'+o.stateId},keyLabel:'name and state',cols:[{k:'name',h:'City name',req:1,ex:'Guwahati'},{k:'stateId',h:'State',t:'ref',ref:'states',req:1,ex:'Assam'}]},
   users:{title:'Users',file:'users',prefix:'u',key:function(o){return norm(o.userId)},keyLabel:'User ID',single:true,
     cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',req:1,t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
-      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','Manager','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
+      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','Manager','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   phCats:{title:'Item Categories',file:'item-categories',prefix:'pc',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Tablets'}]},
   phItems:{title:'Items',file:'items',prefix:'pi',key:function(o){return norm(o.name)},keyLabel:'name',
     cols:[{k:'name',h:'Item name',req:1,ex:'Paracetamol 500mg'},{k:'categoryId',h:'Category',t:'ref',ref:'phCats',ex:'Tablets'},{k:'unit',h:'Unit',t:'choice',ch:function(){return PH_UNITS},def:'Strip',ex:'Strip'},{k:'secQty',h:'Secondary qty per unit',t:'int',ex:'10'},
