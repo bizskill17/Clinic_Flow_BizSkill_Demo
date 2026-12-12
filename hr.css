@@ -99,3 +99,11 @@
 #hr-shell .hr-compact-report .hr-icon-action[data-hr="sheetDay"]{color:#2455a4}
 #hr-shell .hr-compact-report .hr-icon-action.danger{color:#b42318}
 #hr-shell .hr-compact-report .hr-attendance-actions{gap:3px}
+
+/* Leave, pending approval and holidays share a single surface colour. */
+#hr-shell[data-hr-theme] .hr-panel.hr-uniform-boxes{--hr-box-bg:var(--hr-bg,#dfe8cf);--hr-box-border:color-mix(in srgb,var(--hr-accent,#607846) 22%,var(--hr-box-bg));background:var(--hr-box-bg)}
+#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl{background:var(--hr-box-bg);border:1px solid var(--hr-box-border);border-radius:10px}
+#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl table,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl tbody,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl tbody tr,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl tbody td,#hr-shell[data-hr-theme] .hr-uniform-boxes .panel,#hr-shell[data-hr-theme] .hr-uniform-boxes .tile{background:var(--hr-box-bg)}
+#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl thead th{background:#f8faf9;color:#374151}
+#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl td,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl th{border-color:var(--hr-box-border)}
+#hr-shell[data-hr-theme] .hr-uniform-boxes .hr-filters input,#hr-shell[data-hr-theme] .hr-uniform-boxes .hr-filters select{background:#fff}
