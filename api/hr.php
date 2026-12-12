@@ -85,6 +85,15 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
  $bid='hr-global';$manage=admin($u)||branchAdmin($u);$uid=(string)$u['id'];$canDeleteAttendance=admin($u);$op=(string)($in['op']??'state');
  $activeBranch=branchCurrent($p,$u);$canReport=$manage||($u['role']??'')==='HR';$allReports=admin($u)||($canReport&&in_array(DEFAULT_BRANCH,branchUserIds($u),true));$assignments=[];foreach(hrUsers($p) as $person)$assignments[$person['id']]=$person['branchIds'];$recordBranch=fn($r)=>hrReportBranch($r,$assignments);$writeAllowed=fn($r)=>admin($u)||$recordBranch($r)===$activeBranch;$targetAllowed=fn($id)=>admin($u)||in_array($activeBranch,$assignments[$id]??[],true);
  if($op==='userFormDetails'){respond(200,hrUserFormDetails($p,$u,(string)($in['id']??'')));}
+ if($op==='personalAttendance'){
+  $today=hrNow()->format('Y-m-d');$now=hrNow()->format(DATE_ATOM);$emp=hrEmployee($p,$bid,$uid);
+  $own=array_values(array_filter(hrRows($p,'attendance',$bid),fn($r)=>empty($r['isDeleted'])&&($r['userId']??'')===$uid));
+  $open=array_values(array_filter($own,fn($r)=>!empty($r['inAt'])&&empty($r['outAt'])));
+  $todayRows=array_values(array_filter($own,fn($r)=>($r['date']??'')===$today));
+  $r=$open[0]??$todayRows[0]??[];$breaks=[];
+  foreach($r['breaks']??[] as $b)$breaks[]=['outAt'=>$b['outAt']??null,'inAt'=>$b['inAt']??null];
+  respond(200,['today'=>$today,'now'=>$now,'eligible'=>!empty($emp)&&($emp['status']??'Active')==='Active'&&($emp['joining']??'9999-12-31')<=$today,'needsReview'=>count($open)>1,'activeBranch'=>$activeBranch,'record'=>['date'=>$r['date']??null,'inAt'=>$r['inAt']??null,'outAt'=>$r['outAt']??null,'branchId'=>$r?$recordBranch($r):null,'breaks'=>$breaks,'locationCaptured'=>!empty($r['inLocation'])]]);
+ }
  if($op==='state'){
   $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchRows($p),fn($r)=>$allReports||$r['id']===$activeBranch)));
   $scope=(string)($in['reportBranch']??($allReports?'all':$activeBranch));
