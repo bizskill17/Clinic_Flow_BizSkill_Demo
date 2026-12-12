@@ -63,3 +63,15 @@
 .hr-form .hr-history{grid-column:1/-1;min-width:0}.hr-history-row{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}.hr-history-top,.hr-cl-row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.hr-history-top label,.hr-cl-row label{flex:1;min-width:140px}.hr-history-top input,.hr-cl-row input{display:block;width:100%;margin-top:5px}.hr-history-days{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.hr-history-days .hr-check{display:inline-flex;align-items:center;gap:4px;margin:0}.hr-history-days input{width:auto}.hr-history .sub{margin-top:10px}
 
 .hr-attendance-actions{display:inline-flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap}.hr-scroll .hr-icon-action{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;padding:5px}.hr-icon-action svg{display:block;width:16px;height:16px}.hr-icon-action.danger{color:#b42318}
+
+/* Compact user attendance accordions */
+#mf-attendance .hr-schedule{grid-column:1/-1;min-width:0;border:1px solid color-mix(in srgb,var(--m10) 28%,var(--line));border-radius:9px;overflow:hidden;background:var(--surface)}
+#mf-attendance .hr-schedule summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;background:var(--m10-soft);color:var(--ink);font-weight:700;font-size:14px}
+#mf-attendance .hr-schedule summary::-webkit-details-marker{display:none}
+#mf-attendance .hr-schedule summary small{font-size:12px;font-weight:400;color:var(--muted)}
+#mf-attendance .hr-schedule summary::after{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:auto;margin-right:4px;flex:none}
+#mf-attendance .hr-schedule[open] summary::after{transform:rotate(225deg)}
+#mf-attendance .hr-schedule summary:focus-visible{outline:2px solid var(--m10);outline-offset:-3px}
+#mf-attendance .hr-schedule-body{padding:12px}
+#mf-attendance .f-grid.hr-form{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:850px){#mf-attendance .f-grid.hr-form{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){#mf-attendance .f-grid.hr-form{grid-template-columns:minmax(0,1fr)}}
