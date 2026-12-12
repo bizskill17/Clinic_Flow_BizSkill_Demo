@@ -1789,6 +1789,7 @@ function confirmBox(title,text,yesLabel,onYes){
 }
 function head(title,actions){return '<div class="w-head"><h1>'+esc(title)+'</h1><div class="actions">'+(actions||'')+'<button class="btn sm" data-cancellation-history>Cancellation history</button></div></div>'+(bannerMsg?'<div class="banner" id="banner">'+esc(bannerMsg)+'</div>':'<div id="banner"></div>')}
 function loadingHTML(){return '<div class="empty">Loading records…</div>'}
+function roleLabel(role){return role==='Admin'?'Super Admin':(role||'')}
 function optList(arr,sel){return arr.map(function(v){var val=Array.isArray(v)?v[0]:v,lab=Array.isArray(v)?v[1]:v;return '<option value="'+esc(val)+'"'+(String(val)===String(sel)?' selected':'')+'>'+esc(lab)+'</option>'}).join('')}
 
 /* downloads */
@@ -2998,15 +2999,15 @@ SECTIONS.users=simpleMaster({
     {id:'userId',label:'User ID',req:true,max:40},
     {id:'email',label:'Email',type:'email',req:true,max:120},
     {id:'password',label:'Password',type:'password',reqNew:true,max:128},
-    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
+    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy']).map(function(role){return [role,roleLabel(role)]})}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',req:true,max:10},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
     {id:'access',label:'Pages this doctor can see (Appointments and Consultations are always on)',type:'checks',showIf:{field:'role',value:'Consultant/Doctor'},options:function(){return DOC_VIEWS}}],
-  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return r.role||''}},{h:'Branch',text:function(r){return branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
+  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return roleLabel(r.role)}},{h:'Branch',text:function(r){return branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
     {h:'Services performed',num:true,text:function(r){return String(userLineCount(r.id,'performedBy'))}},{h:'Referrals',num:true,text:function(r){return String(userLineCount(r.id,'referredBy'))}}],
-  search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+(r.role||'')+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
+  search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+roleLabel(r.role)+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
     if(!o.branchIds||o.branchIds.length!==1)return 'Select one branch.';
     if(!/^\S+@\S+\.\S+$/.test(o.email||''))return 'Enter a valid email address.';
@@ -8001,7 +8002,7 @@ function resumeApp(){
   return true;
 }
 function initials(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()}
-function startAppCore(){loadCompanyBrand();applyRoleUI();$("#home-user-avatar").textContent=initials(CURRENT_USER.name);$("#home-user-name").textContent=CURRENT_USER.name||CURRENT_USER.userId||"";$("#home-user-role").textContent=CURRENT_USER.role||"";$("#home-account").hidden=false;$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(CURRENT_USER.role)+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=logoutApp});mountBranchSelectors();initStore();if(resumeApp())return;show('home');}
+function startAppCore(){loadCompanyBrand();applyRoleUI();$("#home-user-avatar").textContent=initials(CURRENT_USER.name);$("#home-user-name").textContent=CURRENT_USER.name||CURRENT_USER.userId||"";$("#home-user-role").textContent=roleLabel(CURRENT_USER.role);$("#home-account").hidden=false;$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(roleLabel(CURRENT_USER.role))+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=logoutApp});mountBranchSelectors();initStore();if(resumeApp())return;show('home');}
 /* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
 var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false, POST_BOOT_STARTED=false;
 function finishBoot(){
