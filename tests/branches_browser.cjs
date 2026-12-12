@@ -17,6 +17,8 @@ const assert=require('node:assert/strict');
  const {page,startupRequests}=await login('admin');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  assert.equal(await page.locator('#view-home #branch-overview').count(),0);
+ assert.equal(await page.locator('#home-logout').isVisible(),true);
+ assert.equal(await page.locator('#home-user-role').textContent(),'Admin');
  assert.equal(await page.locator('#view-home [data-branch-select]').count(),0);
  assert.equal(startupRequests.filter(r=>r.data?.action==='branch_dashboard').length,0);
  assert.deepEqual(await page.locator('#view-home .dept:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.name)),['Aesthetics','Pharmacy','HR','Organization']);
