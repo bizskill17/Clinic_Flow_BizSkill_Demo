@@ -111,6 +111,15 @@ header{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;a
 .back{display:inline-flex;align-items:center;gap:6px;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
 .back svg{width:16px;height:16px}
 header:has(>[data-branch-control]){column-gap:12px}header:has(>[data-branch-control])>.back{min-height:38px;white-space:nowrap;margin:0}
+@media screen and (max-width:760px){
+  .wrap>header:has(>.dept-title){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px;align-items:center;padding-block:12px}
+  .wrap>header:has(>.dept-title)>.dept-title{grid-column:1/-1;min-width:0}
+  .wrap>header:has(>.dept-title)>[data-branch-control],.wrap>header:has(>.dept-title)>#hr-header-branch{grid-column:2;grid-row:2;justify-self:end;margin-left:0!important;min-width:0;max-width:100%}
+  .wrap>header:has(>.dept-title)>.back{grid-column:1;grid-row:2;justify-self:start;margin:0;min-height:38px;padding:7px 9px;font-size:12px;white-space:nowrap}
+  .wrap>header:has(>.dept-title)>[data-branch-control] label,.wrap>header:has(>.dept-title)>#hr-header-branch label{gap:4px!important;font-size:11px!important;min-width:0}
+  .wrap>header:has(>.dept-title)>[data-branch-control] select,.wrap>header:has(>.dept-title)>#hr-header-branch select{min-width:0!important;width:clamp(82px,29vw,145px)!important;max-width:100%;height:38px!important;font-size:12px;padding:5px!important;margin:0!important}
+}
+
 .dept-title{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:24px}
 .dept-title .icon{width:40px;height:40px;border-radius:11px;background:var(--spa-soft);color:var(--spa)}
 .dept-title .icon svg{width:22px;height:22px}
