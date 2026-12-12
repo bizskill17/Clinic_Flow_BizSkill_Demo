@@ -7831,7 +7831,7 @@ function waL10(p){return String(p||'').replace(/\D/g,'').slice(-10)}
 function waUnread(){return (S.waInbox||[]).filter(function(m){return m.dir==='in'&&!m.read}).length}
 function waBadge(){var n=isMgr()&&CURRENT_USER?waUnread():0;$$('[data-wa-badge]').forEach(function(x){x.textContent=n>99?'99+':String(n);x.hidden=!n})}
 function waPoll(){
-  if(!CURRENT_USER||!isMgr()||storeMode!=='live') return;
+  if(!CURRENT_USER||CURRENT_USER.role!=='Admin'||storeMode!=='live') return;
   apiCall('GET',{collection:'wa_inbox'}).then(function(r){var before=waUnread();S.waInbox=r.records||[];waBadge();if(current==='wa-settings'&&waTab==='inbox')SECTIONS['wa-settings'].update();if(waUnread()>before&&before>=0&&waPollT)toast('New WhatsApp message')}).catch(function(){});
   if(current==='wa-settings'&&waTab==='inbox')apiCall('GET',{collection:'wa_log'}).then(function(r){S.waLog=r.records||[]}).catch(function(){});
 }
