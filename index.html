@@ -2872,7 +2872,7 @@ function simpleMaster(cfg){
         var fc='<div class="field'+(f.span2||f.type==='textarea'?' span2':'')+'">';
         var v=r[f.id]==null?(f.def==null?'':f.def):r[f.id];
         if(f.type==='branchSelect'){var ids=Array.isArray(r[f.id])?r[f.id]:(id?['main']:[]);return fc+lab+'<select id="mf-'+f.id+'" required>'+optList([['','Select a branch']].concat(f.options()),ids.length===1?ids[0]:'')+'</select></div>';}
-        if(f.type==='select') return fc+lab+'<select id="mf-'+f.id+'">'+optList((f.noBlank?[]:[['',f.placeholder()]]).concat(f.options()),r[f.id]||f.def||'')+'</select></div>';
+        if(f.type==='select'){var options=f.options();if(cfg.kind==='users'&&f.id==='role'&&id&&r.role==='Manager'&&isAdmin())options=options.concat([['Manager','Manager (existing role)']]);return fc+lab+'<select id="mf-'+f.id+'">'+optList((f.noBlank?[]:[['',f.placeholder()]]).concat(options),r[f.id]||f.def||'')+'</select></div>';}
         if(f.type==='static') return '<div class="field"><label>'+esc(f.label)+'</label><div class="ro-field" id="mf-'+f.id+'" aria-live="polite">'+esc(f.compute(r[f.from])||'—')+'</div></div>';
         if(f.type==='textarea') return fc+lab+'<textarea id="mf-'+f.id+'" rows="3">'+esc(v)+'</textarea></div>';
         if(f.type==='rich') return '<div class="field span2"><label>'+esc(f.label)+'</label>'+(f.hint?'<p class="hint" style="margin:0 0 6px">'+f.hint+'</p>':'')+'<div id="mf-'+f.id+'"></div></div>';
