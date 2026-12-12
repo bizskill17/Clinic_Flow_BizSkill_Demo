@@ -8036,7 +8036,7 @@ function branchSelect(id){
   if(!BRANCHES.some(function(b){return b.id===id}))return;
   if(!window.confirm('Switch branch? Unsaved form changes will be discarded.')){paintBranchSelectors();return}
   sessionStorage.setItem('clinicBranch:'+CURRENT_USER.id,id);
-  sessionStorage.removeItem(RESUME_KEY);location.reload();
+  sessionStorage.removeItem(RESUME_KEY);history.replaceState(null,'','/');location.reload();
 }
 function paintBranchSelectors(){
   document.querySelectorAll('[data-branch-select]').forEach(function(el){el.value=ACTIVE_BRANCH});
