@@ -2953,7 +2953,7 @@ function sigField(host,get,set){
   function render(){
     var v=get();
     host.innerHTML='<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'+(v?'<div style="border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;background:#fff"><img src="'+v.data+'" alt="Signature" style="height:48px;max-width:220px;object-fit:contain;display:block"></div>':'')+
-      '<label class="btn sm" style="cursor:pointer">'+(v?'Replace':PLUS+' Upload signature')+'<input type="file" accept="image/png,image/jpeg" hidden></label>'+(v?'<button type="button" class="btn sm danger" data-rm>Remove</button>':'')+'<span class="sub" data-msg>'+(v?'':'PNG or JPG. A photo of the signature on white paper works.')+'</span></div>';
+      '<label class="btn sm" style="cursor:pointer">'+(v?'Replace':PLUS+' Upload signature')+'<input type="file" accept="image/png,image/jpeg" hidden></label>'+(v?'<button type="button" class="btn sm danger" data-rm>Remove</button>':'')+'<span class="sub" data-msg>'+(v?'':'')+'</span></div>';
     var rm=host.querySelector('[data-rm]');if(rm)rm.onclick=function(){set(null);render()};
     host.querySelector('input').onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var msg=host.querySelector('[data-msg]');
       if(!/^image\/(png|jpeg)$/.test(f.type)){msg.textContent='Choose a PNG or JPG image.';return}
@@ -2992,9 +2992,9 @@ SECTIONS.users=simpleMaster({
   kind:'users',prefix:'u',title:'Users',singular:'user',singularCap:'User',color:'--m10',searchPh:'Name, role or phone',
   emptyText:'Add your staff. They appear in Performed by and Referred by on the Invoice Form.',
   fields:[{id:'name',label:'Full name',req:true,max:80},
-    {id:'userId',label:'User ID',req:true,max:40,placeholderText:'e.g. DR001'},
+    {id:'userId',label:'User ID',req:true,max:40},
     {id:'email',label:'Email',type:'email',req:true,max:120},
-    {id:'password',label:'Password',type:'password',max:128,placeholderText:'Leave blank to keep the current password'},
+    {id:'password',label:'Password',type:'password',max:128},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:20},
