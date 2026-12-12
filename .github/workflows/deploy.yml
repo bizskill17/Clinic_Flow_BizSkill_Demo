@@ -75,13 +75,36 @@ jobs:
           PY
 
       - name: Upload to Hostinger by FTP
+        id: ftp_upload
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
           server-dir: ./
-          timeout: 120000
+          timeout: 300000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/data/**
+            tests/**
+            README.md
+
+      - name: Wait before FTP retry
+        if: steps.ftp_upload.outcome == 'failure'
+        run: sleep 20
+
+      - name: Retry Hostinger FTP upload
+        if: steps.ftp_upload.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASS }}
+          server-dir: ./
+          timeout: 300000
           exclude: |
             **/.git*
             **/.git*/**
