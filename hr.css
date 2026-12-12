@@ -115,3 +115,32 @@
 #hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-other){background:#f1f5f9;color:#475569}
 #hr-shell[data-hr-theme] .hr-panel .hr-filters input,#hr-shell[data-hr-theme] .hr-panel .hr-filters select{background:#fff}
 
+
+
+/* Mobile attendance cards: preserve all desktop columns and actions. */
+@media screen and (max-width:600px){
+  #hr-shell{min-width:0;max-width:100%}
+  #hr-shell .hr-panel{padding:12px;min-width:0;max-width:100%;box-sizing:border-box}
+  #hr-shell .hr-panel:has(.hr-daily)>.w-head{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+  #hr-shell .hr-panel:has(.hr-daily)>.w-head .actions{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+  #hr-shell .hr-panel:has(.hr-daily)>.w-head .actions .btn{flex:1 1 auto;min-height:40px;white-space:normal}
+  #hr-shell .hr-panel:has(.hr-daily)>.hr-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  #hr-shell .hr-panel:has(.hr-daily)>.hr-filters>.field{min-width:0;max-width:none;width:100%}
+  #hr-shell .hr-panel:has(.hr-daily)>.hr-filters>.field:has(select){grid-column:1/-1}
+  #hr-shell .hr-filters input,#hr-shell .hr-filters select{min-width:0;width:100%;box-sizing:border-box}
+  #hr-shell .hr-daily{overflow:visible;border:0}
+  #hr-shell .hr-daily>h3{border-radius:8px;margin-bottom:8px;padding:10px 12px}
+  #hr-shell .hr-compact-report .tbl{overflow:visible;border:0!important;border-radius:0;background:transparent}
+  #hr-shell .hr-compact-report table,#hr-shell .hr-compact-report tbody{display:block;min-width:0;width:100%}
+  #hr-shell .hr-compact-report thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #hr-shell .hr-compact-report tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)!important;box-sizing:border-box}
+  #hr-shell .hr-compact-report tbody tr td{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;padding:8px;border:0;border-radius:6px;font-size:13px;line-height:1.3}
+  #hr-shell .hr-compact-report td[data-label]::before{content:attr(data-label);font-size:10px;font-weight:600;opacity:.8}
+  #hr-shell .hr-compact-report td[data-label="Employee"],#hr-shell .hr-compact-report td[data-label="Actions"],#hr-shell .hr-compact-report .hr-empty-row td{grid-column:1/-1}
+  #hr-shell .hr-compact-report td[data-label="Employee"]{order:-2;font-size:15px}
+  #hr-shell .hr-compact-report td[data-label="Employee"]::before{display:none}
+  #hr-shell .hr-compact-report td[data-label="Date"]{order:-1}
+  #hr-shell .hr-compact-report td[data-label="Actions"]{flex-direction:row;align-items:center;justify-content:space-between}
+  #hr-shell .hr-compact-report .hr-icon-action{width:40px;min-width:40px;height:40px}
+  #hr-shell .hr-compact-report .hr-compact-punch{flex-wrap:wrap;justify-content:flex-start}
+}
