@@ -1,0 +1,5 @@
+RewriteEngine On
+# Only application routes are rewritten; API, files and assets retain existing handling.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(?:login|(?:hr|aesthetics|pharmacy|spa|organization)(?:/[a-z0-9-]+)?)/?$ index.html [L]

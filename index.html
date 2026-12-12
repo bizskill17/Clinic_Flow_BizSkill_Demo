@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<base href="/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link id="company-favicon" rel="icon" href="data:,">
@@ -18,7 +19,7 @@ window.setCompanyTabBrand=function(name,src){
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=17">
-<script src="hr.js?v=55"></script>
+<script src="hr.js?v=56"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -1840,6 +1841,7 @@ function toListMode(k){
   else if(k==='ph-item-issue'){phMode.out='list';phDraft.out=null}
 }
 function go(key,opts){
+  if(['spa','aes','pha'].includes(dept)&&allowedMenu(dept,key))writeRoute(routePath(dept,key));
   current=key;
   var nav=$('#nav-'+dept);
   $$('.mi[data-key]',nav).forEach(function(b){ if(b.dataset.key===key) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
@@ -7271,7 +7273,7 @@ SECTIONS['wa-settings']={
       '<div class="panel" style="margin-top:14px"><h3>5 · Delivery reports (Meta webhook)</h3>'+
         '<div class="wa-diag"><div>Webhook check by Meta: <strong>'+(c.verify&&typeof c.verify.at==='string'?(c.verify.ok?'✓ passed':'✗ failed (wrong verify token)')+' · '+esc(waWhen(c.verify.at)):'never')+'</strong></div><div>Last message from Meta: <strong>'+(c.hook&&typeof c.hook.at==='string'?esc(waWhen(c.hook.at))+(c.hook.state==='rejected'?' · ✗ rejected: '+esc(c.hook.note||''):' · ✓ received ('+(c.hook.statuses||0)+' status, '+(c.hook.messages||0)+' message)'+(c.hook.waba?' · account '+esc(c.hook.waba):'')):'none yet')+'</strong></div></div>'+
         '<div class="wa-cron" style="margin-bottom:12px">'+(c.appSecretSet?'<button type="button" class="btn sm" id="wa-clrsec">Remove app secret</button>':'')+'<button type="button" class="btn sm" id="wa-sub">Connect app to WhatsApp account</button><div id="wa-subres" class="hint" style="width:100%"></div></div>'+
-        (c.verifyToken?'<div class="f-grid"><div class="field span2"><label>Callback URL</label><div class="wa-cron"><code id="wa-cb">'+esc(location.origin+location.pathname.replace(/[^/]*$/,'')+'api/index.php?action=wa_webhook')+'</code><button type="button" class="btn sm" data-copy="wa-cb">Copy</button></div></div><div class="field span2"><label>Verify token</label><div class="wa-cron"><code id="wa-vt">'+esc(c.verifyToken)+'</code><button type="button" class="btn sm" data-copy="wa-vt">Copy</button></div></div>'+
+        (c.verifyToken?'<div class="f-grid"><div class="field span2"><label>Callback URL</label><div class="wa-cron"><code id="wa-cb">'+esc(location.origin+'/api/index.php?action=wa_webhook')+'</code><button type="button" class="btn sm" data-copy="wa-cb">Copy</button></div></div><div class="field span2"><label>Verify token</label><div class="wa-cron"><code id="wa-vt">'+esc(c.verifyToken)+'</code><button type="button" class="btn sm" data-copy="wa-vt">Copy</button></div></div>'+
         '<div class="field span2"><label for="wa-secret">App secret (optional, adds a security check)</label><input type="password" id="wa-secret" autocomplete="new-password" placeholder="'+(c.appSecretSet?'Saved · paste a new one to replace':'Meta app › App settings › Basic › App secret')+'"></div></div>':'<p class="sub" style="margin:0">Save settings once to create the verify token.</p>')+'</div>'+
       '<div class="panel" style="margin-top:14px"><h3>6 · Birthday wishes</h3><p class="hint" style="margin:-4px 0 10px">Sent automatically once a day, the first time anyone uses the system after 9:00 AM. No setup needed.</p>'+
         '<p style="margin:0">'+(function(r){if(!r)return '<span class="sub">Not run yet.</span>';var d=new Date(r.at),t=d.toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});return r.state==='done'?'Last run: <strong>'+esc(t)+'</strong> · '+(r.sent||0)+' sent'+(r.failed?' · <span class="due">'+r.failed+' failed</span>':''):'Running since '+esc(t)})(c.lastRun)+'</p></div>'+
@@ -7888,14 +7890,26 @@ function waInboxView(b){
 }
 /* ---------- shell wiring ---------- */
 var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes'),org:$('#view-org'),hr:$('#view-hr')}, notice=$('#notice');
-var curView='home';
-function show(view,hrResume){
+var curView='home',routeReplacing=false;
+var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organization'};
+var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Users':'users','HR Settings':'settings'};
+var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
+function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
+function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/dashboard';if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
+function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
+function allowedMenu(view,key){var nav=$('#nav-'+view);if(!nav||!SECTIONS[key])return false;return Array.from(nav.querySelectorAll('.mi[data-key]')).some(function(b){return b.dataset.key===key&&!b.closest('li').hidden;});}
+function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
+function openRoute(){var r=readRoute();routeReplacing=true;try{show(r.view,r.tab?{tab:r.tab}:undefined,r.key);}finally{routeReplacing=false;}}
+window.addEventListener('popstate',function(){if(CURRENT_USER&&ACTIVE_BRANCH&&!$('#auth-overlay'))openRoute();});
+function show(view,hrResume,targetKey){
   if(view!=='home'&&!allowedDept(view))view='home';
   if(view==='spa'&&!SPA_ON)view='home';
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
+  if(view==='home'||view==='org')writeRoute(routePath(view));
+  if(view==='hr'){hrResume=hrResume||{tab:'Dashboard'};writeRoute(routePath('hr',hrResume.tab));}
   if(view==='org'&&isAdmin())loadBranchDashboard();
-  if(view==='hr'&&allowedDept('hr')){dept='hr';current='hr';$$('.work').forEach(function(w){w.innerHTML=''});var settings={};var labels={'users':'Users'};$$('#aes-settings-sub .mi[data-key]').forEach(function(b){if(!b.closest('li').hidden&&labels[b.dataset.key])settings[labels[b.dataset.key]]=b.dataset.key});ClinicHR.mount({settings:settings,activate:function(key){work=$('#work-hr');current='hr';if(key&&Object.values(settings).includes(key)){go(key)}},resume:hrResume,call:authCall,logout:logoutApp,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},revealMenu:revealActiveMenu,userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
+  if(view==='hr'&&allowedDept('hr')){dept='hr';current='hr';$$('.work').forEach(function(w){w.innerHTML=''});var settings={};var labels={'users':'Users'};$$('#aes-settings-sub .mi[data-key]').forEach(function(b){if(!b.closest('li').hidden&&labels[b.dataset.key])settings[labels[b.dataset.key]]=b.dataset.key});ClinicHR.mount({settings:settings,activate:function(key){work=$('#work-hr');current='hr';if(key&&Object.values(settings).includes(key)){go(key)}},resume:hrResume,navigate:function(tab,replace){if(curView==='hr')writeRoute(routePath('hr',tab),replace)},call:authCall,logout:logoutApp,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,toast:toast,closeNav:function(){setNav(false)},revealMenu:revealActiveMenu,userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
   window.scrollTo(0,0); closeModal();
@@ -7903,7 +7917,7 @@ function show(view,hrResume){
     $$('.work').forEach(function(w){w.innerHTML=''});
     dept=view; work=$('#work-'+view);
     $$('#nav-'+view+' .mgroup').forEach(function(g){var id=g.getAttribute('aria-controls'),open=/-ops-sub$/.test(id)||id==='ph-reports-sub';g.setAttribute('aria-expanded',String(open));var sub=$('#'+id);if(sub)sub.hidden=!open});
-    go(view==='aes'&&isDoctor()?'ae-consultations':{spa:'dashboard',aes:'ae-dashboard',pha:'ph-dashboard'}[view]);
+    go(targetKey&&allowedMenu(view,targetKey)?targetKey:(view==='aes'&&isDoctor()?'ae-consultations':{spa:'dashboard',aes:'ae-dashboard',pha:'ph-dashboard'}[view]));
   }
 }
 $('#btn-spa').onclick=function(){notice.hidden=true;show('spa')};
@@ -7951,6 +7965,7 @@ function applyRoleUI(){
   $$('.mgroup').forEach(function(g){var sub=$('#'+g.getAttribute('aria-controls'));g.closest('li').hidden=!$$('li',sub).some(function(li){return !li.hidden});});
 }
 function authOverlay(message){
+  writeRoute('/login',true);
   document.documentElement.classList.remove('resuming');
   var old=$('#auth-overlay');if(old)old.remove();
   document.body.insertAdjacentHTML('afterbegin','<style>#auth-overlay{position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 12% 18%,#ffffff99 0 18vmin,transparent calc(18vmin + 1px)),radial-gradient(circle at 88% 85%,#ffffff66 0 28vmin,transparent calc(28vmin + 1px)),radial-gradient(circle at 80% 12%,#9fbfae55 0 14vmin,transparent calc(14vmin + 1px)),linear-gradient(135deg,#e7efe9 0%,#cfe0d6 55%,#b7cfc2 100%);display:grid;place-items:center;padding:20px;overflow:auto}#auth-overlay .auth-card{box-shadow:0 24px 70px #2a3a3633}.auth-card{width:min(420px,100%);background:#fff;border-radius:16px;padding:28px;box-shadow:0 24px 80px #0008;color:#17262a}.auth-brand{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;margin-bottom:12px}.auth-brand img{max-width:200px;max-height:80px;object-fit:contain}.auth-card h1{margin:0;font-size:26px}.auth-card>p{text-align:center;color:#5b6b6e}.auth-card label{display:block;margin:14px 0 5px;font-weight:700}#auth-overlay .auth-card input{width:100%;box-sizing:border-box;padding:11px 12px;font:inherit;font-size:15px;color:#17262a;background:#f2f4f3;border:1px solid transparent;border-radius:9px;outline:none;color-scheme:light;transition:background .15s,border-color .15s,box-shadow .15s}#auth-overlay .auth-card input:focus{background:#fff;border-color:#1f2a2c;box-shadow:0 0 0 3px #1f2a2c1f}#auth-overlay .auth-card input:-webkit-autofill,#auth-overlay .auth-card input:-webkit-autofill:hover,#auth-overlay .auth-card input:-webkit-autofill:focus{-webkit-text-fill-color:#17262a;-webkit-box-shadow:0 0 0 40px #f2f4f3 inset;caret-color:#17262a}.auth-card button{margin-top:18px;width:100%;padding:12px;background:#1f2a2c;color:white;border:0;border-radius:9px;font-weight:700;cursor:pointer;transition:background .15s}.auth-card button:hover{background:#2c3a3d}.auth-card{color-scheme:light}.auth-error{color:#b42318;min-height:20px;margin-top:10px}</style><div id="auth-overlay"><form class="auth-card" id="login-form"><div class="auth-brand"><img id="auth-logo" alt="" hidden><h1 id="auth-name"></h1></div><label>User ID</label><input id="login-user" autocomplete="username" required><label>Password</label><div class="pw-wrap"><input id="login-pass" type="password" autocomplete="current-password" required></div><p class="auth-error">'+esc(message||'')+'</p><button>Sign in</button></form></div>');
@@ -7958,7 +7973,7 @@ function authOverlay(message){
   try{var bc=JSON.parse(localStorage.getItem('brand')||'null');paintAuth(bc&&bc.name,bc&&bc.src)}catch(e){paintAuth('','')}
   fetch('api/index.php?action=brand').then(function(r){return r.ok?r.json():null}).then(function(x){if(x){paintAuth(x.name,x.logo);try{localStorage.setItem('brand',JSON.stringify({name:x.name||'',src:x.logo||''}))}catch(e){}}}).catch(function(){});
   pwEye($('#login-pass'));
-  $('#login-form').onsubmit=function(e){e.preventDefault();var err=$('.auth-error',this);authCall('login',{userId:$('#login-user').value.trim(),password:$('#login-pass').value}).then(function(x){CURRENT_USER=x.user;try{sessionStorage.removeItem(RESUME_KEY)}catch(e){}$('#auth-overlay').remove();startApp();if(CURRENT_USER.mustChangePassword)passwordDialog();}).catch(function(e2){err.textContent=e2.message});};
+  $('#login-form').onsubmit=function(e){e.preventDefault();var err=$('.auth-error',this);authCall('login',{userId:$('#login-user').value.trim(),password:$('#login-pass').value}).then(function(x){CURRENT_USER=x.user;try{sessionStorage.removeItem(RESUME_KEY)}catch(e){}writeRoute('/',true);$('#auth-overlay').remove();startApp();if(CURRENT_USER.mustChangePassword)passwordDialog();}).catch(function(e2){err.textContent=e2.message});};
 }
 var EYE_ON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>', EYE_OFF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
 /* eye button inside a password box: tap to show, tap again to hide */
@@ -7972,7 +7987,7 @@ function pwEye(inp){
 function passwordDialog(){openModal('<h2>Change password</h2><form id="pw-form"><div class="field"><label>Current password</label><input id="pw-old" type="password" required></div><div class="field"><label>New password</label><input id="pw-new" type="password" minlength="8" required></div><p class="err" id="pw-err" hidden></p><div class="m-actions"><button class="btn primary">Save password</button></div></form>','--m10',false,function(m){pwEye(m.querySelector('#pw-old'));pwEye(m.querySelector('#pw-new'));m.querySelector('#pw-form').onsubmit=function(e){e.preventDefault();authCall('change_password',{oldPassword:m.querySelector('#pw-old').value,newPassword:m.querySelector('#pw-new').value}).then(function(){CURRENT_USER.mustChangePassword=false;closeModal();toast('Password updated');}).catch(function(x){var er=m.querySelector('#pw-err');er.textContent=x.message;er.hidden=false})}})}
 /* keep the open screen (and any half-filled form) across a page refresh, per browser tab */
 var RESUME_KEY='resume-v1', SKIP_RESUME_ON_LOGOUT=false;
-function logoutApp(){SKIP_RESUME_ON_LOGOUT=true;try{sessionStorage.removeItem(RESUME_KEY)}catch(e){}authCall('logout').finally(function(){location.reload()})}
+function logoutApp(){SKIP_RESUME_ON_LOGOUT=true;try{sessionStorage.removeItem(RESUME_KEY)}catch(e){}authCall('logout').finally(function(){location.replace('/login')})}
 function saveResume(){
   if(!CURRENT_USER||SKIP_RESUME_ON_LOGOUT) return;
   var st={user:CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name,branch:ACTIVE_BRANCH,view:curView,key:current,hr:curView==='hr'&&typeof ClinicHR.snapshot==='function'?ClinicHR.snapshot():null,
@@ -7999,12 +8014,11 @@ function resumeApp(){
       phMode.in='list';phMode.out='list';
     }catch(e){}
   }
-  show(st.view);
-  if(ok&&st.key!==current){try{go(st.key)}catch(e){go({spa:'dashboard',aes:'ae-dashboard',pha:'ph-dashboard'}[st.view])}}
+  show(st.view,undefined,ok?st.key:undefined);
   return true;
 }
 function initials(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()}
-function startAppCore(){loadCompanyBrand();applyRoleUI();$("#home-user-avatar").textContent=initials(CURRENT_USER.name);$("#home-user-name").textContent=CURRENT_USER.name||CURRENT_USER.userId||"";$("#home-user-role").textContent=roleLabel(CURRENT_USER.role);$("#home-account").hidden=false;$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(roleLabel(CURRENT_USER.role))+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=logoutApp});mountBranchSelectors();initStore();if(resumeApp())return;show('home');}
+function startAppCore(){loadCompanyBrand();applyRoleUI();$("#home-user-avatar").textContent=initials(CURRENT_USER.name);$("#home-user-name").textContent=CURRENT_USER.name||CURRENT_USER.userId||"";$("#home-user-role").textContent=roleLabel(CURRENT_USER.role);$("#home-account").hidden=false;$$('.side').forEach(function(nav){if(nav.querySelector('.sidebar-user'))return;nav.insertAdjacentHTML('beforeend','<div class="sidebar-user"><div class="su-card"><div class="su-row"><span class="su-av" aria-hidden="true">'+esc(initials(CURRENT_USER.name))+'</span><div class="su-who"><strong>'+esc(CURRENT_USER.name)+'</strong><span class="su-role">'+esc(roleLabel(CURRENT_USER.role))+'</span></div></div><button type="button" class="su-out" data-logout><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Log out</button></div></div>')});$$('[data-logout]').forEach(function(b){b.onclick=logoutApp});mountBranchSelectors();initStore();var requested=readRoute();var saved=null;try{saved=JSON.parse(sessionStorage.getItem(RESUME_KEY)||'null')}catch(e){}routeReplacing=true;try{if(saved&&saved.view===requested.view&&(requested.view==='home'||requested.view==='org'||(requested.view==='hr'&&saved.hr?.tab===requested.tab)||(saved.key===requested.key&&requested.key))&&resumeApp())return;try{sessionStorage.removeItem(RESUME_KEY)}catch(e){}openRoute();}finally{routeReplacing=false;}}
 /* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
 var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false, POST_BOOT_STARTED=false;
 function finishBoot(){

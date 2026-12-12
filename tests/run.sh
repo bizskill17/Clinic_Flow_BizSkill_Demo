@@ -8,6 +8,12 @@ export CF_TEST_UPLOADS="$SITE/uploads"
 mkdir -p "$SITE/api" "$SITE/sessions" "$CF_TEST_UPLOADS"
 cp api/*.php "$SITE/api/"
 cp index.html hr.js hr.css "$SITE/"
+cat > "$SITE/router.php" <<'PHP'
+<?php
+$path=parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if(preg_match('~^/(?:login|(?:hr|aesthetics|pharmacy|spa|organization)(?:/[a-z0-9-]+)?)/?$~D', $path)){header('Content-Type: text/html; charset=utf-8');readfile(__DIR__.'/index.html');return true;}
+return false;
+PHP
 php -l api/hr.php
 node --check hr.js
 node tests/hr_cl.cjs
@@ -26,7 +32,7 @@ if(!str_starts_with($d["dbname"]??"","clinic_test_"))exit(1);
 $c=["host"=>($d["host"]??"127.0.0.1").";port=".($d["port"]??3306),"name"=>$d["dbname"],"user"=>"root","pass"=>"","uploads"=>getenv("CF_TEST_UPLOADS")];
 file_put_contents($argv[1]."/api/config.php","<?php return ".var_export($c,true).";");' "$SITE"
 php tests/seed.php
-PHP_CLI_SERVER_WORKERS=4 php -d session.save_path="$SITE/sessions" -S 127.0.0.1:8099 -t "$SITE" > "$SITE/php.log" 2>&1 &
+PHP_CLI_SERVER_WORKERS=4 php -d session.save_path="$SITE/sessions" -S 127.0.0.1:8099 -t "$SITE" "$SITE/router.php" > "$SITE/php.log" 2>&1 &
 PHPID=$!
 trap 'kill "$PHPID" 2>/dev/null || true; rm -rf "$SITE"' EXIT
 python3 - <<'PY'
