@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
-session_name('clinic_flow_session'); session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']); session_start();
+if(($_GET['attendance']??'')==='1')define('CLINIC_ATTENDANCE_ONLY',true);
+session_name(defined('CLINIC_ATTENDANCE_ONLY')?'clinic_attendance_session':'clinic_flow_session'); session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>true,'httponly'=>true,'samesite'=>'Lax']); session_start();
 function respond(int $s,array $b):void{http_response_code($s);echo json_encode($b,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;}
 function body():array{$x=json_decode((string)file_get_contents('php://input'),true);return is_array($x)?$x:[];}
 function clean(array $u):array{unset($u['passwordHash']);return $u;}
@@ -39,6 +40,7 @@ function save(PDO $p,string $c,string $id,array $d,bool $cancelling=false,?array
   if($own)$p->commit();return $related;
  }catch(Throwable $e){if($own&&$p->inTransaction())$p->rollBack();if($own&&$attempt<3&&$e instanceof PDOException&&in_array((int)($e->errorInfo[1]??0),[1020,1205,1213],true)){usleep(random_int(10000,50000));return save($p,$c,$id,$input,$cancelling,$actor,$attempt+1);}throw $e;}
 }
+if(defined('CLINIC_ATTENDANCE_ONLY')){require_once __DIR__.'/attendance_google.php';attendanceDispatch($pdo,$cfg,$action,$in,$method);respond(403,['error'=>'Attendance access only.']);}
 if($action==='hr'){require_once __DIR__.'/hr.php';hrHandle($pdo,me($pdo),$in,$method);}
 if($action==='bootstrap'){
  $u=me($pdo);try{$bid=branchCurrent($pdo,$u);}catch(DomainException $e){respond(403,['error'=>$e->getMessage()]);}
