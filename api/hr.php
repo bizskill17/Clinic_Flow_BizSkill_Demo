@@ -47,7 +47,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
  if($method!=='POST')respond(405,['error'=>'Use POST.']);
  try {
  $bid='hr-global';$manage=admin($u)||branchAdmin($u);$uid=(string)$u['id'];$canDeleteAttendance=admin($u);$op=(string)($in['op']??'state');
- $activeBranch=branchCurrent($p,$u);$canReport=$manage||($u['role']??'')==='HR';$allReports=$canReport&&$activeBranch===DEFAULT_BRANCH;$assignments=[];foreach(hrUsers($p) as $person)$assignments[$person['id']]=$person['branchIds'];$recordBranch=fn($r)=>hrReportBranch($r,$assignments);$writeAllowed=fn($r)=>admin($u)||$recordBranch($r)===$activeBranch;$targetAllowed=fn($id)=>admin($u)||in_array($activeBranch,$assignments[$id]??[],true);
+ $activeBranch=branchCurrent($p,$u);$canReport=$manage||($u['role']??'')==='HR';$allReports=admin($u)||($canReport&&in_array(DEFAULT_BRANCH,branchUserIds($u),true));$assignments=[];foreach(hrUsers($p) as $person)$assignments[$person['id']]=$person['branchIds'];$recordBranch=fn($r)=>hrReportBranch($r,$assignments);$writeAllowed=fn($r)=>admin($u)||$recordBranch($r)===$activeBranch;$targetAllowed=fn($id)=>admin($u)||in_array($activeBranch,$assignments[$id]??[],true);
  if($op==='state'){
   $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchRows($p),fn($r)=>$allReports||$r['id']===$activeBranch)));
   $scope=(string)($in['reportBranch']??($allReports?'all':$activeBranch));

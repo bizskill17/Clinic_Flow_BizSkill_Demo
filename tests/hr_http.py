@@ -68,7 +68,11 @@ call(staff,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yda
 call(admin,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='',ok=False)
 call(admin,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='Forgot to punch')
 s=call(staff,op='state');assert len(s['data']['audit'])==1 and all(x['userId']=='pharmacy' for x in s['data']['attendance']);assert any(x.get('hours')==8 for x in s['data']['attendance'])
-assert all(x['reportBranchId']=='north' for x in call(admin,branch='north',op='state')['data']['attendance'])
+north_context=call(admin,branch='north',op='state')
+assert north_context['allReports'] and north_context['reportBranch']=='all'
+assert north_context['data']['attendance']==call(admin,op='state')['data']['attendance']
+assert all(x['reportBranchId']=='north' for x in call(admin,branch='north',op='state',reportBranch='north')['data']['attendance'])
+assert all(x['reportBranchId']=='main' for x in call(admin,branch='north',op='state',reportBranch='main')['data']['attendance'])
 assert all(x['reportBranchId']=='main' for x in call(admin,op='state',reportBranch='main')['data']['attendance'])
 call(north,branch='north',op='state',reportBranch='all',ok=False)
 call(north,branch='north',op='state',reportBranch='main',ok=False)
