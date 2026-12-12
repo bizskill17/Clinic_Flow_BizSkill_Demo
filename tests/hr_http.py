@@ -19,8 +19,9 @@ type_=save('types',dict(name='Casual',days=12))
 for uid in ['pharmacy','admin']:
  save('employees',dict(name=uid,code=uid,userId=uid,joining='2020-01-01',userType='Employee',scheduledIn='09:00',scheduledOut='18:00',shiftId=shift['id'],weeklyOff=[],entitlements={type_['id']:12},opening={},openingYear=TODAY.year))
 call(staff,op='save',kind='types',data={'name':'Bad','days':99},ok=False)
-assert call(ba,branch='north',op='state')['manage']
-assert all(e['userId']=='northpharmacy' for e in call(north,op='state')['data']['employees'])
+call(ba,branch='north',op='state',ok=False)
+assert call(ba,op='state')['manage']
+assert all(e['userId']=='northpharmacy' for e in call(north,branch='north',op='state')['data']['employees'])
 assert any(e['userId']=='northpharmacy' and e.get('automatic') for e in call(admin,op='state')['data']['employees'])
 save('settings',dict(lat=26,lng=91,radius=100))
 call(staff,op='punch',type='in',location={},ok=False)
@@ -67,13 +68,17 @@ call(staff,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yda
 call(admin,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='',ok=False)
 call(admin,op='correct',userId='pharmacy',date=yday,inAt=yday+'T09:00',outAt=yday+'T17:00',reason='Forgot to punch')
 s=call(staff,op='state');assert len(s['data']['audit'])==1 and all(x['userId']=='pharmacy' for x in s['data']['attendance']);assert any(x.get('hours')==8 for x in s['data']['attendance'])
-assert call(admin,branch='north',op='state')['data']['attendance']==call(admin,op='state')['data']['attendance']
+assert all(x['reportBranchId']=='north' for x in call(admin,branch='north',op='state')['data']['attendance'])
+assert all(x['reportBranchId']=='main' for x in call(admin,op='state',reportBranch='main')['data']['attendance'])
+call(north,branch='north',op='state',reportBranch='all',ok=False)
+call(north,branch='north',op='state',reportBranch='main',ok=False)
 # A user can punch without HR setup and check out from another branch context.
 mult=login('multipha')
 call(mult,branch='main',op='punch',type='in',location=geo)
 call(mult,branch='north',op='punch',type='in',location=geo,ok=False)
 call(mult,branch='north',op='punch',type='out',location=geo)
-assert call(mult,op='state')['data']['attendance']==call(mult,branch='north',op='state')['data']['attendance']
+assert call(mult,op='state')['data']['attendance']
+assert not call(mult,branch='north',op='state')['data']['attendance']
 
 # Employee setup and attendance must work without code, shift or reporting manager.
 simple=save('employees',dict(name='Doctor',userId='doctor',joining='2020-01-01',userType='Employee',scheduledIn='09:00',scheduledOut='18:00',weeklyOff=[]))
