@@ -12,6 +12,7 @@ await page.locator('#hr-masters').getByRole('button',{name:'Users',exact:true}).
 await page.locator('#work-hr #sm-add').waitFor();
 assert.equal(await page.locator('#work-hr .w-head h1').innerText(),'Users');
 assert.match(await page.locator('#work-hr #sm-add').innerText(),/^Add user$/i);
+await page.locator('#view-hr [name=reportBranch]').selectOption('north');await page.waitForFunction(()=>!document.querySelector('#hr-shell').hasAttribute('aria-busy')&&document.querySelector('#view-hr [name=reportBranch]')?.value==='north');assert.equal(await page.locator('#work-hr tr[data-row="manager"]').count(),0);assert.ok(await page.locator('#work-hr tr[data-row="northpharmacy"]').count());await page.locator('#view-hr [name=reportBranch]').selectOption('all');await page.waitForFunction(()=>!document.querySelector('#hr-shell').hasAttribute('aria-busy')&&document.querySelector('#view-hr [name=reportBranch]')?.value==='all');
 await page.locator('#nav-hr').getByRole('button',{name:'Dashboard',exact:true}).click();
 await page.waitForFunction(()=>{const n=document.querySelector('#nav-hr');return Math.abs(parseFloat(n.style.maxHeight)-(innerHeight-n.getBoundingClientRect().top-12))<2});
 await page.locator('#nav-hr').evaluate(el=>el.scrollTop=el.scrollHeight);
