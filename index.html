@@ -2854,6 +2854,7 @@ function simpleMaster(cfg){
         var lab='<label for="mf-'+f.id+'">'+esc(f.label)+(f.req?' <span class="req">*</span>':'')+'</label>';
         var fc='<div class="field'+(f.span2||f.type==='textarea'?' span2':'')+'">';
         var v=r[f.id]==null?(f.def==null?'':f.def):r[f.id];
+        if(f.type==='branchSelect'){var ids=Array.isArray(r[f.id])?r[f.id]:(id?['main']:[]);return fc+lab+'<select id="mf-'+f.id+'" required>'+optList([['','Select a branch']].concat(f.options()),ids.length===1?ids[0]:'')+'</select></div>';}
         if(f.type==='select') return fc+lab+'<select id="mf-'+f.id+'">'+optList((f.noBlank?[]:[['',f.placeholder()]]).concat(f.options()),r[f.id]||f.def||'')+'</select></div>';
         if(f.type==='static') return '<div class="field"><label>'+esc(f.label)+'</label><div class="ro-field" id="mf-'+f.id+'" aria-live="polite">'+esc(f.compute(r[f.from])||'—')+'</div></div>';
         if(f.type==='textarea') return fc+lab+'<textarea id="mf-'+f.id+'" rows="3">'+esc(v)+'</textarea></div>';
@@ -2889,7 +2890,7 @@ function simpleMaster(cfg){
           e.preventDefault();
           var err=m.querySelector('#mf-err'),now=new Date().toISOString();
           var obj={id:id||newId(cfg.prefix),createdAt:r.createdAt||now,updatedAt:now};
-          cfg.fields.forEach(function(f){if(f.type==='image')obj[f.id]=imgVals[f.id]||null;else if(f.type==='checks')obj[f.id]=Array.prototype.slice.call(m.querySelectorAll('input[data-chk="'+f.id+'"]:checked')).map(function(x){return x.value});else if(f.type==='consumables')obj[f.id]=cleanCons(consVals[f.id]);else if(f.type==='pdfs'){obj[f.id]=(fileVals[f.id]||[]).filter(function(x){return x&&x.id});if(f.legacy)obj[f.legacy]=obj[f.id][0]||null}else if(f.type==='pdf')obj[f.id]=fileVals[f.id]||null;else if(f.type==='services')obj[f.id]=(svcVals[f.id]||[]).slice();else if(f.type==='svcprices')obj[f.id]=Object.assign({},priceVals[f.id]||{});else if(f.type==='rich')obj[f.id]=m.querySelector('#mf-'+f.id)._get();else if(f.type!=='static')obj[f.id]=m.querySelector('#mf-'+f.id).value.trim()});
+          cfg.fields.forEach(function(f){if(f.type==='image')obj[f.id]=imgVals[f.id]||null;else if(f.type==='branchSelect'){var selected=m.querySelector('#mf-'+f.id).value;obj[f.id]=selected?[selected]:[]}else if(f.type==='checks')obj[f.id]=Array.prototype.slice.call(m.querySelectorAll('input[data-chk="'+f.id+'"]:checked')).map(function(x){return x.value});else if(f.type==='consumables')obj[f.id]=cleanCons(consVals[f.id]);else if(f.type==='pdfs'){obj[f.id]=(fileVals[f.id]||[]).filter(function(x){return x&&x.id});if(f.legacy)obj[f.legacy]=obj[f.id][0]||null}else if(f.type==='pdf')obj[f.id]=fileVals[f.id]||null;else if(f.type==='services')obj[f.id]=(svcVals[f.id]||[]).slice();else if(f.type==='svcprices')obj[f.id]=Object.assign({},priceVals[f.id]||{});else if(f.type==='rich')obj[f.id]=m.querySelector('#mf-'+f.id)._get();else if(f.type!=='static')obj[f.id]=m.querySelector('#mf-'+f.id).value.trim()});
           var msg='';
           cfg.fields.some(function(f){if(f.type==='services'){if(f.req&&!obj[f.id].length){msg='Choose at least one service.';return true}return false}if(f.type==='static'||f.type==='image'||f.type==='checks'||f.type==='consumables'||f.type==='pdf'||f.type==='pdfs'||f.type==='svcprices')return false;if(f.req&&!obj[f.id]){msg=(f.type==='select'?'Choose ':'Enter ')+f.label.toLowerCase()+'.';return true}
             if(f.id==='phone'&&obj[f.id]&&!validContactPhone(obj[f.id])){msg='Phone must contain exactly 10 digits (numbers only).';return true}
@@ -2991,16 +2992,16 @@ SECTIONS.users=simpleMaster({
     {id:'email',label:'Email',type:'email',req:true,max:120},
     {id:'password',label:'Password',type:'password',max:128,placeholderText:'Leave blank to keep the current password'},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
-    {id:'branchIds',label:'Assigned Branches',type:'checks',options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
+    {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:20},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
     {id:'access',label:'Pages this doctor can see (Appointments and Consultations are always on)',type:'checks',showIf:{field:'role',value:'Consultant/Doctor'},options:function(){return DOC_VIEWS}}],
-  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return r.role||''}},{h:'Branches',text:function(r){return r.role==='Admin'?'All Branches':branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
+  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return r.role||''}},{h:'Branch',text:function(r){return branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
     {h:'Services performed',num:true,text:function(r){return String(userLineCount(r.id,'performedBy'))}},{h:'Referrals',num:true,text:function(r){return String(userLineCount(r.id,'referredBy'))}}],
   search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+(r.role||'')+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
-    if(o.role!=='Admin'&&(!o.branchIds||!o.branchIds.length))return 'Assign at least one branch.';
+    if(!o.branchIds||o.branchIds.length!==1)return 'Select one branch.';
     if(!/^\S+@\S+\.\S+$/.test(o.email||''))return 'Enter a valid email address.';
     if(!id&&!o.password)return 'Enter a password for the new user.';
     if(o.password&&o.password.length<8)return 'Password must be at least 8 characters.';

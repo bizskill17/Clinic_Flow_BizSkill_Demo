@@ -77,9 +77,9 @@ function branchProject(string $c, array $d, string $bid): array {
     return $d;
 }
 function branchValidateUser(PDO $p, array $actor, array $d, array $old): void {
-    if(isset($d['branchIds'])&&!is_array($d['branchIds']))throw new DomainException('Select branches using the branch list.');
+    if(!isset($d['branchIds'])||!is_array($d['branchIds'])||count($d['branchIds'])!==1)throw new DomainException('Select exactly one branch for the user.');
     $ids=branchUserIds($d);
-    if (!admin($d) && !$ids) throw new DomainException('Assign at least one branch to the user.');
+    if (count($ids)!==1) throw new DomainException('Select exactly one branch for the user.');
     foreach ($ids as $id) if (!branchRaw($p,'branches',$id)) throw new DomainException('Choose an existing branch.');
     if (!admin($actor)) {
         if (!branchAdmin($actor)) throw new DomainException('Only Admin or Branch Admin can manage users.');

@@ -51,7 +51,8 @@ const assert=require('node:assert/strict');
  await page.locator('#sm-add').click();
  await page.locator('#mf-name').fill('Browser User');await page.locator('#mf-userId').fill('browseruser');await page.locator('#mf-email').fill('browser@example.test');await page.locator('#mf-password').fill('BrowserTest-Only-123');
  await page.locator('#mf-role').selectOption('Pharmacy');
- await page.locator('[data-chk="branchIds"][value="main"]').check();await page.locator('[data-chk="branchIds"][value="north"]').check();
+ await page.locator('#mf-branchIds').selectOption('main');
+ assert.equal(await page.locator('#mf-branchIds').getAttribute('multiple'),null);
  assert.equal(await page.locator('#mf-defaultBranchId').count(),0);
  await page.locator('#mf [type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'});
 await page.locator('#body').getByRole('cell', {
@@ -107,7 +108,7 @@ assert.match(await page.locator('#body').innerText(), /Browser User/);
  await ba.page.locator('#nav-aes .mgroup').filter({hasText:'Settings'}).click();
  await ba.page.locator('#nav-aes [data-key="users"]').click();await ba.page.locator('#sm-add').click();
  assert.equal(await ba.page.locator('#mf-role option[value="Admin"]').count(),0);
- assert.equal(await ba.page.locator('[data-chk="branchIds"]').count(),1);
+ assert.equal(await ba.page.locator('#mf-branchIds option:not([value=""])').count(),1);
  const mobile=await login('multipha',390);
  await mobile.page.locator('#view-pha [data-branch-select]').waitFor();
  assert.equal(await mobile.page.locator('#view-pha [data-branch-select] option').count(),2);

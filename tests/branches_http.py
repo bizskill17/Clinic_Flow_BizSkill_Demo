@@ -116,6 +116,7 @@ api(ba,{'collection':'spa_users','id':'multipha'},method='DELETE',expected=403)
 api(a,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 api(ba,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 # Revoked/empty assignments and deactivated branches must not fall back to Main.
+put(a,'spa_users','multipleassign',{'name':'Multiple assignment','userId':'multipleassign','role':'Pharmacy','status':'Active','branchIds':['main','north'],'password':'TestOnly123'},expected=403)
 put(a,'spa_users','noaccess',{'name':'No access','userId':'noaccess','role':'Pharmacy','status':'Active','branchIds':[],'password':'TestOnly123'},expected=403)
 # The bundled startup response must match normal collection reads for every role.
 for who,bid,collections in [(a,'main',['ae_invoices','spa_clients','ph_items','spa_users']), (ba,'main',['ae_invoices','spa_users']), (pha,'main',['ph_items','ph_moves']), (doc,'main',['ae_consultations','ae_sessions','spa_users']), (multi,'north',['ph_items','ph_moves'])]:
