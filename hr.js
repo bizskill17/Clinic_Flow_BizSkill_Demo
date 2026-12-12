@@ -11,9 +11,10 @@ const attendanceIcon=(action,id)=>{const paths={View:'<path d="M2 12s3.5-6 10-6 
 const attendanceActions=(uid,date,a)=>'<div class="hr-attendance-actions">'+attendanceIcon('View',uid+'|'+date)+(state.manage&&(a?a.canManage:list('employees').find(e=>e.userId===uid)?.canManage)?attendanceIcon('Edit',uid+'|'+date):'')+(a&&a.canManage&&state.canDeleteAttendance?attendanceIcon('Delete',a.id):'')+'</div>';
 const btn=(label,act,id='')=>'<button type="button" class="btn'+(['employee','shift','type','holiday','apply','in','location'].includes(act)?' primary':'')+'" data-hr="'+act+'" data-id="'+E(id)+'">'+E(label)+'</button>';
 const displayDate=v=>v?String(v).replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1'):'—';
-const breakMinutes=a=>(a.breaks||[]).reduce((n,b)=>n+(b.inAt?Math.max(0,(Date.parse(b.inAt)-Date.parse(b.outAt))/60000):0),0);
+function attendanceDurations(a,now=Date.now()){const start=Date.parse(a.inAt),end=a.outAt?Date.parse(a.outAt):now;if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)return {total:0,break:0,working:0};const gross=end-start;const rest=(a.breaks||[]).reduce((n,b)=>{const from=Date.parse(b.outAt),to=b.inAt?Date.parse(b.inAt):end;return n+(Number.isFinite(from)&&Number.isFinite(to)?Math.max(0,Math.min(end,to)-Math.max(start,from)):0)},0);const total=Math.round(gross/60000),br=Math.min(total,Math.round(rest/60000));return {total,break:br,working:total-br};}
+const breakMinutes=a=>attendanceDurations(a).break;
 const breakSummary=a=>{const breaks=a.breaks||[];if(!breaks.length)return '—';const open=breaks.find(b=>b.outAt&&!b.inAt);return open?'<span class="hr-break-open">'+E(punchTime(open.outAt))+'</span>':E(duration(Math.round(breakMinutes(a))));};
-const attendanceMinutes=a=>{if(!a.inAt||!a.outAt)return null;const ms=Date.parse(a.outAt)-Date.parse(a.inAt);return Number.isFinite(ms)&&ms>=0?Math.max(0,Math.round(ms/60000-breakMinutes(a))):null;};
+const attendanceMinutes=a=>{if(!a.inAt||!a.outAt)return null;const ms=Date.parse(a.outAt)-Date.parse(a.inAt);return Number.isFinite(ms)&&ms>=0?attendanceDurations(a).working:null;};
 const duration=m=>{if(m==null)return '—';const h=Math.floor(m/60),r=m%60;return (h?h+'hr':'')+(h&&r?' ':'')+(r||!h?r+'m':'');};
 const punchTime=v=>v?new Date(v).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}).toUpperCase().replace(/\s+/g,'\u00A0'):'—';
 const time=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}):'—';
@@ -42,7 +43,7 @@ function dailyReport(){
  const d=dayData(emp,date),a=d.a;if(d.code==='—'||(!a&&emp.status==='Inactive'))continue;
  const status=a?(a.late?'Late':'Present'):d.code==='H'?'Holiday':d.code==='WO'?'Weekly Off':d.leave?'Leave':'Absent';
  const cls=status==='Present'?'present':status==='Late'?'late':status==='Absent'?'absent':'other';
- const gross=a?.inAt&&a?.outAt?Math.max(0,Math.round((Date.parse(a.outAt)-Date.parse(a.inAt))/60000)):null;
+ const gross=a?.inAt&&a?.outAt?attendanceDurations(a).total:null;
  const key=emp.userId+'|'+date;
  rows.push([E(displayDate(date)),E(emp.name),...branchCell(a?.reportBranchId||d.leave?.reportBranchId||emp.reportBranchId),'<span class="hr-status hr-'+cls+'">'+E(status)+'</span>',punchTime(a?.inAt),loc(a?.inLocation),punchTime(a?.outAt),loc(a?.outLocation),E(duration(gross)),a?breakSummary(a):'—',E(duration(a?attendanceMinutes(a):null)),attendanceActions(emp.userId,date,a)+(state.manage&&a&&a.canManage&&[a.inLocation,a.outLocation].some(g=>g&&g.lat!=null&&g.lng!=null&&!g.shortAddress)?' '+btn('Refresh Address','refreshAddress',a.id):'')]);
  }}
