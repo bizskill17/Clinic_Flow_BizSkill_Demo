@@ -100,10 +100,17 @@
 #hr-shell .hr-compact-report .hr-icon-action.danger{color:#b42318}
 #hr-shell .hr-compact-report .hr-attendance-actions{gap:3px}
 
-/* Leave, pending approval and holidays share a single surface colour. */
-#hr-shell[data-hr-theme] .hr-panel.hr-uniform-boxes{--hr-box-bg:var(--hr-bg,#dfe8cf);--hr-box-border:color-mix(in srgb,var(--hr-accent,#607846) 22%,var(--hr-box-bg));background:var(--hr-box-bg)}
-#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl{background:var(--hr-box-bg);border:1px solid var(--hr-box-border);border-radius:10px}
-#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl table,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl tbody,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl tbody tr,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl tbody td,#hr-shell[data-hr-theme] .hr-uniform-boxes .panel,#hr-shell[data-hr-theme] .hr-uniform-boxes .tile{background:var(--hr-box-bg)}
-#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl thead th{background:#f8faf9;color:#374151}
-#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl td,#hr-shell[data-hr-theme] .hr-uniform-boxes .tbl th{border-color:var(--hr-box-border)}
-#hr-shell[data-hr-theme] .hr-uniform-boxes .hr-filters input,#hr-shell[data-hr-theme] .hr-uniform-boxes .hr-filters select{background:#fff}
+
+/* Apply the Monthly Sheet's palette-driven table treatment throughout HR. */
+#hr-shell[data-hr-theme] .hr-panel .tbl{border:1px solid var(--line);border-radius:10px}
+#hr-shell[data-hr-theme] .hr-panel .tbl thead th{background:var(--hr-head,var(--hr-soft));color:var(--hr-ink,var(--ink))}
+#hr-shell[data-hr-theme] .hr-panel .tbl tbody tr:nth-child(odd) td{background:var(--hr-alt,var(--surface));color:var(--hr-ink,var(--ink))}
+#hr-shell[data-hr-theme] .hr-panel .tbl tbody tr:nth-child(even) td{background:var(--hr-soft,var(--surface));color:var(--hr-ink,var(--ink))}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-present){background:#dcfce7;color:#166534}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-late),#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-absent){background:#fee2e2;color:#991b1b}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-grace){background:#e5e9fa;color:#374151}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-working){background:#dbeafe;color:#1e40af}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-early){background:#fef3c7;color:#92400e}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-leave){background:#ede9fe;color:#5b21b6}
+#hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-other){background:#f1f5f9;color:#475569}
+#hr-shell[data-hr-theme] .hr-panel .hr-filters input,#hr-shell[data-hr-theme] .hr-panel .hr-filters select{background:#fff}
