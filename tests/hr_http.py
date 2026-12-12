@@ -112,4 +112,16 @@ call(admin,op='deleteLeave',id=l['id'])
 assert not any(x['id']==l['id'] for x in call(staff,op='state')['data']['leaves'])
 assert call(staff,op='state')['balances']['pharmacy'][type_['id']]==12
 call(admin,op='deleteLeave',id=l['id'],ok=False)
+# Attendance exemption is independent of role and does not remove historical records or leave eligibility.
+assert call(admin,op='userFormDetails',id='doctor')['employee']['attendanceApplicable'] is True
+save('employees',dict(simple,attendanceApplicable='No'))
+assert call(admin,op='userFormDetails',id='doctor')['employee']['attendanceApplicable'] is False
+assert call(doc,op='personalAttendance')['eligible'] is False
+assert call(doc,op='state')['attendanceApplicable'] is False
+assert not any(x['userId']=='doctor' for x in call(admin,op='state')['data']['attendance'])
+assert 'doctor' in call(admin,op='state')['balances']
+call(doc,op='punch',type='in',location=geo,ok=False)
+save('employees',dict(simple,attendanceApplicable='Yes'))
+assert call(doc,op='personalAttendance')['eligible'] is True
+assert any(x['userId']=='doctor' for x in call(admin,op='state')['data']['attendance'])
 print(f'HR API: {checks} checks passed')
