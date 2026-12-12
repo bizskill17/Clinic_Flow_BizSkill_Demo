@@ -77,3 +77,25 @@
 
 /* Consistent attendance status labels and compact date-wise sheet indicators. */
 .hr-status-group{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:100px;max-width:220px}.hr-status-group .hr-status{font-size:11px;line-height:1.4;padding:3px 8px;border-radius:6px}.hr-status.hr-late,.hr-day-status.hr-late,.hr-day-flag.hr-late{color:#991b1b;background:#fee2e2}.hr-status.hr-early,.hr-day-status.hr-early,.hr-day-flag.hr-early{color:#92400e;background:#fef3c7}.hr-status.hr-working,.hr-day-status.hr-working{color:#1e40af;background:#dbeafe}.hr-status.hr-leave,.hr-day-status.hr-leave{color:#5b21b6;background:#ede9fe}.hr-day-status.hr-present{color:#166534;background:#dcfce7}.hr-day-status.hr-absent{color:#991b1b;background:#fee2e2}.hr-day-status.hr-other,.hr-day-flag.hr-other{color:#374151;background:#e5e7eb}.hr-day.hr-day-status{display:inline-flex;align-items:center;justify-content:center;gap:3px;border-radius:5px;font-size:11px;font-weight:600;min-width:27px;padding:4px 5px}.hr-day-flag{font-size:9px;border:1px solid currentColor;border-radius:3px;padding:0 2px}.hr-status-legend{display:flex;flex-wrap:wrap;gap:7px 12px;margin:0 0 12px;font-size:11px}.hr-legend-item{display:inline-flex;align-items:center;gap:4px}.hr-legend-item .hr-status{font-size:10px;padding:2px 5px;border-radius:4px}
+
+/* Compact attendance register: neutral rows, full-cell status colours and inline map links. */
+#hr-shell .hr-compact-report table{width:100%;min-width:760px;border-collapse:collapse}
+#hr-shell .hr-compact-report th,#hr-shell .hr-compact-report td{padding:7px 8px;font-size:12px;vertical-align:middle;white-space:nowrap;text-align:center;border:1px solid #dce3e7}
+#hr-shell .hr-compact-report th:first-child,#hr-shell .hr-compact-report td:has(.hr-employee-link){text-align:left}
+#hr-shell .hr-compact-report td:has(.hr-employee-link){white-space:normal}
+#hr-shell[data-hr-theme] .hr-compact-report tbody tr:nth-child(odd),#hr-shell[data-hr-theme] .hr-compact-report tbody tr:nth-child(odd) td{background:#fff;color:#243746}
+#hr-shell[data-hr-theme] .hr-compact-report tbody tr:nth-child(even),#hr-shell[data-hr-theme] .hr-compact-report tbody tr:nth-child(even) td{background:#f5f7f8;color:#243746}
+#hr-shell .hr-compact-report td:has(.hr-cell-status){font-weight:600}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-present){background:#dcfce7;color:#166534}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-late),#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-absent){background:#fee2e2;color:#991b1b}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-grace){background:#e5e9fa;color:#374151}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-working){background:#dbeafe;color:#1e40af}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-early){background:#fef3c7;color:#92400e}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-leave){background:#ede9fe;color:#5b21b6}
+#hr-shell[data-hr-theme] .hr-compact-report td:has(.hr-cell-status.hr-other){background:#f1f5f9;color:#475569}
+.hr-employee-link{border:0;background:none;color:#2455a4;font:inherit;font-weight:650;text-align:left;padding:0;cursor:pointer}
+.hr-employee-link:hover{text-decoration:underline}.hr-compact-punch{display:inline-flex;align-items:center;justify-content:center;gap:4px}.hr-pin{display:inline-flex;align-items:center;color:#168779;line-height:1}.hr-pin:hover{color:#2455a4}
+#hr-shell .hr-compact-report .hr-icon-action{width:27px;min-width:27px;height:27px;padding:4px;color:#287d70}
+#hr-shell .hr-compact-report .hr-icon-action[data-hr="sheetDay"]{color:#2455a4}
+#hr-shell .hr-compact-report .hr-icon-action.danger{color:#b42318}
+#hr-shell .hr-compact-report .hr-attendance-actions{gap:3px}
