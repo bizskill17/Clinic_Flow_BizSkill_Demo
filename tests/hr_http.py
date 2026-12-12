@@ -17,7 +17,7 @@ def save(kind,data,branch='main',**kw):return call(admin,branch,op='save',kind=k
 shift=save('shifts',dict(name='Day',start='09:00',end='18:00',grace=15,halfHours=4))
 type_=save('types',dict(name='Casual',days=12))
 for uid in ['pharmacy','admin']:
- save('employees',dict(name=uid,code=uid,userId=uid,joining='2020-01-01',userType='Employee',scheduledIn='09:00',scheduledOut='18:00',shiftId=shift['id'],weeklyOff=[],entitlements={type_['id']:12},opening={},openingYear=TODAY.year))
+ save('employees',dict(name=uid,code=uid,userId=uid,joining='2020-01-01',scheduledIn='09:00',scheduledOut='18:00',shiftId=shift['id'],weeklyOff=[],entitlements={type_['id']:12},opening={},openingYear=TODAY.year))
 call(staff,op='save',kind='types',data={'name':'Bad','days':99},ok=False)
 call(ba,branch='north',op='state',ok=False)
 assert call(ba,op='state')['manage']
@@ -81,7 +81,7 @@ assert call(mult,op='state')['data']['attendance']
 assert not call(mult,branch='north',op='state')['data']['attendance']
 
 # Employee setup and attendance must work without code, shift or reporting manager.
-simple=save('employees',dict(name='Doctor',userId='doctor',joining='2020-01-01',userType='Employee',scheduledIn='09:00',scheduledOut='18:00',weeklyOff=[]))
+simple=save('employees',dict(name='Doctor',userId='doctor',joining='2020-01-01',scheduledIn='09:00',scheduledOut='18:00',weeklyOff=[]))
 doc=login('doctor')
 punch=call(doc,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10))['record']
 assert punch['shift']['start']=='09:00' and punch['shift']['end']=='18:00'
