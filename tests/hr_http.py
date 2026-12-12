@@ -19,6 +19,9 @@ type_=save('types',dict(name='Casual',days=12))
 for uid in ['pharmacy','admin']:
  save('employees',dict(name=uid,code=uid,userId=uid,joining='2020-01-01',scheduledIn='09:00',scheduledOut='18:00',shiftId=shift['id'],weeklyOff=[],entitlements={type_['id']:12},opening={},openingYear=TODAY.year))
 call(staff,op='save',kind='types',data={'name':'Bad','days':99},ok=False)
+assert call(admin,op='userFormDetails',id='pharmacy')['employee']['scheduledIn']=='09:00'
+call(staff,op='userFormDetails',id='pharmacy',ok=False)
+assert 'salary' not in call(ba,op='userFormDetails',id='pharmacy')['employee']
 call(ba,branch='north',op='state',ok=False)
 assert call(ba,op='state')['manage']
 assert all(e['userId']=='northpharmacy' for e in call(north,branch='north',op='state')['data']['employees'])

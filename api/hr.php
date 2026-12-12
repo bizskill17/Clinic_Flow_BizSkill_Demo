@@ -43,11 +43,48 @@ function hrReportBranch(array $row,array $assignments): string {
  $legacy=(string)($row['branchId']??'');if($legacy!==''&&$legacy!=='hr-global')return $legacy;
  $ids=$assignments[$row['userId']??'']??[];return count($ids)===1?$ids[0]:'unassigned';
 }
+function hrValidateEmployeeDetails(PDO $p,array $u,array $target,array $d,array $other,string $bid): array {
+   hrDate((string)($d['joining']??''));
+   $d['name']=$target['name']??$target['userId']??$target['id'];$d['status']=$target['status']??'Active';
+   $d['userType']=admin($target)?'Admin':(($target['role']??'')==='HR'?'HR':'Employee');
+   if(!admin($u)){if(isset($other['salary']))$d['salary']=$other['salary'];else unset($d['salary']);}elseif(isset($d['salary'])&&$d['salary']!==''){if(!is_numeric($d['salary'])||!is_finite((float)$d['salary'])||(float)$d['salary']<0)throw new DomainException('Enter a valid salary.');$d['salary']=round((float)$d['salary'],2);}else unset($d['salary']);
+   foreach(['weeklyOffHistory','clHistory'] as $key){$rows=$d[$key]??$other[$key]??[];if(!is_array($rows)||count($rows)>200)throw new DomainException('Invalid schedule history.');$seen=[];$cleanRows=[];foreach($rows as $r){$date=hrDate((string)($r['effectiveFrom']??''));if(isset($seen[$date]))throw new DomainException('Duplicate effective date in schedule.');$seen[$date]=true;if($key==='weeklyOffHistory'){$days=$r['days']??[];if(!is_array($days))throw new DomainException('Invalid weekly off.');foreach($days as $day)if(!is_int($day)||$day<0||$day>6)throw new DomainException('Invalid weekly off.');$cleanRows[]=['effectiveFrom'=>$date,'days'=>array_values(array_unique($days))];}else{$n=$r['opening']??null;if(!is_numeric($n)||!is_finite((float)$n)||$n<0||abs($n*2-round($n*2))>0.00001)throw new DomainException('Opening CL must be a nonnegative multiple of half a day.');$cleanRows[]=['effectiveFrom'=>$date,'opening'=>(float)$n];}}usort($cleanRows,fn($a,$b)=>strcmp($a['effectiveFrom'],$b['effectiveFrom']));$d[$key]=$cleanRows;}
+
+   $d['weeklyOff']=array_values(array_unique(array_map('intval',(array)($d['weeklyOff']??[0]))));foreach($d['weeklyOff'] as $v)if($v<0||$v>6)throw new DomainException('Invalid weekly off.');
+   foreach(['entitlements','opening'] as $field){$d[$field]=(array)($d[$field]??[]);foreach($d[$field] as $v)if(!is_numeric($v)||!is_finite((float)$v)||($field==='entitlements'&&(float)$v<0))throw new DomainException('Enter a valid leave balance.');}
+   $d['status']=($d['status']??'Active')==='Inactive'?'Inactive':'Active';
+   foreach(['scheduledIn','scheduledOut'] as $k){$d[$k]=trim((string)($d[$k]??''));if($d[$k]!==''&&!preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/',$d[$k]))throw new DomainException('Enter valid scheduled times.');}
+   if($d['scheduledIn']===''||$d['scheduledOut']===''||$d['scheduledIn']===$d['scheduledOut'])throw new DomainException('In Time and Out Time are required and must differ.');
+   $d['designation']=trim((string)($d['designation']??''));
+   $d['department']=trim((string)($d['department']??''));
+   foreach(['lateGrace','earlyGrace'] as $k){$v=$d[$k]??(hrFind(hrRows($p,'settings',$bid),'policy')[$k]??15);if(!is_numeric($v)||$v<0||$v>180||floor((float)$v)!=(float)$v)throw new DomainException('Grace must be 0–180 whole minutes.');$d[$k]=(int)$v;}
+ return $d;
+}
+function hrUserFormDetails(PDO $p,array $actor,string $id): array {
+ if(!admin($actor)&&!branchAdmin($actor))throw new DomainException('Not permitted.');
+ $target=$id!==''?findUser($p,$id):null;
+ if($id!==''&&(!$target||(!admin($actor)&&(admin($target)||array_diff(branchUserIds($target),branchUserIds($actor))))))throw new DomainException('Not permitted.');
+ $d=$target?hrEmployee($p,'hr-global',$id):[];
+ if(!$d&&$target){foreach(hrRows($p,'employees','hr-global') as $row)if($row['userId']===$id){$d=$row;break;}}
+ if(!$d)$d=['joining'=>hrNow()->format('Y-m-d'),'weeklyOff'=>[0]];
+ if(!admin($actor))unset($d['salary']);
+ $policy=hrFind(hrRows($p,'settings','hr-global'),'policy');
+ return ['employee'=>$d,'today'=>hrNow()->format('Y-m-d'),'defaultIn'=>$policy['defaultIn']??'09:00','defaultOut'=>$policy['defaultOut']??'18:00','salaryAllowed'=>admin($actor)];
+}
+function hrSaveUserFormDetails(PDO $p,array $actor,string $id,array $target,array $details): void {
+ $bid='hr-global';$other=hrEmployee($p,$bid,$id);
+ if(!$other)foreach(hrRows($p,'employees',$bid) as $row)if($row['userId']===$id){$other=$row;break;}
+ $d=array_merge($other,array_intersect_key($details,array_flip(['joining','scheduledIn','scheduledOut','salary','weeklyOffHistory','clHistory'])));
+ $d['id']=!empty($other['id'])&&empty($other['automatic'])?$other['id']:bin2hex(random_bytes(12));$d['userId']=$id;unset($d['automatic']);
+ $target['id']=$id;$d=hrValidateEmployeeDetails($p,$actor,$target,$d,$other,$bid);
+ hrPut($p,'employees',$other['branchId']??$bid,$d);
+}
 function hrHandle(PDO $p,array $u,array $in,string $method): void {
  if($method!=='POST')respond(405,['error'=>'Use POST.']);
  try {
  $bid='hr-global';$manage=admin($u)||branchAdmin($u);$uid=(string)$u['id'];$canDeleteAttendance=admin($u);$op=(string)($in['op']??'state');
  $activeBranch=branchCurrent($p,$u);$canReport=$manage||($u['role']??'')==='HR';$allReports=admin($u)||($canReport&&in_array(DEFAULT_BRANCH,branchUserIds($u),true));$assignments=[];foreach(hrUsers($p) as $person)$assignments[$person['id']]=$person['branchIds'];$recordBranch=fn($r)=>hrReportBranch($r,$assignments);$writeAllowed=fn($r)=>admin($u)||$recordBranch($r)===$activeBranch;$targetAllowed=fn($id)=>admin($u)||in_array($activeBranch,$assignments[$id]??[],true);
+ if($op==='userFormDetails'){respond(200,hrUserFormDetails($p,$u,(string)($in['id']??'')));}
  if($op==='state'){
   $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchRows($p),fn($r)=>$allReports||$r['id']===$activeBranch)));
   $scope=(string)($in['reportBranch']??($allReports?'all':$activeBranch));
@@ -73,20 +110,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   if($c==='employees'){
    if(!$targetAllowed((string)($d['userId']??'')))throw new DomainException('You cannot manage employees outside your branch.');$target=findUser($p,(string)($d['userId']??''));if(!$target||($target['status']??'Active')!=='Active')throw new DomainException('Select an active user.');
    $other=hrEmployee($p,$bid,$target['id']);if($other&&empty($other['automatic'])&&$other['id']!==$id)throw new DomainException('This user already has an employee record.');unset($d['automatic']);if($old&&$old['userId']!==$d['userId'])throw new DomainException('The linked user cannot be changed.');
-   hrDate((string)($d['joining']??''));
-   $d['name']=$target['name']??$target['userId']??$target['id'];$d['status']=$target['status']??'Active';
-   $d['userType']=admin($target)?'Admin':(($target['role']??'')==='HR'?'HR':'Employee');
-   if(!admin($u)){if(isset($other['salary']))$d['salary']=$other['salary'];else unset($d['salary']);}elseif(isset($d['salary'])&&$d['salary']!==''){if(!is_numeric($d['salary'])||!is_finite((float)$d['salary'])||(float)$d['salary']<0)throw new DomainException('Enter a valid salary.');$d['salary']=round((float)$d['salary'],2);}else unset($d['salary']);
-   foreach(['weeklyOffHistory','clHistory'] as $key){$rows=$d[$key]??$other[$key]??[];if(!is_array($rows)||count($rows)>200)throw new DomainException('Invalid schedule history.');$seen=[];$cleanRows=[];foreach($rows as $r){$date=hrDate((string)($r['effectiveFrom']??''));if(isset($seen[$date]))throw new DomainException('Duplicate effective date in schedule.');$seen[$date]=true;if($key==='weeklyOffHistory'){$days=$r['days']??[];if(!is_array($days))throw new DomainException('Invalid weekly off.');foreach($days as $day)if(!is_int($day)||$day<0||$day>6)throw new DomainException('Invalid weekly off.');$cleanRows[]=['effectiveFrom'=>$date,'days'=>array_values(array_unique($days))];}else{$n=$r['opening']??null;if(!is_numeric($n)||!is_finite((float)$n)||$n<0||abs($n*2-round($n*2))>0.00001)throw new DomainException('Opening CL must be a nonnegative multiple of half a day.');$cleanRows[]=['effectiveFrom'=>$date,'opening'=>(float)$n];}}usort($cleanRows,fn($a,$b)=>strcmp($a['effectiveFrom'],$b['effectiveFrom']));$d[$key]=$cleanRows;}
-
-   $d['weeklyOff']=array_values(array_unique(array_map('intval',(array)($d['weeklyOff']??[0]))));foreach($d['weeklyOff'] as $v)if($v<0||$v>6)throw new DomainException('Invalid weekly off.');
-   foreach(['entitlements','opening'] as $field){$d[$field]=(array)($d[$field]??[]);foreach($d[$field] as $v)if(!is_numeric($v)||!is_finite((float)$v)||($field==='entitlements'&&(float)$v<0))throw new DomainException('Enter a valid leave balance.');}
-   $d['status']=($d['status']??'Active')==='Inactive'?'Inactive':'Active';
-   foreach(['scheduledIn','scheduledOut'] as $k){$d[$k]=trim((string)($d[$k]??''));if($d[$k]!==''&&!preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/',$d[$k]))throw new DomainException('Enter valid scheduled times.');}
-   if($d['scheduledIn']===''||$d['scheduledOut']===''||$d['scheduledIn']===$d['scheduledOut'])throw new DomainException('In Time and Out Time are required and must differ.');
-   $d['designation']=trim((string)($d['designation']??''));
-   $d['department']=trim((string)($d['department']??''));
-   foreach(['lateGrace','earlyGrace'] as $k){$v=$d[$k]??(hrFind(hrRows($p,'settings',$bid),'policy')[$k]??15);if(!is_numeric($v)||$v<0||$v>180||floor((float)$v)!=(float)$v)throw new DomainException('Grace must be 0–180 whole minutes.');$d[$k]=(int)$v;}
+   $d=hrValidateEmployeeDetails($p,$u,$target,$d,$other,$bid);
   }
   if($c==='shifts'){foreach(['start','end'] as $k)if(!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/',(string)($d[$k]??'')))throw new DomainException('Enter valid shift times.');if($d['start']===$d['end'])throw new DomainException('Shift start and end must differ.');$d['grace']=max(0,min(180,(int)($d['grace']??0)));$d['halfHours']=max(1,min(12,(float)($d['halfHours']??4)));}
   if($c==='types'){if(!is_numeric($d['days']??null)||(float)$d['days']<0||(float)$d['days']>366)throw new DomainException('Annual leave must be between 0 and 366 days.');$d['days']=(float)$d['days'];}
