@@ -115,4 +115,3 @@
 #hr-shell[data-hr-theme] .hr-panel .hr-compact-report td:has(.hr-cell-status.hr-other){background:#f1f5f9;color:#475569}
 #hr-shell[data-hr-theme] .hr-panel .hr-filters input,#hr-shell[data-hr-theme] .hr-panel .hr-filters select{background:#fff}
 
-.hr-my-attendance{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}.hr-my-attendance svg{flex:none}
