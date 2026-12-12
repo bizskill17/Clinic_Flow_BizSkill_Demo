@@ -13,7 +13,7 @@ function hrRows(PDO $p,string $c,string $bid): array {
 }
 function hrUsers(PDO $p): array {$q=$p->query("SELECT id,data FROM docs WHERE collection='spa_users'");$out=[];foreach($q as $r){$u=json_decode($r['data'],true)?:[];if(($u['status']??'Active')!=='Active')continue;$out[]=['id'=>$r['id'],'name'=>$u['name']??$u['userId']??$r['id'],'role'=>$u['role']??'','branchIds'=>branchUserIds($u)];}return $out;}
 function hrDefaultEmployee(array $u): array {return ['id'=>'auto-'.sha1($u['id']),'userId'=>$u['id'],'name'=>$u['name']??$u['userId']??$u['id'],'joining'=>hrNow()->format('Y-m-d'),'weeklyOff'=>[0],'status'=>'Active','automatic'=>true];}
-function hrEmployees(PDO $p,string $bid): array {$rows=hrRows($p,'employees',$bid);$out=[];foreach(hrUsers($p) as $u){$e=[];foreach($rows as $r)if($r['userId']===$u['id']){$e=$r;break;}if(!$e){$e=hrDefaultEmployee($u);foreach(['attendance','leaves'] as $collection)foreach(hrRows($p,$collection,$bid) as $history)if(($history['userId']??'')===$u['id']){$date=$history['date']??$history['from']??$e['joining'];if($date<$e['joining'])$e['joining']=$date;}}$e['name']=$u['name'];$e['userType']=($u['role']??'')==='Admin'?'Admin':(($u['role']??'')==='HR'?'HR':'Employee');$out[]=$e;}return $out;}
+function hrEmployees(PDO $p,string $bid): array {$rows=hrRows($p,'employees',$bid);$out=[];foreach(hrUsers($p) as $u){$e=[];foreach($rows as $r)if($r['userId']===$u['id']){$e=$r;break;}if(!$e){$e=hrDefaultEmployee($u);foreach(['attendance','leaves'] as $collection)foreach(hrRows($p,$collection,$bid) as $history)if(($history['userId']??'')===$u['id']){$date=$history['date']??$history['from']??$e['joining'];if($date<$e['joining'])$e['joining']=$date;}}$e['attendanceApplicable']=$e['attendanceApplicable']??true;$e['name']=$u['name'];$e['userType']=($u['role']??'')==='Admin'?'Admin':(($u['role']??'')==='HR'?'HR':'Employee');$out[]=$e;}return $out;}
 function hrPut(PDO $p,string $c,string $bid,array $d): array {$d['branchId']=$bid;$d['updatedAt']=hrNow()->format(DATE_ATOM);$q=$p->prepare('INSERT INTO docs VALUES(?,?,?,NOW(3)) ON DUPLICATE KEY UPDATE data=VALUES(data),updated_at=NOW(3)');$q->execute(['hr_'.$c,sha1($bid.'|'.$d['id']),json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);return $d;}
 function hrFind(array $rows,string $id): array {foreach($rows as $r)if($r['id']===$id)return $r;return [];}
 function hrEmployee(PDO $p,string $bid,string $uid): array {foreach(hrEmployees($p,$bid) as $r)if($r['userId']===$uid)return $r;return [];}
@@ -45,6 +45,9 @@ function hrReportBranch(array $row,array $assignments): string {
 }
 function hrValidateEmployeeDetails(PDO $p,array $u,array $target,array $d,array $other,string $bid): array {
    hrDate((string)($d['joining']??''));
+   $applicable=$d['attendanceApplicable']??$other['attendanceApplicable']??true;
+   if(!in_array($applicable,[true,false,'Yes','No'],true))throw new DomainException('Choose Yes or No for Attendance Applicable.');
+   $d['attendanceApplicable']=($applicable===true||$applicable==='Yes');
    $d['name']=$target['name']??$target['userId']??$target['id'];$d['status']=$target['status']??'Active';
    $d['userType']=admin($target)?'Admin':(($target['role']??'')==='HR'?'HR':'Employee');
    if(!admin($u)){if(isset($other['salary']))$d['salary']=$other['salary'];else unset($d['salary']);}elseif(isset($d['salary'])&&$d['salary']!==''){if(!is_numeric($d['salary'])||!is_finite((float)$d['salary'])||(float)$d['salary']<0)throw new DomainException('Enter a valid salary.');$d['salary']=round((float)$d['salary'],2);}else unset($d['salary']);
@@ -74,7 +77,7 @@ function hrUserFormDetails(PDO $p,array $actor,string $id): array {
 function hrSaveUserFormDetails(PDO $p,array $actor,string $id,array $target,array $details): void {
  $bid='hr-global';$other=hrEmployee($p,$bid,$id);
  if(!$other)foreach(hrRows($p,'employees',$bid) as $row)if($row['userId']===$id){$other=$row;break;}
- $d=array_merge($other,array_intersect_key($details,array_flip(['joining','scheduledIn','scheduledOut','salary','weeklyOffHistory','clHistory'])));
+ $d=array_merge($other,array_intersect_key($details,array_flip(['attendanceApplicable','joining','scheduledIn','scheduledOut','salary','weeklyOffHistory','clHistory'])));
  $d['id']=!empty($other['id'])&&empty($other['automatic'])?$other['id']:bin2hex(random_bytes(12));$d['userId']=$id;unset($d['automatic']);
  $target['id']=$id;$d=hrValidateEmployeeDetails($p,$actor,$target,$d,$other,$bid);
  hrPut($p,'employees',$other['branchId']??$bid,$d);
@@ -92,7 +95,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   $todayRows=array_values(array_filter($own,fn($r)=>($r['date']??'')===$today));
   $r=$open[0]??$todayRows[0]??[];$breaks=[];
   foreach($r['breaks']??[] as $b)$breaks[]=['outAt'=>$b['outAt']??null,'inAt'=>$b['inAt']??null];
-  respond(200,['today'=>$today,'now'=>$now,'eligible'=>!empty($emp)&&($emp['status']??'Active')==='Active'&&($emp['joining']??'9999-12-31')<=$today,'needsReview'=>count($open)>1,'activeBranch'=>$activeBranch,'record'=>['date'=>$r['date']??null,'inAt'=>$r['inAt']??null,'outAt'=>$r['outAt']??null,'branchId'=>$r?$recordBranch($r):null,'breaks'=>$breaks,'locationCaptured'=>!empty($r['inLocation'])]]);
+  respond(200,['today'=>$today,'now'=>$now,'attendanceApplicable'=>($emp['attendanceApplicable']??true),'eligible'=>($emp['attendanceApplicable']??true)&&!empty($emp)&&($emp['status']??'Active')==='Active'&&($emp['joining']??'9999-12-31')<=$today,'needsReview'=>count($open)>1,'activeBranch'=>$activeBranch,'record'=>['date'=>$r['date']??null,'inAt'=>$r['inAt']??null,'outAt'=>$r['outAt']??null,'branchId'=>$r?$recordBranch($r):null,'breaks'=>$breaks,'locationCaptured'=>!empty($r['inLocation'])]]);
  }
  if($op==='state'){
   $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchRows($p),fn($r)=>$allReports||$r['id']===$activeBranch)));
@@ -101,6 +104,8 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   $data=[];foreach(['employees','shifts','types','holidays','attendance','leaves','audit','settings'] as $c)$data[$c]=$c==='employees'?hrEmployees($p,$bid):hrRows($p,$c,$bid);
   $data['attendance']=array_values(array_filter($data['attendance'],fn($r)=>empty($r['isDeleted'])));
   $fullLeaves=$data['leaves'];$fullAttendance=$data['attendance'];
+  $exempt=array_column(array_filter($data['employees'],fn($e)=>($e['attendanceApplicable']??true)===false),'userId');
+  $data['attendance']=array_values(array_filter($data['attendance'],fn($r)=>!in_array($r['userId'],$exempt,true)));
   $ownPunch=['open'=>false,'onBreak'=>false,'done'=>false];foreach($fullAttendance as $r){if($r['userId']!==$uid)continue;if(!empty($r['inAt'])&&empty($r['outAt'])){$ownPunch['open']=true;foreach($r['breaks']??[] as $b)if(empty($b['inAt']))$ownPunch['onBreak']=true;}if($r['date']===hrNow()->format('Y-m-d')&&!empty($r['outAt']))$ownPunch['done']=true;}
   $historyUsers=[];
   foreach(['attendance','leaves','audit'] as $c){$rows=[];foreach($data[$c] as $r){$rb=$recordBranch($r);if(!$canReport&&$r['userId']!==$uid)continue;if($scope!=='all'&&$rb!==$scope)continue;$r['reportBranchId']=$rb;$r['canManage']=$writeAllowed($r);$rows[]=$r;$historyUsers[$r['userId']]=true;}$data[$c]=$rows;}
@@ -109,7 +114,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   foreach($data['settings'] as &$setting){if(isset($setting['locationApiKey'])){$setting['locationApiConfigured']=$setting['locationApiKey']!=='';unset($setting['locationApiKey']);}}unset($setting);
   $users=$manage?array_values(array_filter(hrUsers($p),fn($person)=>$targetAllowed($person['id'])&&($scope==='all'||in_array($scope,$person['branchIds'],true)))):[];
   $balances=[];foreach(hrEmployees($p,$bid) as $emp)if($emp['userId']===$uid||in_array($emp['userId'],array_column($data['employees'],'userId'),true))foreach($data['types'] as $type)$balances[$emp['userId']][$type['id']]=hrAvailable($p,$bid,$emp,$type,(int)hrNow()->format('Y'),'',$fullLeaves,$data['holidays']);
-  respond(200,['data'=>$data,'users'=>$users,'manage'=>$manage,'canReport'=>$canReport,'allReports'=>$allReports,'reportBranch'=>$scope,'activeBranch'=>$activeBranch,'reportBranches'=>$branches,'ownPunch'=>$ownPunch,'canDeleteLeave'=>admin($u),'canDeleteAttendance'=>$canDeleteAttendance,'today'=>hrNow()->format('Y-m-d'),'balances'=>$balances]);
+  respond(200,['data'=>$data,'users'=>$users,'manage'=>$manage,'canReport'=>$canReport,'allReports'=>$allReports,'reportBranch'=>$scope,'activeBranch'=>$activeBranch,'reportBranches'=>$branches,'ownPunch'=>$ownPunch,'attendanceApplicable'=>!in_array($uid,$exempt,true),'attendanceExemptIds'=>$exempt,'canDeleteLeave'=>admin($u),'canDeleteAttendance'=>$canDeleteAttendance,'today'=>hrNow()->format('Y-m-d'),'balances'=>$balances]);
  }
  $p->beginTransaction();branchWriteLock($p,'hr:global');$emp=hrEmployee($p,$bid,$uid);$now=hrNow();$today=$now->format('Y-m-d');$rec=[];
  if($op==='save'){
@@ -155,6 +160,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   if(!$count)throw new DomainException('No unresolved check-in or check-out coordinates found.');
   $rec=hrPut($p,'attendance',$rec['branchId']??$bid,$rec);
  }elseif($op==='punch'){
+  if(($emp['attendanceApplicable']??true)===false)throw new DomainException('Attendance is not applicable to this user.');
   if(!$emp||($emp['status']??'Active')!=='Active'||$emp['joining']>$today)throw new DomainException('Ask your Branch Admin to set up your active employee record first.');
   $type=(string)($in['type']??'');if(!in_array($type,['in','out','breakOut','breakIn'],true))throw new DomainException('Choose check in or check out.');$rows=array_values(array_filter(hrRows($p,'attendance',$bid),fn($r)=>empty($r['isDeleted'])));$open=array_values(array_filter($rows,fn($r)=>$r['userId']===$uid&&!empty($r['inAt'])&&empty($r['outAt'])));$loc=hrGeo((array)($in['location']??[]),[],array_merge(hrFind(hrRows($p,'settings',$bid),'policy'),['strictRadius'=>false]));
   if($type==='in'){if($open)throw new DomainException('Check out of your existing attendance first.');$id=bin2hex(random_bytes(12));if(array_filter($rows,fn($r)=>$r['userId']===$uid&&$r['date']===$today))throw new DomainException('Attendance already exists for today.');$shift=hrFind(hrRows($p,'shifts',$bid),(string)($emp['shiftId']??''));$policy=hrFind(hrRows($p,'settings',$bid),'policy');if(empty($emp['scheduledIn'])&&empty($emp['scheduledOut'])&&!$shift){$emp['scheduledIn']=$policy['defaultIn']??'09:00';$emp['scheduledOut']=$policy['defaultOut']??'18:00';}if(!empty($emp['scheduledIn'])&&!empty($emp['scheduledOut']))$shift=['start'=>$emp['scheduledIn'],'end'=>$emp['scheduledOut'],'grace'=>hrFind(hrRows($p,'settings',$bid),'policy')['lateGrace']??15,'earlyGrace'=>hrFind(hrRows($p,'settings',$bid),'policy')['earlyGrace']??15];$late=!empty($shift['start'])&&$now>new DateTimeImmutable($today.' '.$shift['start'].' +'.($shift['grace']??0).' minutes',new DateTimeZone('Asia/Kolkata'));$rec=['id'=>$id,'userId'=>$uid,'date'=>$today,'reportBranchId'=>$activeBranch,'inAt'=>$now->format(DATE_ATOM),'inLocation'=>$loc,'late'=>$late,'shift'=>$shift,'breaks'=>[]];}
