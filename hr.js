@@ -15,7 +15,7 @@ const breakMinutes=a=>(a.breaks||[]).reduce((n,b)=>n+(b.inAt?Math.max(0,(Date.pa
 const breakSummary=a=>{const breaks=a.breaks||[];if(!breaks.length)return '—';const open=breaks.find(b=>b.outAt&&!b.inAt);return open?'<span class="hr-break-open">'+E(punchTime(open.outAt))+'</span>':E(duration(Math.round(breakMinutes(a))));};
 const attendanceMinutes=a=>{if(!a.inAt||!a.outAt)return null;const ms=Date.parse(a.outAt)-Date.parse(a.inAt);return Number.isFinite(ms)&&ms>=0?Math.max(0,Math.round(ms/60000-breakMinutes(a))):null;};
 const duration=m=>{if(m==null)return '—';const h=Math.floor(m/60),r=m%60;return (h?h+'hr':'')+(h&&r?' ':'')+(r||!h?r+'m':'');};
-const punchTime=v=>v?new Date(v).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}):'—';
+const punchTime=v=>v?new Date(v).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit',hour12:true}).toUpperCase().replace(/\s+/g,'\u00A0'):'—';
 const time=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}):'—';
 const loc=l=>l?'<a class="hr-location-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(l.lat+','+l.lng)+'">'+E(l.shortAddress||'View Map')+'</a>':'—';
 function request(data){return ctx.call('hr',data.op==='state'&&reportBranch?{...data,reportBranch}:data)}
