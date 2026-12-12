@@ -66,7 +66,7 @@ put(a,'branches','main',{'name':'Main Branch','code':'MAIN','status':'Inactive'}
 for role in ['Admin','Branch Admin','Manager']:
  put(ba,'spa_users','escalate',{'name':'Escalate','userId':'esc','role':role,'status':'Active','password':'TestOnly123','branchIds':['main']},expected=403)
 put(ba,'spa_users','outside',{'name':'Outside','userId':'out','role':'Pharmacy','status':'Active','password':'TestOnly123','branchIds':['north']},expected=403)
-put(ba,'spa_users','permitted',{'name':'Permitted','userId':'permitted','role':'Pharmacy','status':'Active','password':'TestOnly123','branchIds':['main'],'defaultBranchId':'main'})
+put(ba,'spa_users','permitted',{'name':'Permitted','userId':'permitted','phone':'9876543210','role':'Pharmacy','status':'Active','password':'TestOnly123','branchIds':['main'],'defaultBranchId':'main'})
 put(ba,'spa_users','multipha',{'name':'multi','userId':'multipha','role':'Pharmacy','status':'Active','branchIds':['main']},expected=403)
 api(mgr,{'collection':'spa_users','id':'admin','data':{}},expected=403)
 check(all(r.get('userId')!='northpharmacy' for r in get(ba,'spa_users')),'other branch users hidden')
@@ -116,6 +116,7 @@ api(ba,{'collection':'spa_users','id':'multipha'},method='DELETE',expected=403)
 api(a,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 api(ba,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 # Revoked/empty assignments and deactivated branches must not fall back to Main.
+put(a,'spa_users','missingphone',{'name':'Missing Phone','userId':'missingphone','role':'Pharmacy','status':'Active','branchIds':['main'],'password':'TestOnly123'},expected=403)
 put(a,'spa_users','multipleassign',{'name':'Multiple assignment','userId':'multipleassign','role':'Pharmacy','status':'Active','branchIds':['main','north'],'password':'TestOnly123'},expected=403)
 put(a,'spa_users','noaccess',{'name':'No access','userId':'noaccess','role':'Pharmacy','status':'Active','branchIds':[],'password':'TestOnly123'},expected=403)
 # The bundled startup response must match normal collection reads for every role.

@@ -2855,7 +2855,7 @@ function simpleMaster(cfg){
     if(cfg.kind==='users'&&r.assignmentReadOnly){toast('This user is managed by Main Admin.');return}
     openModal('<h2>'+(id?'Edit ':'Add ')+esc(cfg.singular)+'</h2><form id="mf" novalidate><div class="f-grid">'+
       cfg.fields.map(function(f){
-        var lab='<label for="mf-'+f.id+'">'+esc(f.label)+(f.req?' <span class="req">*</span>':'')+'</label>';
+        var lab='<label for="mf-'+f.id+'">'+esc(f.label)+((f.req||(f.reqNew&&!id))?' <span class="req">*</span>':'')+'</label>';
         var fc='<div class="field'+(f.span2||f.type==='textarea'?' span2':'')+'">';
         var v=r[f.id]==null?(f.def==null?'':f.def):r[f.id];
         if(f.type==='branchSelect'){var ids=Array.isArray(r[f.id])?r[f.id]:(id?['main']:[]);return fc+lab+'<select id="mf-'+f.id+'" required>'+optList([['','Select a branch']].concat(f.options()),ids.length===1?ids[0]:'')+'</select></div>';}
@@ -2897,7 +2897,7 @@ function simpleMaster(cfg){
           var obj={id:id||newId(cfg.prefix),createdAt:r.createdAt||now,updatedAt:now};
           cfg.fields.forEach(function(f){if(f.type==='image')obj[f.id]=imgVals[f.id]||null;else if(f.type==='branchSelect'){var selected=m.querySelector('#mf-'+f.id).value;obj[f.id]=selected?[selected]:[]}else if(f.type==='checks')obj[f.id]=Array.prototype.slice.call(m.querySelectorAll('input[data-chk="'+f.id+'"]:checked')).map(function(x){return x.value});else if(f.type==='consumables')obj[f.id]=cleanCons(consVals[f.id]);else if(f.type==='pdfs'){obj[f.id]=(fileVals[f.id]||[]).filter(function(x){return x&&x.id});if(f.legacy)obj[f.legacy]=obj[f.id][0]||null}else if(f.type==='pdf')obj[f.id]=fileVals[f.id]||null;else if(f.type==='services')obj[f.id]=(svcVals[f.id]||[]).slice();else if(f.type==='svcprices')obj[f.id]=Object.assign({},priceVals[f.id]||{});else if(f.type==='rich')obj[f.id]=m.querySelector('#mf-'+f.id)._get();else if(f.type!=='static')obj[f.id]=m.querySelector('#mf-'+f.id).value.trim()});
           var msg='';
-          cfg.fields.some(function(f){if(f.type==='services'){if(f.req&&!obj[f.id].length){msg='Choose at least one service.';return true}return false}if(f.type==='static'||f.type==='image'||f.type==='checks'||f.type==='consumables'||f.type==='pdf'||f.type==='pdfs'||f.type==='svcprices')return false;if(f.req&&!obj[f.id]){msg=(f.type==='select'?'Choose ':'Enter ')+f.label.toLowerCase()+'.';return true}
+          cfg.fields.some(function(f){if(f.type==='services'){if(f.req&&!obj[f.id].length){msg='Choose at least one service.';return true}return false}if(f.type==='static'||f.type==='image'||f.type==='checks'||f.type==='consumables'||f.type==='pdf'||f.type==='pdfs'||f.type==='svcprices')return false;if((f.req||(f.reqNew&&!id))&&!obj[f.id]){msg=(f.type==='select'?'Choose ':'Enter ')+f.label.toLowerCase()+'.';return true}
             if(f.id==='phone'&&obj[f.id]&&!validContactPhone(obj[f.id])){msg='Phone must contain exactly 10 digits (numbers only).';return true}
             if(f.upper)obj[f.id]=obj[f.id].toUpperCase();
             if(f.type==='number'&&obj[f.id]!==''){if(isNaN(+obj[f.id])||(!f.allowNeg&&+obj[f.id]<0)){msg=f.label+(f.allowNeg?' must be a number.':' must be 0 or more.');return true}obj[f.id]=f.step==='1'?Math.round(+obj[f.id]):r2(obj[f.id])}});
@@ -2997,10 +2997,10 @@ SECTIONS.users=simpleMaster({
   fields:[{id:'name',label:'Full name',req:true,max:80},
     {id:'userId',label:'User ID',req:true,max:40},
     {id:'email',label:'Email',type:'email',req:true,max:120},
-    {id:'password',label:'Password',type:'password',max:128},
+    {id:'password',label:'Password',type:'password',reqNew:true,max:128},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Manager','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy'])}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
-    {id:'phone',label:'Phone',max:20},
+    {id:'phone',label:'Phone',req:true,max:10},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
     {id:'access',label:'Pages this doctor can see (Appointments and Consultations are always on)',type:'checks',showIf:{field:'role',value:'Consultant/Doctor'},options:function(){return DOC_VIEWS}}],

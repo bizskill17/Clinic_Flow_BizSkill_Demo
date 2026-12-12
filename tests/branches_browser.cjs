@@ -51,7 +51,7 @@ const assert=require('node:assert/strict');
  await page.locator('#nav-aes .mgroup').filter({hasText:'Settings'}).click();
  await page.locator('#nav-aes [data-key="users"]').click();
  await page.locator('#sm-add').click();
- await page.locator('#mf-name').fill('Browser User');await page.locator('#mf-userId').fill('browseruser');await page.locator('#mf-email').fill('browser@example.test');await page.locator('#mf-password').fill('BrowserTest-Only-123');
+ await page.locator('#mf-name').fill('Browser User');await page.locator('#mf-userId').fill('browseruser');await page.locator('#mf-email').fill('browser@example.test');await page.locator('#mf-password').fill('BrowserTest-Only-123');await page.locator('#mf-phone').fill('9876543210');
  await page.locator('#mf-role').selectOption('Pharmacy');
  await page.locator('#mf-branchIds').selectOption('main');
  assert.equal(await page.locator('#mf-branchIds').getAttribute('multiple'),null);
