@@ -2570,10 +2570,10 @@ SECTIONS.invoices={
     if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No invoice matches these filters.</div>';return}
     var T={total:0,paid:0,bal:0};
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Invoice</th><th>Date</th><th>Client</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(i){var x=invInfo(i,pm),hasR=x.paid>0;if(!i.cancelled)T.total+=+i.total||0;T.paid+=x.paid;T.bal+=Math.max(0,x.bal);
+      list.map(function(i){if(i.cancelled)return cancelledListRow([esc(i.no),fmtDate(i.date),esc(i.clientName),cancelledMoney(i.total),'—','—',phCancelledBadge()],i,'invoices');var x=invInfo(i,pm),hasR=x.paid>0;if(!i.cancelled)T.total+=+i.total||0;T.paid+=x.paid;T.bal+=Math.max(0,x.bal);
         return '<tr><td class="nowrap"><button class="link" data-inv="'+esc(i.id)+'">'+esc(i.no)+'</button></td><td class="nowrap">'+fmtDate(i.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(i.clientId)+'">'+esc(i.clientName)+'</button></td><td class="num">'+money(i.total)+'</td><td class="num">'+money(x.paid)+'</td><td class="num'+(x.bal>0.004?' due':'')+'">'+money(Math.max(0,x.bal))+'</td><td>'+statusPill(x.status)+'</td>'+
           '<td><div class="row-acts">'+waRowBtn('inv',i.id,!i.cancelled,'Send invoice on WhatsApp')+'<button class="btn sm" data-ipdf="'+esc(i.id)+'" aria-label="View PDF of '+esc(i.no)+'" title="View PDF">'+EYE+'</button>'+(x.bal>0.004?'<button class="btn sm w" data-pay="'+esc(i.id)+'">Record payment</button>':'')+(i.cancelled?'':'<button class="btn sm w" data-edit="'+esc(i.id)+'">Edit</button><button class="btn sm danger w" data-del="'+esc(i.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
-      '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">'+money(T.total)+'</td><td class="num">'+money(T.paid)+'</td><td class="num">'+money(T.bal)+'</td><td colspan="2"></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,activeVouchers('invoices').length,'invoices')+'</p>';
+      '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">'+money(T.total)+'</td><td class="num">'+money(T.paid)+'</td><td class="num">'+money(T.bal)+'</td><td colspan="2"></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,(S.invoices||[]).length,'invoices')+'</p>';
     $$('[data-edit]',b).forEach(function(x){x.onclick=function(){editInvoice(x.dataset.edit)}});
     $$('[data-ipdf]',b).forEach(function(x){x.onclick=function(){viewInvoice(x.dataset.ipdf);var d=$('#modal [data-dl]');if(d)d.click()}});
     $$('[data-del]',b).forEach(function(x){x.onclick=function(){deleteInvoice(x.dataset.del)}});
@@ -2590,7 +2590,7 @@ function filteredRedemptions(){
 }
 function filteredInvoices(){
   var pm=paidMap(), q=norm(invF.q);
-  return (invF.status==='cancelled'?S.invoices:activeVouchers('invoices')).filter(function(i){
+  return (S.invoices||[]).filter(function(i){
     if(q&&norm(i.no+' '+i.clientName+' '+i.clientPhone).indexOf(q)<0) return false;
     if(invF.status&&invInfo(i,pm).status!==invF.status) return false;
     if(invF.from&&i.date<invF.from) return false;
@@ -3527,7 +3527,7 @@ function phItemsCsv(kind){
   return csv([['Date','Number','Type',kind==='in'?'Supplier / client':'Party','Item'].concat(cols.map(function(c){return c[1]}),kind==='out'?['Status']:[])].concat(phItemRows(kind).map(function(r){
     return [r.m.date,r.m.no,r.m.type,r.party,r.l.name].concat(cols.map(function(c){return phTypeCols(r.m.type).indexOf(c[0])<0?'':(r.l[c[0]]==null?'':r.l[c[0]])}),kind==='out'?[r.m.cancelled?'Cancelled':'Active']:[])})));
 }
-function phListMoves(kind){return kind==='out'?(S.phMoves||[]):activeVouchers('phMoves');}
+function phListMoves(kind){return (S.phMoves||[]);}
 function phCancelledBadge(){return '<span style="display:inline-block;background:#b42318;color:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600">Cancelled</span>';}
 function phListMount(kind){
   var f=phListF[kind], types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']), title=kind==='in'?'Item In':'Item Issue';
@@ -3535,7 +3535,7 @@ function phListMount(kind){
   var itemOpts=Object.keys(used).map(function(k){var it=phItem(k);return [k,(it&&it.name)||used[k]]}).sort(function(a,c){return byText(a[1],c[1])});
   work.innerHTML=head(title,'<button class="btn" id="pl-export">Export CSV</button><button class="btn primary w" id="pl-new">'+PLUS+' New '+(kind==='in'?'item in':'item issue')+'</button>')+
     '<div class="toolbar"><div class="actions" role="group" aria-label="View"><button class="btn'+(!iv?' primary':'')+'" data-phview="bills">Bills</button><button class="btn'+(iv?' primary':'')+'" data-phview="items">Items</button></div></div>'+
-    '<div class="toolbar"><div class="field grow"><label for="pq">Search</label><input type="search" id="pq" placeholder="Number, '+(kind==='in'?'supplier, client, bill no.':'client, customer')+' or item" value="'+esc(f.q)+'"></div><div class="field"><label for="pt">Type</label><select id="pt">'+optList([['','All types']].concat(types,kind==='out'?['Cancelled']:[]),f.type)+'</select></div>'+(iv?'<div class="field"><label for="pi">Item</label><select id="pi">'+optList([['','All items']].concat(itemOpts),f.item)+'</select></div>':'')+dateFilters('p',f)+'</div><div id="body"></div>';
+    '<div class="toolbar"><div class="field grow"><label for="pq">Search</label><input type="search" id="pq" placeholder="Number, '+(kind==='in'?'supplier, client, bill no.':'client, customer')+' or item" value="'+esc(f.q)+'"></div><div class="field"><label for="pt">Type</label><select id="pt">'+optList([['','All types']].concat(types,['Cancelled']),f.type)+'</select></div>'+(iv?'<div class="field"><label for="pi">Item</label><select id="pi">'+optList([['','All items']].concat(itemOpts),f.item)+'</select></div>':'')+dateFilters('p',f)+'</div><div id="body"></div>';
   $$('[data-phview]',work).forEach(function(x){x.onclick=function(){f.view=x.dataset.phview;phViewSet(kind,f.view);go(current)}});
   var pi=$('#pi'); if(pi) pi.onchange=function(e){f.item=e.target.value;phListUpdate(kind);bindCommon()};
   $('#pq').oninput=function(e){f.q=e.target.value;phListUpdate(kind);bindCommon()};
@@ -6887,8 +6887,9 @@ var spF={q:'',from:'',to:''};
 SECTIONS['ph-sup-pay']={
   mount:function(){
     work.innerHTML=head('Supplier Payments','<button class="btn" id="sp-export">Export CSV</button>'+(readOnly?'':'<button class="btn primary w" id="sp-new">'+PLUS+' Pay supplier</button>'))+
-      '<div class="toolbar"><div class="field grow"><label for="sp-q">Search</label><input type="search" id="sp-q" placeholder="Supplier, number, bill or reference" value="'+esc(spF.q)+'"></div>'+dateFilters('spd',spF)+'</div><div id="body"></div>';
+      '<div class="toolbar"><div class="field grow"><label for="sp-q">Search</label><input type="search" id="sp-q" placeholder="Supplier, number, bill or reference" value="'+esc(spF.q)+'"></div>'+cancelledStatusField('sp-cancel-status',spF)+dateFilters('spd',spF)+'</div><div id="body"></div>';
     var up=function(){SECTIONS['ph-sup-pay'].update();bindCommon()};
+    $('#sp-cancel-status').onchange=function(e){spF.status=e.target.value;up()};
     $('#sp-q').oninput=function(e){spF.q=e.target.value;up()};
     $('#spd-from').onchange=function(e){spF.from=e.target.value;up()};
     $('#spd-to').onchange=function(e){spF.to=e.target.value;up()};
@@ -6898,20 +6899,20 @@ SECTIONS['ph-sup-pay']={
   update:function(){
     var b=$('#body',work); if(!b) return;
     if(!ready()){b.innerHTML=loadingHTML();return}
-    if(!activeVouchers('phPays').length){b.innerHTML='<div class="empty"><strong>No supplier payments yet</strong>Use Pay supplier to record a payment.</div>';return}
+    if(!(S.phPays||[]).length){b.innerHTML='<div class="empty"><strong>No supplier payments yet</strong>Use Pay supplier to record a payment.</div>';return}
     var list=spList(), T=0;
     if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No payment matches these filters.</div>';return}
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Supplier</th><th>Against</th><th>Mode</th><th>Reference</th><th class="num">Amount</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(p){T+=+p.amount||0;return '<tr><td class="nowrap"><strong>'+esc(p.no)+'</strong></td><td class="nowrap">'+fmtDate(p.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-supled="'+esc(p.supplierId)+'">'+esc(p.supplierName)+'</button></td><td class="nowrap">'+(p.purchaseId&&phMove(p.purchaseId)?'<button class="link" data-pm="'+esc(p.purchaseId)+'">'+esc(p.purchaseNo)+'</button>':'<span class="pill off">On account</span>')+'</td><td>'+esc(p.mode)+'</td><td>'+esc(p.reference||'')+(p.note?'<div class="sub">'+esc(p.note)+'</div>':'')+'</td><td class="num">'+money(p.amount)+'</td>'+
+      list.map(function(p){if(p.cancelled)return cancelledListRow([esc(p.no),fmtDate(p.date),esc(p.supplierName||''),esc(p.purchaseNo||'On account'),esc(p.mode||''),esc(p.reference||''),cancelledMoney(p.amount)],p,'phPays');T+=+p.amount||0;return '<tr><td class="nowrap"><strong>'+esc(p.no)+'</strong></td><td class="nowrap">'+fmtDate(p.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-supled="'+esc(p.supplierId)+'">'+esc(p.supplierName)+'</button></td><td class="nowrap">'+(p.purchaseId&&phMove(p.purchaseId)?'<button class="link" data-pm="'+esc(p.purchaseId)+'">'+esc(p.purchaseNo)+'</button>':'<span class="pill off">On account</span>')+'</td><td>'+esc(p.mode)+'</td><td>'+esc(p.reference||'')+(p.note?'<div class="sub">'+esc(p.note)+'</div>':'')+'</td><td class="num">'+money(p.amount)+'</td>'+
         '<td>'+(readOnly?'':'<button class="btn sm danger" data-spdel="'+esc(p.id)+'">Delete</button>')+'</td></tr>'}).join('')+
-      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,activeVouchers('phPays').length,'payments')+'</p>';
+      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,(S.phPays||[]).length,'payments')+'</p>';
     $$('[data-supled]',b).forEach(function(x){x.onclick=function(){supLedger(x.dataset.supled)}});
     $$('[data-spdel]',b).forEach(function(x){x.onclick=function(){cancelVoucher('phPays',x.dataset.spdel)}});
   }
 };
 function spList(){
   var q=norm(spF.q);
-  return activeVouchers('phPays').filter(function(p){
+  return (S.phPays||[]).filter(function(p){if(!listStatusMatch(spF,p))return false;
     if(q&&norm(p.no+' '+p.supplierName+' '+(p.purchaseNo||'')+' '+(p.reference||'')+' '+(p.note||'')).indexOf(q)<0) return false;
     if(spF.from&&p.date<spF.from) return false;
     if(spF.to&&p.date>spF.to) return false;
@@ -7513,13 +7514,13 @@ var expF={q:'',dept:'',cat:'',from:'',to:'',status:''};
 function expDeptDefault(){return myDeptName()||DEPT_NAME[dept]||''}
 function expList(){
   var q=norm(expF.q), dp=myDeptName()||expF.dept;
-  return activeVouchers('expenses').filter(function(e){
+  return (S.expenses||[]).filter(function(e){
     if(e.adminOnly&&!isAdmin()) return false;
     if(dp&&dp!=='__all'&&e.dept!==dp) return false;
     if(expF.cat&&e.catId!==expF.cat) return false;
     if(expF.from&&e.date<expF.from) return false;
     if(expF.to&&e.date>expF.to) return false;
-    if(expF.status&&expStatus(e).status!==expF.status) return false;
+    if(expF.status==='cancelled'?!e.cancelled:expF.status&&(e.cancelled||expStatus(e).status!==expF.status)) return false;
     if(q&&norm(e.no+' '+e.catName+' '+(e.vendorName||'')+' '+(e.billNo||'')+' '+(e.note||'')+' '+(e.reference||'')).indexOf(q)<0) return false;
     return true;
   }).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(+b.seq||0)-(+a.seq||0)});
@@ -7533,7 +7534,7 @@ SECTIONS.expenses={
       '<div class="toolbar"><div class="field grow"><label for="ex-q">Search</label><input type="search" id="ex-q" placeholder="Number, category, vendor, bill or note" value="'+esc(expF.q)+'"></div>'+
       (mine?'':'<div class="field"><label for="ex-fd">Department</label><select id="ex-fd">'+optList([['__all','All departments']].concat(EXP_DEPTS),expF.dept||'__all')+'</select></div>')+
       '<div class="field"><label for="ex-fc">Category</label><select id="ex-fc"></select></div>'+
-      '<div class="field"><label for="ex-fs">Status</label><select id="ex-fs">'+optList([['','All'],['paid','Paid'],['partial','Part paid'],['unpaid','Unpaid']],expF.status)+'</select></div>'+dateFilters('exd',expF)+'</div><div id="body"></div>';
+      '<div class="field"><label for="ex-fs">Status</label><select id="ex-fs">'+optList([['','All'],['paid','Paid'],['partial','Part paid'],['unpaid','Unpaid'],['cancelled','Cancelled']],expF.status)+'</select></div>'+dateFilters('exd',expF)+'</div><div id="body"></div>';
     var up=function(){SECTIONS.expenses.update()};
     $('#ex-q').oninput=function(e){expF.q=e.target.value;up()};
     var fd=$('#ex-fd'); if(fd) fd.onchange=function(e){expF.dept=e.target.value;up()};
@@ -7548,12 +7549,12 @@ SECTIONS.expenses={
     var b=$('#body',work); if(!b) return;
     var fc=$('#ex-fc',work); if(fc) fc.innerHTML=optList([['','All categories']].concat(expCatsFor(expF.cat).map(function(c){return [c.id,c.name]})),expF.cat);
     if(!ready()){b.innerHTML=loadingHTML();return}
-    var all=activeVouchers('expenses').filter(function(e){return !e.adminOnly||isAdmin()});
+    var all=(S.expenses||[]).filter(function(e){return !e.adminOnly||isAdmin()});
     if(!all.length){b.innerHTML='<div class="empty"><strong>No expenses yet</strong>'+(S.expCats.length?'Use New expense to record one.':'Add categories in Masters › Expense Categories first.')+'</div>';return}
     var list=expList(); if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No expense matches these filters.</div>';return}
     var T=0,G=0,D=0;
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Category</th><th>Vendor</th>'+(myDeptName()?'':'<th>Dept</th>')+'<th class="num">GST</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>'+
-      list.map(function(e){var x=expStatus(e);T+=+e.total||0;G+=+e.tax||0;D+=x.bal;return '<tr class="click-row" data-exv="'+esc(e.id)+'"><td class="nowrap"><strong>'+esc(e.no)+'</strong>'+(e.billFile&&e.billFile.id?' <span title="Bill copy attached">📎</span>':'')+'</td><td class="nowrap">'+fmtDate(e.date)+'</td><td>'+esc(e.catName)+(e.note?'<div class="sub">'+esc(e.note)+'</div>':'')+'</td><td>'+esc(e.vendorName||'—')+(e.billNo?'<div class="sub">Bill '+esc(e.billNo)+'</div>':'')+'</td>'+(myDeptName()?'':'<td>'+esc(e.dept)+'</td>')+
+      list.map(function(e){if(e.cancelled)return cancelledListRow([esc(e.no),fmtDate(e.date),esc(e.catName),esc(e.vendorName||'—')].concat(myDeptName()?[]:[esc(e.dept)], [cancelledMoney(e.tax),cancelledMoney(e.total)]),e,'expenses');var x=expStatus(e);T+=+e.total||0;G+=+e.tax||0;D+=x.bal;return '<tr class="click-row" data-exv="'+esc(e.id)+'"><td class="nowrap"><strong>'+esc(e.no)+'</strong>'+(e.billFile&&e.billFile.id?' <span title="Bill copy attached">📎</span>':'')+'</td><td class="nowrap">'+fmtDate(e.date)+'</td><td>'+esc(e.catName)+(e.note?'<div class="sub">'+esc(e.note)+'</div>':'')+'</td><td>'+esc(e.vendorName||'—')+(e.billNo?'<div class="sub">Bill '+esc(e.billNo)+'</div>':'')+'</td>'+(myDeptName()?'':'<td>'+esc(e.dept)+'</td>')+
         '<td class="num">'+money(e.tax)+'</td><td class="num">'+money(e.total)+'</td><td>'+statusPill(x.status)+(x.bal>0.004&&x.status!=='unpaid'?'<div class="sub">Due '+money(x.bal)+'</div>':'')+'</td></tr>'}).join('')+
       '</tbody><tfoot><tr><td colspan="'+(myDeptName()?4:5)+'">Total</td><td class="num">'+money(G)+'</td><td class="num">'+money(T)+'</td><td>'+(D>0.004?'<span class="due">Due '+money(D)+'</span>':'')+'</td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,all.length,'expenses')+'</p>';
     $$('[data-exv]',b).forEach(function(x){x.onclick=function(){viewExpense(x.dataset.exv)}});
@@ -7618,7 +7619,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var vpF={q:'',from:'',to:''};
 function vpList(){
   var q=norm(vpF.q), dp=myDeptName();
-  return activeVouchers('vpays').filter(function(p){
+  return (S.vpays||[]).filter(function(p){if(!listStatusMatch(vpF,p))return false;
     if(p.adminOnly&&!isAdmin()) return false;
     if(dp&&p.dept!==dp) return false;
     if(q&&norm(p.no+' '+p.vendorName+' '+(p.expenseNo||'')+' '+(p.reference||'')+' '+(p.note||'')).indexOf(q)<0) return false;
@@ -7628,8 +7629,9 @@ function vpList(){
 SECTIONS['vendor-pay']={
   mount:function(){
     work.innerHTML=head('Vendor Payments','<button class="btn" id="vp-export">Export CSV</button>'+(readOnly?'':'<button class="btn primary w" id="vp-new">'+PLUS+' Pay vendor</button>'))+
-      '<div class="toolbar"><div class="field grow"><label for="vp-q">Search</label><input type="search" id="vp-q" placeholder="Vendor, number, expense or reference" value="'+esc(vpF.q)+'"></div>'+dateFilters('vpd',vpF)+'</div><div id="body"></div>';
+      '<div class="toolbar"><div class="field grow"><label for="vp-q">Search</label><input type="search" id="vp-q" placeholder="Vendor, number, expense or reference" value="'+esc(vpF.q)+'"></div>'+cancelledStatusField('vp-cancel-status',vpF)+dateFilters('vpd',vpF)+'</div><div id="body"></div>';
     var up=function(){SECTIONS['vendor-pay'].update()};
+    $('#vp-cancel-status').onchange=function(e){vpF.status=e.target.value;up()};
     $('#vp-q').oninput=function(e){vpF.q=e.target.value;up()};
     $('#vpd-from').onchange=function(e){vpF.from=e.target.value;up()};
     $('#vpd-to').onchange=function(e){vpF.to=e.target.value;up()};
@@ -7640,12 +7642,12 @@ SECTIONS['vendor-pay']={
     var b=$('#body',work); if(!b) return;
     if(!ready()){b.innerHTML=loadingHTML();return}
     var list=vpList(), T=0;
-    if(!activeVouchers('vpays').length){b.innerHTML='<div class="empty"><strong>No vendor payments yet</strong>Use Pay vendor to record a payment for an expense bought on credit.</div>';return}
+    if(!(S.vpays||[]).length){b.innerHTML='<div class="empty"><strong>No vendor payments yet</strong>Use Pay vendor to record a payment for an expense bought on credit.</div>';return}
     if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No payment matches these filters.</div>';return}
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Vendor</th><th>Against</th><th>Mode</th><th>Reference</th><th class="num">Amount</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(p){T+=+p.amount||0;return '<tr><td class="nowrap"><strong>'+esc(p.no)+'</strong></td><td class="nowrap">'+fmtDate(p.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-vled="'+esc(p.vendorId)+'">'+esc(p.vendorName)+'</button></td><td class="nowrap">'+(p.expenseId&&findIn('expenses',p.expenseId)?'<button class="link" data-exv2="'+esc(p.expenseId)+'">'+esc(p.expenseNo)+'</button>':'<span class="pill off">On account</span>')+'</td><td>'+esc(p.mode)+'</td><td>'+esc(p.reference||'')+(p.note?'<div class="sub">'+esc(p.note)+'</div>':'')+'</td><td class="num">'+money(p.amount)+'</td>'+
+      list.map(function(p){if(p.cancelled)return cancelledListRow([esc(p.no),fmtDate(p.date),esc(p.vendorName||''),esc(p.expenseNo||'On account'),esc(p.mode||''),esc(p.reference||''),cancelledMoney(p.amount)],p,'vpays');T+=+p.amount||0;return '<tr><td class="nowrap"><strong>'+esc(p.no)+'</strong></td><td class="nowrap">'+fmtDate(p.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-vled="'+esc(p.vendorId)+'">'+esc(p.vendorName)+'</button></td><td class="nowrap">'+(p.expenseId&&findIn('expenses',p.expenseId)?'<button class="link" data-exv2="'+esc(p.expenseId)+'">'+esc(p.expenseNo)+'</button>':'<span class="pill off">On account</span>')+'</td><td>'+esc(p.mode)+'</td><td>'+esc(p.reference||'')+(p.note?'<div class="sub">'+esc(p.note)+'</div>':'')+'</td><td class="num">'+money(p.amount)+'</td>'+
         '<td>'+(isMgr()&&!readOnly?'<button class="btn sm danger" data-vpdel="'+esc(p.id)+'">Delete</button>':'')+'</td></tr>'}).join('')+
-      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,activeVouchers('vpays').length,'payments')+'</p>';
+      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,(S.vpays||[]).length,'payments')+'</p>';
     $$('[data-exv2]',b).forEach(function(x){x.onclick=function(){viewExpense(x.dataset.exv2)}});
     $$('[data-vpdel]',b).forEach(function(x){x.onclick=function(){cancelVoucher('vpays',x.dataset.vpdel)}});
   }
