@@ -2546,7 +2546,7 @@ SECTIONS.invoices={
     $('#i-to').onchange=function(e){invF.to=e.target.value;SECTIONS.invoices.update();bindCommon()};
     $('#i-new').onclick=function(){draft=null;go('invoice-form')};
     $('#i-export').onclick=function(){
-      if(invF.view==='red'){saveFile('spa-redemptions-'+todayStr()+'.csv',csv([['Slip','Date','Client','Phone','Package','Plan','Services','Used (before GST)','Balance after','Tax invoice']].concat(filteredRedemptions().map(function(r){return [r.no,r.date,r.clientName,r.clientPhone||'',r.memNo,r.memPlan||'',(r.items||[]).map(function(it){return it.name+' x'+it.qty}).join('; '),r.worth,r.balAfter,r.invoiceNo||'']}))));return}
+      if(invF.view==='red'){saveFile('spa-redemptions-'+todayStr()+'.csv',csv([['Slip','Date','Client','Phone','Package','Plan','Services','Used (before GST)','Balance after','Tax invoice','Status']].concat(filteredRedemptions().map(function(r){return [r.no,r.date,r.clientName,r.clientPhone||'',r.memNo,r.memPlan||'',(r.items||[]).map(function(it){return it.name+' x'+it.qty}).join('; '),r.worth,r.balAfter,r.invoiceNo||'',r.cancelled?'Cancelled':'Active']}))));return}
       var pm=paidMap();
       saveFile('spa-invoices-'+todayStr()+'.csv',csv([['Invoice','Date','Client','Phone','Services','Subtotal','Discount','Taxable','GST','Total','Paid','Balance','Status']].concat(filteredInvoices().map(function(i){var x=invInfo(i,pm);return [i.no,i.date,i.clientName,i.clientPhone,(i.items||[]).map(function(it){return it.name+' x'+it.qty}).join('; '),i.subtotal,i.discount,i.taxable,i.tax,i.total,x.paid,Math.max(0,x.bal),x.status]}))));
     };
@@ -3525,8 +3525,8 @@ function phItemsUpdate(kind){
 }
 function phItemsCsv(kind){
   var cols=phItemColsShown(kind);
-  return csv([['Date','Number','Type',kind==='in'?'Supplier / client':'Party','Item'].concat(cols.map(function(c){return c[1]}),kind==='out'?['Status']:[])].concat(phItemRows(kind).map(function(r){
-    return [r.m.date,r.m.no,r.m.type,r.party,r.l.name].concat(cols.map(function(c){return phTypeCols(r.m.type).indexOf(c[0])<0?'':(r.l[c[0]]==null?'':r.l[c[0]])}),kind==='out'?[r.m.cancelled?'Cancelled':'Active']:[])})));
+  return csv([['Date','Number','Type',kind==='in'?'Supplier / client':'Party','Item'].concat(cols.map(function(c){return c[1]}),['Status'])].concat(phItemRows(kind).map(function(r){
+    return [r.m.date,r.m.no,r.m.type,r.party,r.l.name].concat(cols.map(function(c){return phTypeCols(r.m.type).indexOf(c[0])<0?'':(r.l[c[0]]==null?'':r.l[c[0]])}),[r.m.cancelled?'Cancelled':'Active'])})));
 }
 function phListMoves(kind){return (S.phMoves||[]);}
 function phCancelledBadge(){return '<span style="display:inline-block;background:#b42318;color:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600">Cancelled</span>';}
@@ -3547,8 +3547,8 @@ function phListMount(kind){
   $('#pl-export').onclick=function(){
     if(f.view==='items'){saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-items-'+todayStr()+'.csv',phItemsCsv(kind));return}
     var al=phAllocate();
-    saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-'+todayStr()+'.csv',csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total'].concat(kind==='out'?['Paid','Balance','Status']:[])].concat(
-      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'',m.cancelled?'Cancelled':'Active']:[]))});return rows},[]))));
+    saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-'+todayStr()+'.csv',csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total'].concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
+      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
   };
 }
 function phFiltered(kind){
@@ -4070,7 +4070,7 @@ function conListMount(){
   $('#cn-from').onchange=function(e){conF.from=e.target.value;up()};
   $('#cn-to').onchange=function(e){conF.to=e.target.value;up()};
   $('#cn-new').onclick=function(){conDraft=conNew();conOldFiles=[];conMode='form';go(current)};
-  $('#cn-export').onclick=function(){saveFile('consultations-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Appointment','Doctor','Age','Marital status','Weight (kg)','Systemic conditions','Diagnosis','Observations','Medicines','Procedures']].concat(conFiltered().map(function(c){return [c.no,c.date,c.clientName,c.clientPhone||'',c.apptNo||'',c.doctor||'',c.age||'',c.marital||'',c.weight||'',c.systemic||'',c.diagnosis||'',c.observations||'',(c.meds||[]).map(function(m){return m.name+' ('+[m.dose,m.food,m.duration,m.notes].filter(Boolean).join(', ')+')'}).join('; '),(c.procs||[]).map(function(p){return p.name+' x'+p.sessions}).join('; ')]}))))};
+  $('#cn-export').onclick=function(){saveFile('consultations-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Appointment','Doctor','Age','Marital status','Weight (kg)','Systemic conditions','Diagnosis','Observations','Medicines','Procedures','Status']].concat(conFiltered().map(function(c){return [c.no,c.date,c.clientName,c.clientPhone||'',c.apptNo||'',c.doctor||'',c.age||'',c.marital||'',c.weight||'',c.systemic||'',c.diagnosis||'',c.observations||'',(c.meds||[]).map(function(m){return m.name+' ('+[m.dose,m.food,m.duration,m.notes].filter(Boolean).join(', ')+')'}).join('; '),(c.procs||[]).map(function(p){return p.name+' x'+p.sessions}).join('; '),c.cancelled?'Cancelled':'Active']}))))};
 }
 function conFiltered(){
   var q=norm(conF.q);
@@ -4625,7 +4625,7 @@ function sesListMount(){
   $('#se-from').onchange=function(e){sesF.from=e.target.value;up()};
   $('#se-to').onchange=function(e){sesF.to=e.target.value;up()};
   $('#se-new').onclick=function(){sesOpenForm(null)};
-  $('#se-export').onclick=function(){saveFile('sessions-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Quotation','Procedure','Session','Performed by','Appointment','Procedure notes','Outcome notes','Medicines','Photos']].concat(sesFiltered().map(function(s){return [s.no,s.date,s.clientName,s.clientPhone||'',s.quoteNo||'',s.procName||'',sesOrdinal(s),s.performedBy||'',s.apptNo||'',s.procNotes||'',s.outcomeNotes||'',(s.meds||[]).map(function(m){return m.name+' ('+[m.dose,m.food,m.duration].filter(Boolean).join(', ')+')'}).join('; '),Object.keys(s.photos||{}).length]}))))};
+  $('#se-export').onclick=function(){saveFile('sessions-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Quotation','Procedure','Session','Performed by','Appointment','Procedure notes','Outcome notes','Medicines','Photos','Status']].concat(sesFiltered().map(function(s){return [s.no,s.date,s.clientName,s.clientPhone||'',s.quoteNo||'',s.procName||'',sesOrdinal(s),s.performedBy||'',s.apptNo||'',s.procNotes||'',s.outcomeNotes||'',(s.meds||[]).map(function(m){return m.name+' ('+[m.dose,m.food,m.duration].filter(Boolean).join(', ')+')'}).join('; '),Object.keys(s.photos||{}).length,s.cancelled?'Cancelled':'Active']}))))};
 }
 function sesListUpdate(){
   var b=$('#body',work); if(!b) return;
@@ -5398,8 +5398,8 @@ function deptInvSection(dk){
       if(!readOnly){$('#di-open').onclick=function(){deptOpeningDialog(dk)};$('#di-use').onclick=function(){deptUsageDialog(dk,null)}}
       $('#di-export').onclick=function(){var rows;
         if(f.view==='stock'){var st=deptStock(dk);rows=[['Item','Unit','Qty per unit','Opening','Received','Used','Balance','Balance (full + secondary)']].concat(Object.keys(st).map(function(k){return st[k]}).sort(function(a,b){return byText(a.name,b.name)}).map(function(r){var it=phItem(r.itemId)||{};return [r.name,it.unit||'',secQty(it),r.opening,r.received,r.used,r.bal,secSplit(r.itemId,r.bal)]}))}
-        else if(f.view==='usage'){rows=[['Date','Reference','Used for','Client','Item','Qty']];deptUsages(dk).filter(function(u){return inRange(u.date)}).forEach(function(u){(u.lines||[]).forEach(function(l){rows.push([u.date,u.ref,u.what,u.client||'',l.name,l.qty])})})}
-        else{rows=[['Number','Date','Item','Qty (units)','Qty (secondary)','Cost rate','Cost']];moves().forEach(function(m){(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,l.name,l.qty,r2((+l.qty||0)*secQty(phItem(l.itemId))),l.rate,l.total])})})}
+        else if(f.view==='usage'){rows=[['Date','Reference','Used for','Client','Item','Qty','Status']];if(f.status!=='Cancelled')deptUsages(dk).filter(function(u){return inRange(u.date)}).forEach(function(u){(u.lines||[]).forEach(function(l){rows.push([u.date,u.ref,u.what,u.client||'',l.name,l.qty,'Active'])})});(S.deptUsage||[]).filter(function(u){return u.cancelled&&u.dept===dk&&inRange(u.date)}).forEach(function(u){(u.lines||[]).forEach(function(l){rows.push([u.date,u.no,u.note||'General use','',l.name,l.qty,'Cancelled'])})})}
+        else{rows=[['Number','Date','Item','Qty (units)','Qty (secondary)','Cost rate','Cost','Status']];moves().forEach(function(m){(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,l.name,l.qty,r2((+l.qty||0)*secQty(phItem(l.itemId))),l.rate,l.total,m.cancelled?'Cancelled':'Active'])})})}
         saveFile((dk==='spa'?'spa':'aesthetics')+'-inventory-'+f.view+'-'+todayStr()+'.csv',csv(rows))};
     },
     update:function(){
@@ -5743,7 +5743,7 @@ function qtListMount(){
   $('#qt-from').onchange=function(e){qtF.from=e.target.value;up()};
   $('#qt-to').onchange=function(e){qtF.to=e.target.value;up()};
   $('#qt-new').onclick=function(){qtDraft=qtNew();qtMode='form';go(current)};
-  $('#qt-export').onclick=function(){saveFile('quotations-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Consultation','Procedures','Amount','Discount','Amount after discount','GST','Other charges','GST on other charges','Round off','Total']].concat(qtFiltered().map(function(x){return [x.no,x.date,x.clientName,x.clientPhone||'',x.conNo||'',(x.lines||[]).map(function(l){return l.name+' x'+l.sessions}).join('; '),x.amount,x.discount,x.net,x.tax,x.other||0,x.otherTax||0,x.roundOff||0,x.total]}))))};
+  $('#qt-export').onclick=function(){saveFile('quotations-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Consultation','Procedures','Amount','Discount','Amount after discount','GST','Other charges','GST on other charges','Round off','Total','Status']].concat(qtFiltered().map(function(x){return [x.no,x.date,x.clientName,x.clientPhone||'',x.conNo||'',(x.lines||[]).map(function(l){return l.name+' x'+l.sessions}).join('; '),x.amount,x.discount,x.net,x.tax,x.other||0,x.otherTax||0,x.roundOff||0,x.total,x.cancelled?'Cancelled':'Active']}))))};
 }
 function qtListUpdate(){
   var b=$('#body',work); if(!b) return;
@@ -6895,7 +6895,7 @@ SECTIONS['ph-sup-pay']={
     $('#spd-from').onchange=function(e){spF.from=e.target.value;up()};
     $('#spd-to').onchange=function(e){spF.to=e.target.value;up()};
     var nb=$('#sp-new'); if(nb) nb.onclick=function(){supPayDialog('','')};
-    $('#sp-export').onclick=function(){saveFile('supplier-payments-'+todayStr()+'.csv',csv([['Number','Date','Supplier','Against','Mode','Reference','Note','Amount']].concat(spList().map(function(p){return [p.no,p.date,p.supplierName,p.purchaseNo||'On account',p.mode,p.reference||'',p.note||'',p.amount]}))))};
+    $('#sp-export').onclick=function(){saveFile('supplier-payments-'+todayStr()+'.csv',csv([['Number','Date','Supplier','Against','Mode','Reference','Note','Amount','Status']].concat(spList().map(function(p){return [p.no,p.date,p.supplierName,p.purchaseNo||'On account',p.mode,p.reference||'',p.note||'',p.amount,p.cancelled?'Cancelled':'Active']}))))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
@@ -7544,7 +7544,7 @@ SECTIONS.expenses={
     $('#exd-from').onchange=function(e){expF.from=e.target.value;up()};
     $('#exd-to').onchange=function(e){expF.to=e.target.value;up()};
     var nb=$('#ex-new'); if(nb) nb.onclick=function(){editExpense(null)};
-    $('#ex-export').onclick=function(){saveFile('expenses-'+todayStr()+'.csv',csv([['Number','Date','Department','Category','Vendor','Bill no.','Amount','GST %','GST','Total','Payment','Mode','Reference','Paid','Due','Note']].concat(expList().map(function(e){var x=expStatus(e);return [e.no,e.date,e.dept,e.catName,e.vendorName||'',e.billNo||'',e.amount,e.gst,e.tax,e.total,e.paidNow?'Paid now':'Credit',e.mode||'',e.reference||'',x.paid,x.bal,e.note||'']}))))};
+    $('#ex-export').onclick=function(){saveFile('expenses-'+todayStr()+'.csv',csv([['Number','Date','Department','Category','Vendor','Bill no.','Amount','GST %','GST','Total','Payment','Mode','Reference','Paid','Due','Note','Status']].concat(expList().map(function(e){var x=e.cancelled?{paid:0,bal:0}:expStatus(e);return [e.no,e.date,e.dept,e.catName,e.vendorName||'',e.billNo||'',e.amount,e.gst,e.tax,e.total,e.paidNow?'Paid now':'Credit',e.mode||'',e.reference||'',x.paid,x.bal,e.note||'',e.cancelled?'Cancelled':'Active']}))))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
@@ -7637,7 +7637,7 @@ SECTIONS['vendor-pay']={
     $('#vpd-from').onchange=function(e){vpF.from=e.target.value;up()};
     $('#vpd-to').onchange=function(e){vpF.to=e.target.value;up()};
     var nb=$('#vp-new'); if(nb) nb.onclick=function(){vendorPayDialog('','')};
-    $('#vp-export').onclick=function(){saveFile('vendor-payments-'+todayStr()+'.csv',csv([['Number','Date','Vendor','Against','Mode','Reference','Note','Amount']].concat(vpList().map(function(p){return [p.no,p.date,p.vendorName,p.expenseNo||'On account',p.mode,p.reference||'',p.note||'',p.amount]}))))};
+    $('#vp-export').onclick=function(){saveFile('vendor-payments-'+todayStr()+'.csv',csv([['Number','Date','Vendor','Against','Mode','Reference','Note','Amount','Status']].concat(vpList().map(function(p){return [p.no,p.date,p.vendorName,p.expenseNo||'On account',p.mode,p.reference||'',p.note||'',p.amount,p.cancelled?'Cancelled':'Active']}))))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
