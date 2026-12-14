@@ -2666,19 +2666,19 @@ SECTIONS.receipts={
     $('#r-to').onchange=function(e){recF.to=e.target.value;up()};
     $('#r-new').onclick=function(){recordPayment(null,null)};
     var rfB=$('#r-refund');if(rfB)rfB.onclick=function(){openRefund('')};
-    $('#r-export').onclick=function(){saveFile('receipts-'+todayStr()+'.csv',csv([['Receipt','Date','Client','Towards','Module','Mode','Reference','Amount']].concat(filteredReceipts().map(function(r){return [r.no,r.date,r.clientName,r.invoiceNo||r.saleNo||r.aeInvNo||'Advance / on account',r.invoiceId?'Spa':(r.saleId?'Pharmacy':(r.aeInvId?'Aesthetics':'')),r.mode,r.reference,r.amount]}))))};
+    $('#r-export').onclick=function(){saveFile('receipts-'+todayStr()+'.csv',csv([['Receipt','Date','Client','Towards','Module','Mode','Reference','Amount','Status']].concat(filteredReceipts().map(function(r){return [r.no,r.date,r.clientName,r.invoiceNo||r.saleNo||r.aeInvNo||'Advance / on account',r.invoiceId?'Spa':(r.saleId?'Pharmacy':(r.aeInvId?'Aesthetics':'')),r.mode,r.reference,r.amount,r.cancelled?'Cancelled':'Active']}))))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
     if(!ready()){b.innerHTML=loadingHTML();return}
-    if(!activeVouchers('receipts').length&&!activeVouchers('phReceipts').length){b.innerHTML='<div class="empty"><strong>No receipts yet</strong>Record a payment against a bill, or as an advance.</div>';return}
+    if(!receiptListAll().length){b.innerHTML='<div class="empty"><strong>No receipts yet</strong>Record a payment against a bill, or as an advance.</div>';return}
     var list=filteredReceipts();
     if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No receipt matches these filters.</div>';return}
     var tot=0, byMode={};
-    list.forEach(function(r){tot+=+r.amount||0;byMode[r.mode]=(byMode[r.mode]||0)+(+r.amount||0)});
+    list.forEach(function(r){if(r.cancelled)return;tot+=+r.amount||0;byMode[r.mode]=(byMode[r.mode]||0)+(+r.amount||0)});
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Receipt</th><th>Date</th><th>Client</th><th>Towards</th><th>Mode</th><th>Reference</th><th class="num">Amount</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(r){return '<tr><td class="nowrap"><strong>'+esc(r.no)+'</strong></td><td class="nowrap">'+fmtDate(r.date)+'</td><td>'+esc(r.clientName)+'</td><td class="nowrap">'+towardsCell(r)+'</td><td>'+esc(r.mode)+'</td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(r.amount)+'</td><td><div class="row-acts">'+(r.clientId?'<button class="btn sm" data-ledger="'+esc(r.clientId)+'">Ledger</button>':'')+(WA.configured&&r.clientId&&!readOnly?'<button class="btn sm" data-wares="receipt|'+esc(r.id)+'" title="Send on WhatsApp">'+WA_ICON+'</button>':'')+'<button class="btn sm" data-dl="'+esc(r.src+':'+r.id)+'">'+EYE+' View PDF</button><button class="btn sm danger w" data-del="'+esc(r.src+':'+r.id)+'">Delete</button></div></td></tr>'}).join('')+
-      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(tot)+'</td><td></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,allReceipts().length,'receipts')+' · '+Object.keys(byMode).map(function(k){return esc(k)+' '+money0(byMode[k])}).join(' · ')+'</p>';
+      list.map(function(r){return '<tr'+(r.cancelled?' class="receipt-cancelled" style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap"><strong>'+esc(r.no)+'</strong>'+(r.cancelled?'<div style="color:#b91c1c;font-size:11px;font-weight:600">Cancelled</div>':'')+'</td><td class="nowrap">'+fmtDate(r.date)+'</td><td>'+esc(r.clientName)+'</td><td class="nowrap">'+towardsCell(r)+'</td><td>'+esc(r.mode)+'</td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(r.amount)+'</td><td><div class="row-acts">'+(r.clientId?'<button class="btn sm" data-ledger="'+esc(r.clientId)+'">Ledger</button>':'')+(!r.cancelled&&WA.configured&&r.clientId&&!readOnly?'<button class="btn sm" data-wares="receipt|'+esc(r.id)+'" title="Send on WhatsApp">'+WA_ICON+'</button>':'')+(r.cancelled?'<span style="color:#991b1b" title="'+esc(r.cancelReason||'')+'">Cancelled</span>':'<button class="btn sm" data-dl="'+esc(r.src+':'+r.id)+'">'+EYE+' View PDF</button><button class="btn sm danger w" data-del="'+esc(r.src+':'+r.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
+      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(tot)+'</td><td></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,receiptListAll().length,'receipts')+' · '+Object.keys(byMode).map(function(k){return esc(k)+' '+money0(byMode[k])}).join(' · ')+'</p>';
     var find=function(key){var p=key.split(':');return {src:p[0],r:findIn(p[0],p.slice(1).join(':'))}};
     $$('[data-del]',b).forEach(function(x){x.onclick=function(){var f=find(x.dataset.del);if(f.r)cancelVoucher(f.src,f.r.id)}});
     var rfl=activeVouchers('refunds').filter(function(f){return !f.cancelled}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')});
@@ -2687,15 +2687,16 @@ SECTIONS.receipts={
     $$('[data-dl]',b).forEach(function(x){x.onclick=function(){var r=find(x.dataset.dl).r;if(!r)return;var pdf=receiptPdf(r);if(pdf)pdfView(r.no+'.pdf',pdf)}});
   }
 };
+function receiptListAll(){return (S.receipts||[]).map(function(r){return Object.assign({},r,{src:'receipts'})}).concat((S.phReceipts||[]).map(function(r){return Object.assign({},r,{src:'phReceipts'})}));}
 function filteredReceipts(){
   var q=norm(recF.q);
-  return allReceipts().filter(function(r){
+  return receiptListAll().filter(function(r){
     if(q&&norm(r.no+' '+(r.invoiceNo||'')+' '+(r.saleNo||'')+' '+(r.aeInvNo||'')+' '+r.clientName+' '+(r.reference||'')).indexOf(q)<0) return false;
     if(recF.mode&&r.mode!==recF.mode) return false;
     if(recF.from&&r.date<recF.from) return false;
     if(recF.to&&r.date>recF.to) return false;
     return true;
-  }).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||'')});
+  }).sort(function(a,b){return (Number(b.seq)||Number(String(b.no||'').match(/\d+$/)?.[0])||0)-(Number(a.seq)||Number(String(a.no||'').match(/\d+$/)?.[0])||0)||(b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||'')});
 }
 function nextReceiptNo(){var rs=nextSeq(S.receipts.concat(S.phReceipts));return {seq:rs,no:branchPreviewNo('RCT',rs)}}
 function recordPayment(billId,clientId,opts){
