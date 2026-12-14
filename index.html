@@ -3468,9 +3468,9 @@ function phTypeCols(t){return PH_TYPE_COLS[t]||['qty','rate','mrp','total']}
 function phItemParty(m){var p=phPartyName(m);if(p)return p;return m.type==='Spa Issue'?'Spa':(m.type==='Aesthetics Issue'?'Aesthetics':m.type)}
 function phItemRows(kind){
   var f=phListF[kind], q=norm(f.q), out=[];
-  activeVouchers('phMoves').forEach(function(m){
+  phListMoves(kind).forEach(function(m){
     if(m.kind!==kind) return;
-    if(f.type&&m.type!==f.type) return;
+    if(f.type==='Cancelled'?!m.cancelled:f.type&&m.type!==f.type) return;
     if(f.from&&m.date<f.from) return;
     if(f.to&&m.date>f.to) return;
     (m.lines||[]).forEach(function(l){
@@ -3483,7 +3483,7 @@ function phItemRows(kind){
   return out.sort(function(a,b){return (b.m.date||'').localeCompare(a.m.date||'')||(b.m.createdAt||'').localeCompare(a.m.createdAt||'')});
 }
 function phItemColsShown(kind){
-  var f=phListF[kind], types=f.type?[f.type]:(kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage','Spa Issue','Aesthetics Issue']), on={};
+  var f=phListF[kind], types=f.type&&f.type!=='Cancelled'?[f.type]:(kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage','Spa Issue','Aesthetics Issue']), on={};
   types.forEach(function(t){phTypeCols(t).forEach(function(k){on[k]=1})});
   return PH_COLS.filter(function(c){return on[c[0]]});
 }
@@ -3500,43 +3500,45 @@ function phItemsUpdate(kind){
   var b=$('#body',work); if(!b) return;
   var cols=phItemColsShown(kind), rows=phItemRows(kind), sums={};
   if(!rows.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No item line matches these filters.</div>';return}
-  rows.forEach(function(r){cols.forEach(function(c){if(['qty','disc','taxable','tax','total'].indexOf(c[0])>=0&&phTypeCols(r.m.type).indexOf(c[0])>=0)sums[c[0]]=r2((sums[c[0]]||0)+(+r.l[c[0]]||0))})});
+  rows.forEach(function(r){if(r.m.cancelled)return;cols.forEach(function(c){if(['qty','disc','taxable','tax','total'].indexOf(c[0])>=0&&phTypeCols(r.m.type).indexOf(c[0])>=0)sums[c[0]]=r2((sums[c[0]]||0)+(+r.l[c[0]]||0))})});
   b.innerHTML='<div class="tbl"><table><thead><tr><th>Date</th><th>Number</th><th>Type</th><th>'+(kind==='in'?'Supplier / client':'Party')+'</th><th>Item</th>'+cols.map(function(c){return '<th class="num">'+esc(c[1])+'</th>'}).join('')+'</tr></thead><tbody>'+
-    rows.map(function(r){return '<tr><td class="nowrap">'+fmtDate(r.m.date)+'</td><td class="nowrap"><button class="link" data-pm="'+esc(r.m.id)+'">'+esc(r.m.no)+'</button></td><td><span class="pill '+PH_TYPE_PILL[r.m.type]+'">'+esc(r.m.type)+'</span></td><td>'+esc(r.party||'—')+'</td><td><strong>'+esc(r.l.name)+'</strong></td>'+
-      cols.map(function(c){return '<td class="num nowrap">'+phItemCell(r,c[0])+'</td>'}).join('')+'</tr>'}).join('')+
+    rows.map(function(r){return '<tr'+(r.m.cancelled?' style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap">'+fmtDate(r.m.date)+'</td><td class="nowrap"><button class="link" data-pm="'+esc(r.m.id)+'">'+esc(r.m.no)+'</button></td><td><span class="pill '+PH_TYPE_PILL[r.m.type]+'">'+esc(r.m.type)+'</span>'+(r.m.cancelled?' '+phCancelledBadge():'')+'</td><td>'+esc(r.party||'—')+'</td><td><strong>'+esc(r.l.name)+'</strong></td>'+
+      cols.map(function(c){return '<td class="num nowrap">'+(r.m.cancelled?'<s>'+phItemCell(r,c[0])+'</s>':phItemCell(r,c[0]))+'</td>'}).join('')+'</tr>'}).join('')+
     '</tbody><tfoot><tr><td colspan="5">Total</td>'+cols.map(function(c){var v=sums[c[0]];return '<td class="num nowrap">'+(v==null?'':(c[0]==='qty'?String(v):money(v)))+'</td>'}).join('')+'</tr></tfoot></table></div><p class="hint">'+rows.length+' item line'+(rows.length===1?'':'s')+'</p>';
 }
 function phItemsCsv(kind){
   var cols=phItemColsShown(kind);
-  return csv([['Date','Number','Type',kind==='in'?'Supplier / client':'Party','Item'].concat(cols.map(function(c){return c[1]}))].concat(phItemRows(kind).map(function(r){
-    return [r.m.date,r.m.no,r.m.type,r.party,r.l.name].concat(cols.map(function(c){return phTypeCols(r.m.type).indexOf(c[0])<0?'':(r.l[c[0]]==null?'':r.l[c[0]])}))})));
+  return csv([['Date','Number','Type',kind==='in'?'Supplier / client':'Party','Item'].concat(cols.map(function(c){return c[1]}),kind==='out'?['Status']:[])].concat(phItemRows(kind).map(function(r){
+    return [r.m.date,r.m.no,r.m.type,r.party,r.l.name].concat(cols.map(function(c){return phTypeCols(r.m.type).indexOf(c[0])<0?'':(r.l[c[0]]==null?'':r.l[c[0]])}),kind==='out'?[r.m.cancelled?'Cancelled':'Active']:[])})));
 }
+function phListMoves(kind){return kind==='out'?(S.phMoves||[]):activeVouchers('phMoves');}
+function phCancelledBadge(){return '<span style="display:inline-block;background:#b42318;color:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600">Cancelled</span>';}
 function phListMount(kind){
   var f=phListF[kind], types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']), title=kind==='in'?'Item In':'Item Issue';
-  var iv=f.view==='items', used={}; activeVouchers('phMoves').forEach(function(m){if(m.kind===kind)(m.lines||[]).forEach(function(l){if(l.itemId)used[l.itemId]=l.name})});
+  var iv=f.view==='items', used={}; phListMoves(kind).forEach(function(m){if(m.kind===kind)(m.lines||[]).forEach(function(l){if(l.itemId)used[l.itemId]=l.name})});
   var itemOpts=Object.keys(used).map(function(k){var it=phItem(k);return [k,(it&&it.name)||used[k]]}).sort(function(a,c){return byText(a[1],c[1])});
   work.innerHTML=head(title,'<button class="btn" id="pl-export">Export CSV</button><button class="btn primary w" id="pl-new">'+PLUS+' New '+(kind==='in'?'item in':'item issue')+'</button>')+
     '<div class="toolbar"><div class="actions" role="group" aria-label="View"><button class="btn'+(!iv?' primary':'')+'" data-phview="bills">Bills</button><button class="btn'+(iv?' primary':'')+'" data-phview="items">Items</button></div></div>'+
-    '<div class="toolbar"><div class="field grow"><label for="pq">Search</label><input type="search" id="pq" placeholder="Number, '+(kind==='in'?'supplier, client, bill no.':'client, customer')+' or item" value="'+esc(f.q)+'"></div><div class="field"><label for="pt">Type</label><select id="pt">'+optList([['','All types']].concat(types),f.type)+'</select></div>'+(iv?'<div class="field"><label for="pi">Item</label><select id="pi">'+optList([['','All items']].concat(itemOpts),f.item)+'</select></div>':'')+dateFilters('p',f)+'</div><div id="body"></div>';
+    '<div class="toolbar"><div class="field grow"><label for="pq">Search</label><input type="search" id="pq" placeholder="Number, '+(kind==='in'?'supplier, client, bill no.':'client, customer')+' or item" value="'+esc(f.q)+'"></div><div class="field"><label for="pt">Type</label><select id="pt">'+optList([['','All types']].concat(types,kind==='out'?['Cancelled']:[]),f.type)+'</select></div>'+(iv?'<div class="field"><label for="pi">Item</label><select id="pi">'+optList([['','All items']].concat(itemOpts),f.item)+'</select></div>':'')+dateFilters('p',f)+'</div><div id="body"></div>';
   $$('[data-phview]',work).forEach(function(x){x.onclick=function(){f.view=x.dataset.phview;phViewSet(kind,f.view);go(current)}});
   var pi=$('#pi'); if(pi) pi.onchange=function(e){f.item=e.target.value;phListUpdate(kind);bindCommon()};
   $('#pq').oninput=function(e){f.q=e.target.value;phListUpdate(kind);bindCommon()};
   $('#pt').onchange=function(e){f.type=e.target.value;phListUpdate(kind);bindCommon()};
   $('#p-from').onchange=function(e){f.from=e.target.value;phListUpdate(kind);bindCommon()};
   $('#p-to').onchange=function(e){f.to=e.target.value;phListUpdate(kind);bindCommon()};
-  $('#pl-new').onclick=function(){phDraft[kind]=phNewDraft(kind,f.type||undefined);phMode[kind]='form';go(current)};
+  $('#pl-new').onclick=function(){phDraft[kind]=phNewDraft(kind,f.type==='Cancelled'?undefined:f.type||undefined);phMode[kind]='form';go(current)};
   $('#pl-export').onclick=function(){
     if(f.view==='items'){saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-items-'+todayStr()+'.csv',phItemsCsv(kind));return}
     var al=phAllocate();
-    saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-'+todayStr()+'.csv',csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total'].concat(kind==='out'?['Paid','Balance']:[])].concat(
-      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[]))});return rows},[]))));
+    saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-'+todayStr()+'.csv',csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total'].concat(kind==='out'?['Paid','Balance','Status']:[])].concat(
+      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'',m.cancelled?'Cancelled':'Active']:[]))});return rows},[]))));
   };
 }
 function phFiltered(kind){
   var f=phListF[kind], q=norm(f.q);
-  return activeVouchers('phMoves').filter(function(m){
+  return phListMoves(kind).filter(function(m){
     if(m.kind!==kind) return false;
-    if(f.type&&m.type!==f.type) return false;
+    if(f.type==='Cancelled'?!m.cancelled:f.type&&m.type!==f.type) return false;
     if(f.from&&m.date<f.from) return false;
     if(f.to&&m.date>f.to) return false;
     if(q&&norm(m.no+' '+phPartyName(m)+' '+(m.supplierBillNo||'')+' '+(m.lines||[]).map(function(l){return l.name}).join(' ')).indexOf(q)<0) return false;
@@ -3546,7 +3548,7 @@ function phFiltered(kind){
 function phListUpdate(kind){
   var b=$('#body',work); if(!b) return;
   if(!ready()){b.innerHTML=loadingHTML();return}
-  var all=activeVouchers('phMoves').filter(function(m){return m.kind===kind});
+  var all=phListMoves(kind).filter(function(m){return m.kind===kind});
   if(!all.length){b.innerHTML='<div class="empty"><strong>No entries yet</strong>'+(kind==='in'?'Record purchases from suppliers and items returned by clients.':'Record sales, expired or damaged stock, and stock issued to '+(SPA_ON?'Spa or ':'')+'Aesthetics.')+'</div>';return}
   if(phListF[kind].view==='items'){phItemsUpdate(kind);return}
   var list=phFiltered(kind);
@@ -3554,9 +3556,9 @@ function phListUpdate(kind){
   var al=phAllocate(), T=0;
   b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Type</th><th>'+(kind==='in'?'Supplier / client':'Client / customer')+'</th><th class="num">Items</th><th class="num">Total</th>'+(kind==='out'?'<th>Payment</th>':'')+'<th>Action</th></tr></thead><tbody>'+
     list.map(function(m){if(!m.cancelled)T+=+m.total||0;var x=m.type==='Sale'?phSaleInfo(m,al):null;
-      return '<tr><td class="nowrap"><button class="link" data-pm="'+esc(m.id)+'">'+esc(m.no)+'</button>'+(m.supplierBillNo?'<div class="sub">Bill '+esc(m.supplierBillNo)+'</div>':'')+(m.billFile&&m.billFile.id?' <a class="btn sm" href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener" title="View supplier bill" aria-label="View supplier bill">'+EYE+'</a>':'')+'</td><td class="nowrap">'+fmtDate(m.date)+'</td><td><span class="pill '+PH_TYPE_PILL[m.type]+'">'+esc(m.type)+'</span></td><td>'+esc(phPartyName(m)||'—')+'</td><td class="num">'+(m.lines||[]).length+'</td><td class="num">'+money(m.total)+'</td>'+
+      return '<tr'+(m.cancelled?' style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap"><button class="link" data-pm="'+esc(m.id)+'">'+esc(m.no)+'</button>'+(m.supplierBillNo?'<div class="sub">Bill '+esc(m.supplierBillNo)+'</div>':'')+(m.billFile&&m.billFile.id?' <a class="btn sm" href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener" title="View supplier bill" aria-label="View supplier bill">'+EYE+'</a>':'')+'</td><td class="nowrap">'+fmtDate(m.date)+'</td><td><span class="pill '+PH_TYPE_PILL[m.type]+'">'+esc(m.type)+'</span>'+(m.cancelled?' '+phCancelledBadge():'')+'</td><td>'+esc(phPartyName(m)||'—')+'</td><td class="num">'+(m.lines||[]).length+'</td><td class="num">'+(m.cancelled?'<s>'+money(m.total)+'</s>':money(m.total))+'</td>'+
         (kind==='out'?'<td>'+(x?statusPill(x.status)+(x.bal>0.004?' <span class="sub">'+money(x.bal)+' due</span>':''):'<span class="sub">—</span>')+'</td>':'')+
-        '<td><div class="row-acts">'+waRowBtn('phsale',m.id,m.type==='Sale'&&!!m.clientId&&!m.cancelled,'Send invoice on WhatsApp')+''+(x&&x.bal>0.004&&m.clientId?'<button class="btn sm w" data-phpay="'+esc(m.id)+'">Record payment</button>':'')+'<button class="btn sm w" data-pedit="'+esc(m.id)+'">Edit</button><button class="btn sm danger w" data-pdel="'+esc(m.id)+'">Delete</button></div></td></tr>'}).join('')+
+        '<td><div class="row-acts">'+(m.cancelled?'<button class="btn sm" data-pm="'+esc(m.id)+'">'+EYE+' View</button>':waRowBtn('phsale',m.id,m.type==='Sale'&&!!m.clientId,'Send invoice on WhatsApp')+''+(x&&x.bal>0.004&&m.clientId?'<button class="btn sm w" data-phpay="'+esc(m.id)+'">Record payment</button>':'')+'<button class="btn sm w" data-pedit="'+esc(m.id)+'">Edit</button><button class="btn sm danger w" data-pdel="'+esc(m.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
     '</tbody><tfoot><tr><td colspan="5">Total</td><td class="num">'+money(T)+'</td>'+(kind==='out'?'<td></td>':'')+'<td></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,all.length,'entries')+'</p>';
   $$('[data-pedit]',b).forEach(function(x){x.onclick=function(){phEdit(x.dataset.pedit)}});
   $$('[data-pdel]',b).forEach(function(x){x.onclick=function(){phDelete(x.dataset.pdel)}});
