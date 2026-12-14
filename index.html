@@ -3836,13 +3836,13 @@ function apWhat(a){return a.type==='Procedure'?(a.procedureName||(findIn('aeProc
 function apMissed(a){return (a.date<todayStr()&&AP_ACTIVE.indexOf(a.status)>=0&&!S.aeCons.some(function(c){return c.apptId===a.id&&!c.cancelled}))}
 function apList(){
   var q=norm(apF.q), t=todayStr();
-  return activeVouchers('aeAppts').filter(function(a){
+  return (S.aeAppts||[]).filter(function(a){
     if(isDoctor()&&apStaff(a).indexOf(CURRENT_USER.id)<0) return false;
     if(apF.view==='day'&&a.date!==apF.date) return false;
-    if(apF.view==='upcoming'&&(a.date<t||a.status==='Cancelled'||a.status==='Completed'||a.status==='No-show')) return false;
-    if(apF.view==='missed'&&!apMissed(a)) return false;
+    if(apF.view==='upcoming'&&(a.cancelled||a.date<t||a.status==='Cancelled'||a.status==='Completed'||a.status==='No-show')) return false;
+    if(apF.view==='missed'&&(a.cancelled||!apMissed(a))) return false;
     if(apF.type&&a.type!==apF.type) return false;
-    if(apF.status&&apStatusShown(a.status)!==apF.status) return false;
+    if(apF.status&&(a.cancelled?'Cancelled':apStatusShown(a.status))!==apF.status) return false;
     if(apF.staff&&apStaff(a).indexOf(apF.staff)<0) return false;
     if(q&&norm(a.no+' '+a.clientName+' '+(a.clientPhone||'')+' '+apWhat(a)+' '+apStaffNames(a)).indexOf(q)<0) return false;
     return true;
@@ -3871,23 +3871,23 @@ SECTIONS['ae-appointments']={
     $('#ap-status').onchange=function(e){apF.status=e.target.value;up()};
     $('#ap-staff').onchange=function(e){apF.staff=e.target.value;up()};
     $('#ap-new').onclick=function(){editAppt(null)};
-    $('#ap-export').onclick=function(){saveFile('appointments-'+todayStr()+'.csv',csv([['Number','Date','From (IST)','To (IST)','Client','Phone','Type','Procedure','Doctor / staff','Status']].concat(apList().map(function(a){return [a.no,a.date,apFrom(a),apTo(a),a.clientName,a.clientPhone||'',a.type,a.type==='Procedure'?apWhat(a):'',apStaffNames(a),a.status]}))))};
+    $('#ap-export').onclick=function(){saveFile('appointments-'+todayStr()+'.csv',csv([['Number','Date','From (IST)','To (IST)','Client','Phone','Type','Procedure','Doctor / staff','Status']].concat(apList().map(function(a){return [a.no,a.date,apFrom(a),apTo(a),a.clientName,a.clientPhone||'',a.type,a.type==='Procedure'?apWhat(a):'',apStaffNames(a),a.cancelled?'Cancelled':a.status]}))))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
     var sf=$('#ap-staff',work); if(sf) sf.innerHTML=optList([['','All staff']].concat(S.users.slice().sort(function(x,y){return byText(x.name,y.name)}).map(function(u){return [u.id,u.name]})),apF.staff);
     if(!ready()){b.innerHTML=loadingHTML();return}
     var list=apList(), html='';
-    if(!activeVouchers('aeAppts').length){b.innerHTML=html+'<div class="empty"><strong>No appointments yet</strong>Book a consultation or a procedure with New appointment.</div>';return}
+    if(!(S.aeAppts||[]).length){b.innerHTML=html+'<div class="empty"><strong>No appointments yet</strong>Book a consultation or a procedure with New appointment.</div>';return}
     if(!list.length){b.innerHTML=html+'<div class="empty"><strong>'+(apF.view==='day'?'No appointments on this day':apF.view==='all'?'No appointments':apF.view==='missed'?'No missed appointments':'No upcoming appointments')+'</strong>'+(apF.q||apF.type||apF.status||apF.staff?'Try clearing the filters.':'Use New appointment to book one.')+'</div>';return}
     html+='<div class="tbl"><table class="ap-tbl"><thead><tr>'+(apF.view!=='day'?'<th>Date</th>':'')+'<th>Time (IST)</th><th>Client</th><th>Type</th><th>Doctor / staff</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(a){return '<tr>'+(apF.view!=='day'?'<td class="nowrap">'+fmtDate(a.date)+'</td>':'')+'<td class="nowrap"><strong>'+esc(fmtTime(apFrom(a)))+'</strong><div class="sub">to '+esc(fmtTime(apTo(a)))+'</div></td>'+
+      list.map(function(a){if(a.cancelled||a.status==='Cancelled')return cancelledListRow((apF.view!=='day'?[fmtDate(a.date)]:[]).concat([esc(fmtTime(apFrom(a)))+' – '+esc(fmtTime(apTo(a))),esc(a.clientName),esc(a.type),esc(apStaffNames(a)||'—'),phCancelledBadge()]),a,'aeAppts');return '<tr>'+(apF.view!=='day'?'<td class="nowrap">'+fmtDate(a.date)+'</td>':'')+'<td class="nowrap"><strong>'+esc(fmtTime(apFrom(a)))+'</strong><div class="sub">to '+esc(fmtTime(apTo(a)))+'</div></td>'+
         '<td><button class="link" style="color:inherit" data-client-view="'+esc(a.clientId)+'"><strong>'+esc(a.clientName)+'</strong></button><div class="sub">'+esc(a.clientPhone||'')+'</div></td>'+
         '<td><span class="pill '+(a.type==='Procedure'?'partial':'off')+'">'+esc(a.type)+'</span>'+(a.type==='Procedure'?'<div class="sub">'+esc(apWhat(a))+'</div>':'')+(a.quoteId?'<div class="sub">'+esc(apSessionLabel(a))+'</div>':'')+'</td>'+
         '<td>'+esc(apStaffNames(a)||'—')+'</td>'+
         '<td><select class="ap-st" data-id="'+esc(a.id)+'" aria-label="Status of '+esc(a.no)+'" style="min-height:32px;padding:4px 8px;width:auto"'+(!canEdit()?' disabled':'')+'>'+optList(AP_STATUS,apStatusShown(a.status))+'</select></td>'+
         '<td><div class="row-acts w">'+((apMissed(a)||a.status==='No-show')&&!readOnly?'<button class="btn sm primary" data-apres="'+esc(a.id)+'">Reschedule</button>':'')+'<button class="btn sm" data-apedit="'+esc(a.id)+'">Edit</button><button class="btn sm danger" data-apdel="'+esc(a.id)+'">Delete</button></div></td></tr>'}).join('')+
-      '</tbody></table></div>'+'<p class="hint">'+countOf(list.length,activeVouchers('aeAppts').length,'appointments')+'</p>';
+      '</tbody></table></div>'+'<p class="hint">'+countOf(list.length,(S.aeAppts||[]).length,'appointments')+'</p>';
     b.innerHTML=html;
     $$('.ap-st',b).forEach(function(x){x.onchange=function(){var a=findIn('aeAppts',x.dataset.id);if(!a)return;
       /* Completed is set by recording the visit, so a visit is never counted twice */
@@ -5381,7 +5381,7 @@ var diF={spa:{q:'',from:'',to:'',view:'stock'},aes:{q:'',from:'',to:'',view:'sto
 function deptInvSection(dk){
   var type=DEPT_ISSUE[dk], key=dk==='spa'?'spa-inventory':'ae-inventory';
   function inRange(d){var f=diF[dk];return (!f.from||d>=f.from)&&(!f.to||d<=f.to)}
-  function moves(){var f=diF[dk],q=norm(f.q);return activeVouchers('phMoves').filter(function(m){
+  function moves(){var f=diF[dk],q=norm(f.q);return (S.phMoves||[]).filter(function(m){if(!listStatusMatch(f,m))return false;
     if(m.type!==type||!inRange(m.date)) return false;
     if(q&&norm(m.no+' '+(m.lines||[]).map(function(l){return l.name}).join(' ')).indexOf(q)<0) return false;
     return true}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(+b.seq||0)-(+a.seq||0)})}
@@ -5390,11 +5390,11 @@ function deptInvSection(dk){
       var f=diF[dk];
       work.innerHTML=head('Inventory',(readOnly?'':'<button class="btn" id="di-open">Opening stock</button><button class="btn" id="di-use">Record usage</button>')+'<button class="btn" id="di-export">Export CSV</button>')+
         '<div class="toolbar"><div class="actions" role="group" aria-label="View"><button class="btn'+(f.view==='stock'?' primary':'')+'" data-diview="stock">Stock</button><button class="btn'+(f.view==='entry'?' primary':'')+'" data-diview="entry">Received</button><button class="btn'+(f.view==='usage'?' primary':'')+'" data-diview="usage">Usage</button></div></div>'+
-        '<div class="toolbar"><div class="field grow"><label for="di-q">Search</label><input type="search" id="di-q" placeholder="Item name'+(f.view==='entry'?' or entry number':'')+'" value="'+esc(f.q)+'"></div>'+(f.view==='stock'?'':dateFilters('di',f))+'</div><div id="body"></div>';
+        '<div class="toolbar"><div class="field grow"><label for="di-q">Search</label><input type="search" id="di-q" placeholder="Item name'+(f.view==='entry'?' or entry number':'')+'" value="'+esc(f.q)+'"></div>'+(f.view==='stock'?'':cancelledStatusField('di-cancel-status',f)+dateFilters('di',f))+'</div><div id="body"></div>';
       var up=function(){SECTIONS[key].update();bindCommon()};
-      $$('[data-diview]',work).forEach(function(b){b.onclick=function(){f.view=b.dataset.diview;go(current)}});
+      $$('[data-diview]',work).forEach(function(b){b.onclick=function(){f.view=b.dataset.diview;f.status='';go(current)}});
       $('#di-q').oninput=function(e){f.q=e.target.value;up()};
-      if(f.view!=='stock'){$('#di-from').onchange=function(e){f.from=e.target.value;up()};$('#di-to').onchange=function(e){f.to=e.target.value;up()}}
+      if(f.view!=='stock'){$('#di-cancel-status').onchange=function(e){f.status=e.target.value;up()};$('#di-from').onchange=function(e){f.from=e.target.value;up()};$('#di-to').onchange=function(e){f.to=e.target.value;up()}}
       if(!readOnly){$('#di-open').onclick=function(){deptOpeningDialog(dk)};$('#di-use').onclick=function(){deptUsageDialog(dk,null)}}
       $('#di-export').onclick=function(){var rows;
         if(f.view==='stock'){var st=deptStock(dk);rows=[['Item','Unit','Qty per unit','Opening','Received','Used','Balance','Balance (full + secondary)']].concat(Object.keys(st).map(function(k){return st[k]}).sort(function(a,b){return byText(a.name,b.name)}).map(function(r){var it=phItem(r.itemId)||{};return [r.name,it.unit||'',secQty(it),r.opening,r.received,r.used,r.bal,secSplit(r.itemId,r.bal)]}))}
@@ -5420,24 +5420,24 @@ function deptInvSection(dk){
         var us=deptUsages(dk).filter(function(u){return inRange(u.date)}), grp={};
         us.forEach(function(u){(u.lines||[]).forEach(function(l){if(q&&norm(l.name).indexOf(q)<0)return;var k=l.itemId+'|'+u.what;var g=grp[k]=grp[k]||{itemId:l.itemId,name:l.name,what:u.what,qty:0,n:0};g.qty=r2(g.qty+(+l.qty||0));g.n++})});
         var gl=Object.keys(grp).map(function(k){return grp[k]}).sort(function(a,b){return byText(a.name,b.name)||b.qty-a.qty});
-        var gen=activeVouchers('deptUsage').filter(function(u){return u.dept===dk&&inRange(u.date)}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
-        var html=gl.length?'<div class="tbl"><table><thead><tr><th>Item</th><th>Used for</th><th class="num">Times</th><th class="num">Qty used</th></tr></thead><tbody>'+
+        var gen=(S.deptUsage||[]).filter(function(u){return u.dept===dk&&inRange(u.date)&&listStatusMatch(f,u)&&(!q||norm((u.no||'')+' '+(u.note||'')+' '+(u.lines||[]).map(function(l){return l.name}).join(' ')).indexOf(q)>=0)}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+        var html=f.status==='Cancelled'?'':gl.length?'<div class="tbl"><table><thead><tr><th>Item</th><th>Used for</th><th class="num">Times</th><th class="num">Qty used</th></tr></thead><tbody>'+
           gl.map(function(g){return '<tr><td><strong>'+esc(g.name)+'</strong></td><td>'+esc(g.what)+'</td><td class="num">'+g.n+'</td><td class="num">'+fmtSec(g.itemId,g.qty)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty"><strong>No usage in this period</strong>Usage is recorded on '+(dk==='spa'?'invoice service lines':'sessions and consultations')+', or with Record usage.</div>';
         if(gen.length) html+='<h3 class="sec-h">General use entries</h3><div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Note</th><th>Items</th><th>Action</th></tr></thead><tbody>'+
-          gen.map(function(u){return '<tr><td class="nowrap"><strong>'+esc(u.no)+'</strong></td><td class="nowrap">'+fmtDate(u.date)+'</td><td>'+esc(u.note||'—')+'</td><td>'+esc((u.lines||[]).map(function(l){return l.name+' × '+l.qty}).join(', '))+'</td><td><div class="row-acts">'+(readOnly?'':consLocked(u)?'<span class="sub" title="'+esc(LOCK_NOTE)+'">🔒 Locked</span>':'<button class="btn sm w" data-guedit="'+esc(u.id)+'">Edit</button><button class="btn sm danger w" data-gudel="'+esc(u.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+'</tbody></table></div>';
+          gen.map(function(u){if(u.cancelled)return cancelledListRow([esc(u.no),fmtDate(u.date),esc(u.note||'—'),esc((u.lines||[]).map(function(l){return l.name+' × '+l.qty}).join(', '))],u,'deptUsage');return '<tr><td class="nowrap"><strong>'+esc(u.no)+'</strong></td><td class="nowrap">'+fmtDate(u.date)+'</td><td>'+esc(u.note||'—')+'</td><td>'+esc((u.lines||[]).map(function(l){return l.name+' × '+l.qty}).join(', '))+'</td><td><div class="row-acts">'+(readOnly?'':consLocked(u)?'<span class="sub" title="'+esc(LOCK_NOTE)+'">🔒 Locked</span>':'<button class="btn sm w" data-guedit="'+esc(u.id)+'">Edit</button><button class="btn sm danger w" data-gudel="'+esc(u.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+'</tbody></table></div>';
         b.innerHTML=html;
         $$('[data-guedit]',b).forEach(function(x){x.onclick=function(){deptUsageDialog(dk,x.dataset.guedit)}});
         $$('[data-gudel]',b).forEach(function(x){x.onclick=function(){cancelVoucher('deptUsage',x.dataset.gudel)}});
         return;
       }
-      var all=activeVouchers('phMoves').filter(function(m){return m.type===type});
+      var all=(S.phMoves||[]).filter(function(m){return m.type===type});
       if(!all.length){b.innerHTML='<div class="empty"><strong>Nothing received yet</strong>Items appear here when Pharmacy records an '+esc(type)+' in Item Issue.</div>';return}
       var list=moves();
       if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>Nothing matches these filters.</div>';return}
       var T=0;
-      b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Items</th><th class="num">Cost</th></tr></thead><tbody>'+
-        list.map(function(m){T+=+m.total||0;return '<tr><td class="nowrap"><button class="link" data-dimove="'+esc(m.id)+'">'+esc(m.no)+'</button></td><td class="nowrap">'+fmtDate(m.date)+'</td><td>'+esc((m.lines||[]).map(function(l){var it=phItem(l.itemId)||{};return l.name+' × '+l.qty+' '+(it.unit||'')}).join(', '))+'</td><td class="num">'+money(m.total)+'</td></tr>'}).join('')+
-        '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">'+money(T)+'</td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,all.length,'entries')+'</p>';
+      b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Items</th><th class="num">Cost</th><th>Action</th></tr></thead><tbody>'+
+        list.map(function(m){if(m.cancelled)return cancelledListRow([esc(m.no),fmtDate(m.date),esc((m.lines||[]).map(function(l){return l.name+' × '+l.qty}).join(', ')),cancelledMoney(m.total)],m,'phMoves');T+=+m.total||0;return '<tr><td class="nowrap"><button class="link" data-dimove="'+esc(m.id)+'">'+esc(m.no)+'</button></td><td class="nowrap">'+fmtDate(m.date)+'</td><td>'+esc((m.lines||[]).map(function(l){var it=phItem(l.itemId)||{};return l.name+' × '+l.qty+' '+(it.unit||'')}).join(', '))+'</td><td class="num">'+money(m.total)+'</td><td><button class="btn sm" data-dimove="'+esc(m.id)+'">'+EYE+' View</button></td></tr>'}).join('')+
+        '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,all.length,'entries')+'</p>';
       $$('[data-dimove]',b).forEach(function(x){x.onclick=function(){deptInvView(x.dataset.dimove)}});
     }
   };
