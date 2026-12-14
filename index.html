@@ -2645,7 +2645,7 @@ function receiptPdf(r){
 /* =========================================================
    RECEIPTS
    ========================================================= */
-var recF={q:'',mode:'',from:'',to:''};
+var recF={q:'',mode:'',status:'',from:'',to:''};
 function towardsCell(r){
   if(r.memId) return (findIn('members',r.memId)?'<button class="link" data-mem="'+esc(r.memId)+'">'+esc(r.memNo)+'</button>':esc(r.memNo||''))+' <span class="sub">Package</span>';
   if(r.invoiceId&&invById(r.invoiceId)) return '<button class="link" data-inv="'+esc(r.invoiceId)+'">'+esc(r.invoiceNo)+'</button> <span class="sub">Spa</span>';
@@ -2658,10 +2658,11 @@ SECTIONS.receipts={
   mount:function(){
     work.innerHTML=head('Receipts','<button class="btn" id="r-export">Export CSV</button>'+(isMgr()&&!readOnly?'<button class="btn" id="r-refund">Refund</button>':'')+'<button class="btn primary w" id="r-new">Record payment</button>')+
       '<p class="hint" style="margin:-6px 0 14px">One receipts list for Spa, Pharmacy and Aesthetics. A payment can go towards any unpaid bill, or on account.</p>'+
-      '<div class="toolbar"><div class="field grow"><label for="r-q">Search</label><input type="search" id="r-q" placeholder="Receipt, bill or client" value="'+esc(recF.q)+'"></div><div class="field"><label for="r-mode">Mode</label><select id="r-mode">'+optList([['','All modes']].concat(MODES),recF.mode)+'</select></div>'+dateFilters('r',recF)+'</div><div id="body"></div>';
+      '<div class="toolbar"><div class="field grow"><label for="r-q">Search</label><input type="search" id="r-q" placeholder="Receipt, bill or client" value="'+esc(recF.q)+'"></div><div class="field"><label for="r-mode">Mode</label><select id="r-mode">'+optList([['','All modes']].concat(MODES),recF.mode)+'</select></div><div class="field"><label for="r-status">Status</label><select id="r-status">'+optList([['','All'],['cancelled','Cancelled']],recF.status||'')+'</select></div>'+dateFilters('r',recF)+'</div><div id="body"></div>';
     var up=function(){SECTIONS.receipts.update();bindCommon()};
     $('#r-q').oninput=function(e){recF.q=e.target.value;up()};
     $('#r-mode').onchange=function(e){recF.mode=e.target.value;up()};
+    $('#r-status').onchange=function(e){recF.status=e.target.value;up()};
     $('#r-from').onchange=function(e){recF.from=e.target.value;up()};
     $('#r-to').onchange=function(e){recF.to=e.target.value;up()};
     $('#r-new').onclick=function(){recordPayment(null,null)};
@@ -2677,10 +2678,11 @@ SECTIONS.receipts={
     var tot=0, byMode={};
     list.forEach(function(r){if(r.cancelled)return;tot+=+r.amount||0;byMode[r.mode]=(byMode[r.mode]||0)+(+r.amount||0)});
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Receipt</th><th>Date</th><th>Client</th><th>Towards</th><th>Mode</th><th>Reference</th><th class="num">Amount</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(r){return '<tr'+(r.cancelled?' class="receipt-cancelled" style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap"><strong>'+esc(r.no)+'</strong>'+(r.cancelled?'<div style="color:#b91c1c;font-size:11px;font-weight:600">Cancelled</div>':'')+'</td><td class="nowrap">'+fmtDate(r.date)+'</td><td>'+esc(r.clientName)+'</td><td class="nowrap">'+towardsCell(r)+'</td><td>'+esc(r.mode)+'</td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(r.amount)+'</td><td><div class="row-acts">'+(r.clientId?'<button class="btn sm" data-ledger="'+esc(r.clientId)+'">Ledger</button>':'')+(!r.cancelled&&WA.configured&&r.clientId&&!readOnly?'<button class="btn sm" data-wares="receipt|'+esc(r.id)+'" title="Send on WhatsApp">'+WA_ICON+'</button>':'')+(r.cancelled?'<span style="color:#991b1b" title="'+esc(r.cancelReason||'')+'">Cancelled</span>':'<button class="btn sm" data-dl="'+esc(r.src+':'+r.id)+'">'+EYE+' View PDF</button><button class="btn sm danger w" data-del="'+esc(r.src+':'+r.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
+      list.map(function(r){return '<tr'+(r.cancelled?' class="receipt-cancelled" style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap"><strong>'+esc(r.no)+'</strong>'+'</td><td class="nowrap">'+fmtDate(r.date)+'</td><td>'+esc(r.clientName)+'</td><td class="nowrap">'+towardsCell(r)+'</td><td>'+esc(r.mode)+'</td><td>'+(r.cancelled?'<span style="display:inline-block;background:#b42318;color:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600">Cancelled</span>':esc(r.reference||''))+'</td><td class="num">'+(r.cancelled?'<s>'+money(r.amount)+'</s>':money(r.amount))+'</td><td><div class="row-acts">'+(!r.cancelled&&r.clientId?'<button class="btn sm" data-ledger="'+esc(r.clientId)+'">Ledger</button>':'')+(!r.cancelled&&WA.configured&&r.clientId&&!readOnly?'<button class="btn sm" data-wares="receipt|'+esc(r.id)+'" title="Send on WhatsApp">'+WA_ICON+'</button>':'')+(r.cancelled?'<button class="btn sm" data-cancel-view="'+esc(r.src+':'+r.id)+'">'+EYE+' View</button>':'<button class="btn sm" data-dl="'+esc(r.src+':'+r.id)+'">'+EYE+' View PDF</button><button class="btn sm danger w" data-del="'+esc(r.src+':'+r.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
       '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(tot)+'</td><td></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,receiptListAll().length,'receipts')+' · '+Object.keys(byMode).map(function(k){return esc(k)+' '+money0(byMode[k])}).join(' · ')+'</p>';
     var find=function(key){var p=key.split(':');return {src:p[0],r:findIn(p[0],p.slice(1).join(':'))}};
-    $$('[data-del]',b).forEach(function(x){x.onclick=function(){var f=find(x.dataset.del);if(f.r)cancelVoucher(f.src,f.r.id)}});
+    $('[data-cancel-view]',b).forEach(function(x){x.onclick=function(){var r=find(x.dataset.cancelView).r;if(!r||!r.cancelled)return;openModal('<h2>Cancelled receipt '+esc(r.no)+'</h2><p><strong>Client:</strong> '+esc(r.clientName||'—')+'</p><p><strong>Date:</strong> '+fmtDate(r.date)+'</p><p><strong>Amount:</strong> '+money(r.amount)+'</p><p><strong>Mode:</strong> '+esc(r.mode||'—')+'</p><p><strong>Reference:</strong> '+esc(r.reference||'—')+'</p><p><strong>Reason:</strong> '+esc(r.cancelReason||'—')+'</p><p><strong>Cancelled by:</strong> '+esc(r.cancelledBy||'—')+'</p><p><strong>Cancelled at:</strong> '+esc(r.cancelledAt?istStamp(r.cancelledAt):'—')+'</p>','--m3',true)}});
+    $('[data-del]',b).forEach(function(x){x.onclick=function(){var f=find(x.dataset.del);if(f.r)cancelVoucher(f.src,f.r.id)}});
     var rfl=activeVouchers('refunds').filter(function(f){return !f.cancelled}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')});
     if(rfl.length){b.insertAdjacentHTML('beforeend','<h3 class="sec-h" style="margin-top:22px">Refunds</h3><div class="tbl"><table><thead><tr><th>Refund</th><th>Date</th><th>Client</th><th>Paid by</th><th>Reason</th><th class="num">Amount</th><th>Action</th></tr></thead><tbody>'+rfl.map(function(f){return '<tr><td class="nowrap"><strong>'+esc(f.no)+'</strong></td><td class="nowrap">'+fmtDate(f.date)+'</td><td>'+esc(f.clientName)+'</td><td>'+esc(f.mode||'')+(f.reference?'<div class="sub">'+esc(f.reference)+'</div>':'')+'</td><td>'+esc(f.reason||'—')+'</td><td class="num">'+money(f.amount)+'</td><td>'+(canEdit()&&!readOnly?'<button class="btn sm" data-rfdel="'+esc(f.id)+'">Cancel</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>');
       $$('[data-rfdel]',b).forEach(function(x){x.onclick=function(){var f=findIn('refunds',x.dataset.rfdel);if(!f)return;reasonModal('Cancel refund '+f.no+'?','The amount goes back to the client\u2019s advance.',['Entered by mistake','Wrong amount','Wrong client'],'Cancel refund',function(v){return put('refunds',Object.assign({},f,{cancelled:true,cancelReason:v,cancelledAt:new Date().toISOString(),cancelledBy:(CURRENT_USER&&CURRENT_USER.name)||'',updatedAt:new Date().toISOString()})).then(function(){toast(f.no+' cancelled.');go(current)})})}});}
@@ -2692,6 +2694,7 @@ function filteredReceipts(){
   var q=norm(recF.q);
   return receiptListAll().filter(function(r){
     if(q&&norm(r.no+' '+(r.invoiceNo||'')+' '+(r.saleNo||'')+' '+(r.aeInvNo||'')+' '+r.clientName+' '+(r.reference||'')).indexOf(q)<0) return false;
+    if(recF.status==='cancelled'&&!r.cancelled)return false;
     if(recF.mode&&r.mode!==recF.mode) return false;
     if(recF.from&&r.date<recF.from) return false;
     if(recF.to&&r.date>recF.to) return false;
