@@ -2537,9 +2537,10 @@ SECTIONS.invoices={
     var rv=invF.view==='red';
     work.innerHTML=head('Invoices','<button class="btn" id="i-export">Export CSV</button><button class="btn primary w" id="i-new">New invoice</button>')+
       '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(!rv?' primary':'')+'" data-iview="inv">Invoices</button><button class="btn'+(rv?' primary':'')+'" data-iview="red">Redemptions</button></div></div>'+
-      '<div class="toolbar"><div class="field grow"><label for="i-q">Search</label><input type="search" id="i-q" placeholder="'+(rv?'Slip, client, package or service':'Invoice number or client')+'" value="'+esc(invF.q)+'"></div><div class="field"'+(rv?' hidden':'')+'><label for="i-status">Status</label><select id="i-status">'+optList([['','All'],['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid'],['cancelled','Cancelled']],invF.status)+'</select></div>'+dateFilters('i',invF)+'</div><div id="body"></div>';
-    $$('[data-iview]',work).forEach(function(x){x.onclick=function(){invF.view=x.dataset.iview;go(current)}});
+      '<div class="toolbar"><div class="field grow"><label for="i-q">Search</label><input type="search" id="i-q" placeholder="'+(rv?'Slip, client, package or service':'Invoice number or client')+'" value="'+esc(invF.q)+'"></div><div class="field"'+(rv?' hidden':'')+'><label for="i-status">Status</label><select id="i-status">'+optList([['','All'],['unpaid','Unpaid'],['partial','Part paid'],['paid','Paid'],['cancelled','Cancelled']],invF.status)+'</select></div>'+(rv?cancelledStatusField('i-red-status',invF):'')+dateFilters('i',invF)+'</div><div id="body"></div>';
+    $$('[data-iview]',work).forEach(function(x){x.onclick=function(){invF.view=x.dataset.iview;invF.status='';go(current)}});
     $('#i-q').oninput=function(e){invF.q=e.target.value;SECTIONS.invoices.update();bindCommon()};
+    var ir=$('#i-red-status');if(ir)ir.onchange=function(e){invF.status=e.target.value;SECTIONS.invoices.update();bindCommon()};
     $('#i-status').onchange=function(e){invF.status=e.target.value;SECTIONS.invoices.update();bindCommon()};
     $('#i-from').onchange=function(e){invF.from=e.target.value;SECTIONS.invoices.update();bindCommon()};
     $('#i-to').onchange=function(e){invF.to=e.target.value;SECTIONS.invoices.update();bindCommon()};
@@ -2555,14 +2556,14 @@ SECTIONS.invoices={
     if(!ready()){b.innerHTML=loadingHTML();return}
     if(invF.view==='red'){
       var rl=filteredRedemptions();
-      if(!activeVouchers('redemptions').length){b.innerHTML='<div class="empty"><strong>No redemptions yet</strong>They are created from the Invoice Form when a client uses their package.</div>';return}
+      if(!(S.redemptions||[]).length){b.innerHTML='<div class="empty"><strong>No redemptions yet</strong>They are created from the Invoice Form when a client uses their package.</div>';return}
       if(!rl.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No redemption matches these filters.</div>';return}
       var W=0;
       b.innerHTML='<div class="tbl"><table><thead><tr><th>Slip</th><th>Date</th><th>Client</th><th>Package</th><th>Services</th><th class="num">Used</th><th class="num">Balance after</th><th>Tax invoice</th></tr></thead><tbody>'+
-        rl.map(function(r){W+=+r.worth||0;return '<tr><td class="nowrap"><button class="link" data-red="'+esc(r.id)+'">'+esc(r.no)+'</button></td><td class="nowrap">'+fmtDate(r.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(r.clientId)+'">'+esc(r.clientName)+'</button></td>'+
+        rl.map(function(r){if(r.cancelled)return cancelledListRow([esc(r.no),fmtDate(r.date),esc(r.clientName),esc(r.memNo||''),esc((r.items||[]).map(function(it){return it.name}).join(', ')),cancelledMoney(r.worth),'—'],r,'redemptions');W+=+r.worth||0;return '<tr><td class="nowrap"><button class="link" data-red="'+esc(r.id)+'">'+esc(r.no)+'</button></td><td class="nowrap">'+fmtDate(r.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(r.clientId)+'">'+esc(r.clientName)+'</button></td>'+
           '<td class="nowrap"><button class="link" data-mem="'+esc(r.memId)+'">'+esc(r.memNo)+'</button><div class="sub">'+esc(r.memPlan||'')+'</div></td><td>'+esc((r.items||[]).map(function(it){return it.name}).join(', '))+'</td><td class="num">'+money(r.worth)+'</td><td class="num">'+money(r.balAfter)+'</td>'+
           '<td class="nowrap">'+(r.invoiceId&&invById(r.invoiceId)?'<button class="link" data-inv="'+esc(r.invoiceId)+'">'+esc(r.invoiceNo)+'</button>':'—')+'</td></tr>'}).join('')+
-        '</tbody><tfoot><tr><td colspan="5">Total</td><td class="num">'+money(W)+'</td><td colspan="2"></td></tr></tfoot></table></div><p class="hint">'+countOf(rl.length,activeVouchers('redemptions').length,'redemptions')+'</p>';
+        '</tbody><tfoot><tr><td colspan="5">Total</td><td class="num">'+money(W)+'</td><td colspan="2"></td></tr></tfoot></table></div><p class="hint">'+countOf(rl.length,(S.redemptions||[]).length,'redemptions')+'</p>';
       return;
     }
     if(!S.invoices.length){b.innerHTML='<div class="empty"><strong>No invoices yet</strong>Create one from the Invoice Form.</div>';return}
@@ -2581,7 +2582,7 @@ SECTIONS.invoices={
 };
 function filteredRedemptions(){
   var q=norm(invF.q);
-  return activeVouchers('redemptions').filter(function(r){
+  return (S.redemptions||[]).filter(function(r){if(!listStatusMatch(invF,r))return false;
     if(q&&norm(r.no+' '+r.clientName+' '+(r.clientPhone||'')+' '+(r.memNo||'')+' '+(r.memPlan||'')+' '+(r.items||[]).map(function(it){return it.name}).join(' ')).indexOf(q)<0) return false;
     if(invF.from&&r.date<invF.from) return false;
     if(invF.to&&r.date>invF.to) return false;
@@ -6153,18 +6154,18 @@ function memSeedPlans(){
     .then(function(){toast('Silver, Gold and Platinum added. Edit each one to choose its services.')}).catch(function(e){toast(errText(e))});
 }
 
-var memF={q:'',status:'Active',view:'members'};
+var memF={q:'',status:'',view:'members'};
 SECTIONS.packages={
   mount:function(){
     var red=memF.view==='redemptions';
     work.innerHTML=head('Packages Sold',readOnly?'':'<button class="btn primary w" id="mm-new">'+PLUS+' Sell package</button>')+
       '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(!red?' primary':'')+'" data-mmview="members">Packages</button><button class="btn'+(red?' primary':'')+'" data-mmview="redemptions">Redemptions</button></div></div>'+
       '<div class="toolbar"><div class="field grow"><label for="mm-q">Search</label><input type="search" id="mm-q" placeholder="Client, phone, plan or number" value="'+esc(memF.q)+'"></div>'+
-      (red?'':'<div class="field"><label for="mm-st">Status</label><select id="mm-st">'+optList([['','All'],'Active','Used up','Expired'],memF.status)+'</select></div>')+'</div><div id="body"></div>';
+      (red?cancelledStatusField('mm-red-status',memF):'<div class="field"><label for="mm-st">Status</label><select id="mm-st">'+optList([['','All'],'Active','Used up','Expired','Cancelled'],memF.status)+'</select></div>')+'</div><div id="body"></div>';
     var up=function(){SECTIONS.packages.update();bindCommon()};
-    $$('[data-mmview]',work).forEach(function(b){b.onclick=function(){memF.view=b.dataset.mmview;go(current)}});
+    $$('[data-mmview]',work).forEach(function(b){b.onclick=function(){memF.view=b.dataset.mmview;memF.status='';go(current)}});
     $('#mm-q').oninput=function(e){memF.q=e.target.value;up()};
-    var ms=$('#mm-st'); if(ms) ms.onchange=function(e){memF.status=e.target.value;up()};
+    var rs=$('#mm-red-status');if(rs)rs.onchange=function(e){memF.status=e.target.value;up()};var ms=$('#mm-st'); if(ms) ms.onchange=function(e){memF.status=e.target.value;up()};
     var nb=$('#mm-new'); if(nb) nb.onclick=function(){sellMembership(null)};
   },
   update:function(){
@@ -6172,29 +6173,29 @@ SECTIONS.packages={
     if(!ready()){b.innerHTML=loadingHTML();return}
     var q=norm(memF.q);
     if(memF.view==='redemptions'){
-      var rl=activeVouchers('redemptions').filter(function(r){return !q||norm(r.no+' '+r.clientName+' '+(r.clientPhone||'')+' '+(r.memNo||'')+' '+(r.memPlan||'')).indexOf(q)>=0}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')||(+c.seq||0)-(+a.seq||0)});
-      if(!activeVouchers('redemptions').length){b.innerHTML='<div class="empty"><strong>No redemptions yet</strong>They are created from the Invoice Form when a client uses their package.</div>';return}
+      var rl=(S.redemptions||[]).filter(function(r){return listStatusMatch(memF,r)&&(!q||norm(r.no+' '+r.clientName+' '+(r.clientPhone||'')+' '+(r.memNo||'')+' '+(r.memPlan||'')).indexOf(q)>=0)}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')||(+c.seq||0)-(+a.seq||0)});
+      if(!(S.redemptions||[]).length){b.innerHTML='<div class="empty"><strong>No redemptions yet</strong>They are created from the Invoice Form when a client uses their package.</div>';return}
       if(!rl.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No redemption matches this search.</div>';return}
       b.innerHTML='<div class="tbl"><table><thead><tr><th>Slip</th><th>Client</th><th>Package</th><th>Services</th><th class="num">Worth used</th><th>Tax invoice</th></tr></thead><tbody>'+
-        rl.map(function(r){return '<tr><td class="nowrap"><button class="link" data-red="'+esc(r.id)+'">'+esc(r.no)+'</button><div class="sub">'+fmtDate(r.date)+'</div></td><td><strong>'+esc(r.clientName)+'</strong><div class="sub">'+esc(r.clientPhone||'')+'</div></td>'+
+        rl.map(function(r){if(r.cancelled)return cancelledListRow([esc(r.no)+'<div class="sub">'+fmtDate(r.date)+'</div>',esc(r.clientName),esc(r.memNo||''),esc((r.items||[]).map(function(it){return it.name}).join(', ')),cancelledMoney(r.worth)],r,'redemptions');return '<tr><td class="nowrap"><button class="link" data-red="'+esc(r.id)+'">'+esc(r.no)+'</button><div class="sub">'+fmtDate(r.date)+'</div></td><td><strong>'+esc(r.clientName)+'</strong><div class="sub">'+esc(r.clientPhone||'')+'</div></td>'+
           '<td class="nowrap"><button class="link" data-mem="'+esc(r.memId)+'">'+esc(r.memNo)+'</button><div class="sub">'+esc(r.memPlan||'')+'</div></td><td>'+esc((r.items||[]).map(function(it){return it.name}).join(', '))+'</td><td class="num">'+money(r.worth)+'</td>'+
-          '<td class="nowrap">'+(r.invoiceId&&invById(r.invoiceId)?'<button class="link" data-inv="'+esc(r.invoiceId)+'">'+esc(r.invoiceNo)+'</button>':'—')+'</td></tr>'}).join('')+'</tbody></table></div><p class="hint">'+countOf(rl.length,activeVouchers('redemptions').length,'redemptions')+'</p>';
+          '<td class="nowrap">'+(r.invoiceId&&invById(r.invoiceId)?'<button class="link" data-inv="'+esc(r.invoiceId)+'">'+esc(r.invoiceNo)+'</button>':'—')+'</td></tr>'}).join('')+'</tbody></table></div><p class="hint">'+countOf(rl.length,(S.redemptions||[]).length,'redemptions')+'</p>';
       $$('[data-red]',b).forEach(function(x){x.onclick=function(){viewRedemption(x.dataset.red)}});
       return;
     }
-    if(!activeVouchers('members').length){b.innerHTML='<div class="empty"><strong>No packages yet</strong>'+(S.memPlans.length?'Use Sell package to enrol a client.':'Add plans in Masters › Package Plans first.')+'</div>';return}
-    var list=activeVouchers('members').map(function(m){return {m:m,x:memInfo(m)}}).filter(function(r){
+    if(!(S.members||[]).length){b.innerHTML='<div class="empty"><strong>No packages yet</strong>'+(S.memPlans.length?'Use Sell package to enrol a client.':'Add plans in Masters › Package Plans first.')+'</div>';return}
+    var list=(S.members||[]).map(function(m){return {m:m,x:m.cancelled?{status:'Cancelled'}:memInfo(m)}}).filter(function(r){
       if(memF.status&&r.x.status!==memF.status) return false;
       if(q&&norm(r.m.no+' '+r.m.clientName+' '+(r.m.clientPhone||'')+' '+r.m.planName).indexOf(q)<0) return false;
       return true}).sort(function(a,c){return (c.m.date||'').localeCompare(a.m.date||'')||(+c.m.seq||0)-(+a.m.seq||0)});
     if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No package matches these filters.</div>';return}
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Package</th><th>Client</th><th>Plan</th><th>Invoice</th><th class="num">Worth</th><th class="num">Balance</th><th>Valid till</th><th>Status</th></tr></thead><tbody>'+
-      list.map(function(r){var m=r.m,x=r.x,exp=x.status==='Expired';return '<tr><td class="nowrap"><button class="link" data-mem="'+esc(m.id)+'">'+esc(m.no)+'</button><div class="sub">'+fmtDate(m.date)+'</div></td>'+
+      list.map(function(r){var m=r.m,x=r.x,exp=x.status==='Expired';if(m.cancelled)return cancelledListRow([esc(m.no)+'<div class="sub">'+fmtDate(m.date)+'</div>',esc(m.clientName),esc(m.planName),esc(m.invoiceNo||'—'),cancelledMoney(m.value),'—',fmtDate(m.expiry)],m,'members');return '<tr><td class="nowrap"><button class="link" data-mem="'+esc(m.id)+'">'+esc(m.no)+'</button><div class="sub">'+fmtDate(m.date)+'</div></td>'+
         '<td><button class="link" style="color:inherit" data-client-view="'+esc(m.clientId)+'"><strong>'+esc(m.clientName)+'</strong></button><div class="sub">'+esc(m.clientPhone||'')+'</div></td>'+
         '<td>'+esc(m.planName)+'</td><td class="nowrap">'+(m.invoiceId&&invById(m.invoiceId)?'<button class="link" data-inv="'+esc(m.invoiceId)+'">'+esc(m.invoiceNo)+'</button>':esc(m.invoiceNo||'—'))+'</td><td class="num">'+money(m.value)+'</td>'+
         '<td class="num">'+money(exp?0:x.bal)+(exp&&x.bal>0.004?'<div class="sub">'+money(x.bal)+' lapsed</div>':'')+'</td>'+
         '<td class="nowrap">'+fmtDate(m.expiry)+'</td><td><span class="pill '+(MEM_PILL[x.status]||'off')+'">'+esc(x.status)+'</span></td></tr>'}).join('')+
-      '</tbody></table></div><p class="hint">'+countOf(list.length,activeVouchers('members').length,'packages')+'</p>';
+      '</tbody></table></div><p class="hint">'+countOf(list.length,(S.members||[]).length,'packages')+'</p>';
   }
 };
 function memPriceCalc(p,roundOn){var price=r2(+p.price||+p.paid||0),tax=r2(price*(+p.gst||0)/100),raw=r2(price+tax),ro=roundOn?r2(Math.round(raw)-raw):0;return {price:price,tax:tax,roundOff:ro,total:r2(raw+ro)}}
@@ -6459,13 +6460,13 @@ SECTIONS['club-plans']=simpleMaster({
   usage:function(r){var n=activeVouchers('clubs').filter(function(m){return m.planId===r.id}).length;return n?r.name+' has been sold '+n+' time'+(n===1?'':'s')+', so it can’t be deleted. Set it to Inactive instead.':''}
 });
 
-var clubF={q:'',status:'Active'};
+var clubF={q:'',status:''};
 function clubSavings(m){return activeVouchers('invoices').filter(function(i){return !i.cancelled&&(i.items||[]).some(function(it){return it.clubId===m.id})}).map(function(i){var s=0;(i.items||[]).forEach(function(it){if(it.clubId===m.id)s+=clubSavingOf(it)});return {i:i,saving:r2(s)}})}
 SECTIONS.clubs={
   mount:function(){
     work.innerHTML=head('Memberships Sold',readOnly?'':(isAdmin()?'<button class="btn" id="cb-bf">Bring forward old member</button>':'')+'<button class="btn primary w" id="cb-new">'+PLUS+' Sell membership</button>')+
       '<div class="toolbar"><div class="field grow"><label for="cb-q">Search</label><input type="search" id="cb-q" placeholder="Client, phone, plan or number" value="'+esc(clubF.q)+'"></div>'+
-      '<div class="field"><label for="cb-st">Status</label><select id="cb-st">'+optList([['','All'],'Active','Upcoming','Expired'],clubF.status)+'</select></div></div><div id="body"></div>';
+      '<div class="field"><label for="cb-st">Status</label><select id="cb-st">'+optList([['','All'],'Active','Upcoming','Expired','Cancelled'],clubF.status)+'</select></div></div><div id="body"></div>';
     var up=function(){SECTIONS.clubs.update();bindCommon()};
     $('#cb-q').oninput=function(e){clubF.q=e.target.value;up()};
     $('#cb-st').onchange=function(e){clubF.status=e.target.value;up()};
@@ -6475,19 +6476,19 @@ SECTIONS.clubs={
   update:function(){
     var b=$('#body',work); if(!b) return;
     if(!ready()){b.innerHTML=loadingHTML();return}
-    if(!activeVouchers('clubs').length){b.innerHTML='<div class="empty"><strong>No memberships yet</strong>'+(S.clubPlans.length?'Use Sell membership to enrol a client.':'Add plans in Masters › Membership Plans first.')+'</div>';return}
+    if(!(S.clubs||[]).length){b.innerHTML='<div class="empty"><strong>No memberships yet</strong>'+(S.clubPlans.length?'Use Sell membership to enrol a client.':'Add plans in Masters › Membership Plans first.')+'</div>';return}
     var q=norm(clubF.q);
-    var list=activeVouchers('clubs').map(function(m){return {m:m,st:clubStatus(m)}}).filter(function(r){
+    var list=(S.clubs||[]).map(function(m){return {m:m,st:m.cancelled?'Cancelled':clubStatus(m)}}).filter(function(r){
       if(clubF.status&&r.st!==clubF.status) return false;
       if(q&&norm(r.m.no+' '+r.m.clientName+' '+(r.m.clientPhone||'')+' '+r.m.planName).indexOf(q)<0) return false;
       return true}).sort(function(a,c){return (c.m.date||'').localeCompare(a.m.date||'')||(+c.m.seq||0)-(+a.m.seq||0)});
     if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No membership matches these filters.</div>';return}
     b.innerHTML='<div class="tbl"><table><thead><tr><th>Membership</th><th>Client</th><th>Plan</th><th>Invoice</th><th class="num">Fee</th><th>Valid till</th><th class="num">Saved so far</th><th>Status</th></tr></thead><tbody>'+
-      list.map(function(r){var m=r.m,sv=r2(clubSavings(m).reduce(function(s,x){return s+x.saving},0));return '<tr><td class="nowrap"><button class="link" data-club="'+esc(m.id)+'">'+esc(m.no)+'</button><div class="sub">'+fmtDate(m.date)+'</div></td>'+
+      list.map(function(r){var m=r.m;if(m.cancelled)return cancelledListRow([esc(m.no)+'<div class="sub">'+fmtDate(m.date)+'</div>',esc(m.clientName),esc(m.planName),esc(m.invoiceNo||'—'),cancelledMoney(m.fee),fmtDate(m.expiry),'—'],m,'clubs');var sv=r2(clubSavings(m).reduce(function(s,x){return s+x.saving},0));return '<tr><td class="nowrap"><button class="link" data-club="'+esc(m.id)+'">'+esc(m.no)+'</button><div class="sub">'+fmtDate(m.date)+'</div></td>'+
         '<td><button class="link" style="color:inherit" data-client-view="'+esc(m.clientId)+'"><strong>'+esc(m.clientName)+'</strong></button><div class="sub">'+esc(m.clientPhone||'')+'</div></td>'+
         '<td>'+esc(m.planName)+'</td><td class="nowrap">'+(m.broughtForward?'<span class="pill partial" title="Paid in the old system">Brought forward</span>':m.invoiceId&&invById(m.invoiceId)?'<button class="link" data-inv="'+esc(m.invoiceId)+'">'+esc(m.invoiceNo)+'</button>':esc(m.invoiceNo||'—'))+'</td><td class="num">'+(m.broughtForward?'<span class="sub">—</span>':money(m.fee))+'</td>'+
         '<td class="nowrap">'+fmtDate(m.expiry)+'</td><td class="num">'+money(sv)+'</td><td><span class="pill '+(r.st==='Active'?'paid':r.st==='Upcoming'?'partial':'unpaid')+'">'+esc(r.st)+'</span></td></tr>'}).join('')+
-      '</tbody></table></div><p class="hint">'+countOf(list.length,activeVouchers('clubs').length,'memberships')+'</p>';
+      '</tbody></table></div><p class="hint">'+countOf(list.length,(S.clubs||[]).length,'memberships')+'</p>';
   }
 };
 function sellClub(cid){
