@@ -133,7 +133,7 @@ function clLedger(emp,targetMonth){
  }
  return result;
 }
-function monthlySalary(salary,days,payable){if(salary==null||salary===''||!Number.isFinite(Number(salary))||Number(salary)<0||days<=0)return ['—','—'];const gross=Number(salary);const pay=Math.round((gross/days*payable+Number.EPSILON)*100)/100;return [gross.toFixed(2),pay.toFixed(2)];}
+function monthlySalary(salary,days,payable){if(salary==null||salary===''||!Number.isFinite(Number(salary))||Number(salary)<0||days<=0)return ['—','—'];const gross=Number(salary);const pay=Math.round(gross/days*payable);return [gross.toFixed(2),String(pay)];}
 function monthlySummary(){
  const n=new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate();
  const heads=['Employee',...branchHead(),'Present','Holiday','Weekly Off','Leave','CL Opening','CL Credit','CL Used','CL Pending','Absent','Late','Month Days','Payable Days','Working Hours',...(state.canViewSalary===true?['Gross Salary','Payable Salary']:[])];
