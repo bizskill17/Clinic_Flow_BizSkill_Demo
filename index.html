@@ -214,12 +214,7 @@ tfoot td{font-weight:700;background:var(--surface-2);border:1px solid var(--line
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nowrap{white-space:nowrap}
 .row-acts{display:flex;gap:6px;justify-content:flex-end}
-/* Compact Aesthetics invoice register, scoped to this list only. */
-.ae-invoice-compact table{font-size:13px;min-width:760px}
-.ae-invoice-compact th,.ae-invoice-compact td{padding:7px 8px;line-height:1.3}
-.ae-invoice-compact th{font-size:10px;letter-spacing:.035em}
-.ae-invoice-compact td:nth-child(3){min-width:110px}
-.ae-invoice-compact td:nth-child(3) .sub{font-size:11px;line-height:1.2;margin-top:2px}
+.sub{font-size:11px;line-height:1.2;margin-top:2px}
 .ae-invoice-compact td:nth-child(4){min-width:80px;overflow-wrap:anywhere}
 .ae-invoice-compact .row-acts{gap:3px;flex-wrap:nowrap;align-items:center;justify-content:flex-start;white-space:nowrap}
 .ae-invoice-compact .row-acts .btn.sm{padding:4px 6px;font-size:11px;min-height:27px;gap:3px;flex:none}
@@ -5033,12 +5028,12 @@ function aiListUpdate(){
   var al=allocate(), list=aiFiltered(al);
   if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No invoice matches these filters.</div>';return}
   var T=0,P=0,B=0;
-  b.innerHTML='<div class="tbl ae-invoice-compact"><table><thead><tr><th>Number</th><th>Date</th><th>Client</th><th>Items</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
+  b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Client</th><th>Items</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
     list.map(function(v){var x=billInfo({id:v.id,total:+v.total||0,cancelled:v.cancelled},al);if(!v.cancelled){T+=+v.total||0;P+=x.paid;B+=Math.max(0,x.bal);}
       var names=(v.lines||[]).map(function(l){return l.name}), uniq=names.filter(function(n,i){return names.indexOf(n)===i});
       return '<tr'+(v.cancelled?' style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap">'+(v.cancelled?'<strong>'+esc(v.no)+'</strong>':'<button class="link" data-aeinv="'+esc(v.id)+'">'+esc(v.no)+'</button>')+'</td><td class="nowrap">'+fmtDate(v.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(v.clientId)+'">'+esc(v.clientName)+'</button><div class="sub">'+esc(v.clientPhone||'')+'</div></td>'+
       '<td>'+esc(uniq.slice(0,2).join(', ')+(uniq.length>2?' +'+(uniq.length-2)+' more':''))+'</td><td class="num">'+(v.cancelled?'<s>'+money(v.total)+'</s>':money(v.total))+'</td><td class="num">'+money(x.paid)+'</td><td class="num'+(x.bal>0.004?' due':'')+'">'+money(Math.max(0,x.bal))+'</td><td>'+(v.cancelled?'<span style="display:inline-block;background:#b42318;color:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600">Cancelled</span>':statusPill(x.status))+'</td>'+
-      '<td><div class="row-acts">'+(v.cancelled?'<button class="btn sm" data-ai-cancel-view="'+esc(v.id)+'">'+EYE+' View</button>':waRowBtn('aeinv',v.id,true,'Send invoice on WhatsApp')+''+(x.bal>0.004&&!readOnly?'<button class="btn sm w" title="Record payment" aria-label="Record payment" data-aipay="'+esc(v.id)+'">Pay</button>':'')+'<button class="btn sm" title="View PDF" aria-label="View PDF" data-aipdf="'+esc(v.id)+'">'+EYE+'</button>'+(readOnly?'':'<button class="btn sm w" title="Edit invoice" aria-label="Edit invoice" data-aiedit="'+esc(v.id)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/></svg></button><button class="btn sm danger w" title="Cancel invoice" aria-label="Cancel invoice" data-aidel="'+esc(v.id)+'">Cancel</button>'))+'</div></td></tr>'}).join('')+
+      '<td><div class="row-acts">'+(v.cancelled?'<button class="btn sm" data-ai-cancel-view="'+esc(v.id)+'">'+EYE+' View</button>':waRowBtn('aeinv',v.id,true,'Send invoice on WhatsApp')+''+(x.bal>0.004&&!readOnly?'<button class="btn sm w" data-aipay="'+esc(v.id)+'">Record payment</button>':'')+'<button class="btn sm" data-aipdf="'+esc(v.id)+'">'+EYE+' View PDF</button>'+(readOnly?'':'<button class="btn sm w" data-aiedit="'+esc(v.id)+'">Edit</button><button class="btn sm danger w" data-aidel="'+esc(v.id)+'">Delete</button>'))+'</div></td></tr>'}).join('')+
     '</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">'+money(T)+'</td><td class="num">'+money(P)+'</td><td class="num">'+money(B)+'</td><td colspan="2"></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,(S.aeInvoices||[]).length,'invoices')+'</p>';
   $$('[data-ai-cancel-view]',b).forEach(function(x){x.onclick=function(){var v=aeInvById(x.dataset.aiCancelView);if(!v||!v.cancelled)return;openModal('<h2>Cancelled invoice '+esc(v.no)+'</h2><p><strong>Client:</strong> '+esc(v.clientName||'—')+'</p><p><strong>Date:</strong> '+fmtDate(v.date)+'</p><p><strong>Amount:</strong> '+money(v.total)+'</p><p><strong>Reason:</strong> '+esc(v.cancelReason||'—')+'</p><p><strong>Cancelled by:</strong> '+esc(v.cancelledBy||'—')+'</p><p><strong>Cancelled at:</strong> '+esc(v.cancelledAt?istStamp(v.cancelledAt):'—')+'</p>','--m3',true)}});
   $$('[data-aipay]',b).forEach(function(x){x.onclick=function(){var v=aeInvById(x.dataset.aipay);recordPayment(x.dataset.aipay,v&&v.clientId)}});
