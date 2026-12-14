@@ -1794,6 +1794,22 @@ function pdfView(name,data){
 function canCancel(){return canEdit()}
 /* cancel an invoice / pharmacy sale: keeps its number, removed from sales and dues; payments become advance */
 function cancelBill(kind,id){return cancelVoucher(kind,id);}
+
+/* Cancellation display is deliberately separate from operational data selectors. */
+function cancelledListRow(cells,doc,kind){
+  return '<tr style="background:#fee2e2;color:#991b1b">'+cells.map(function(x){return '<td>'+x+'</td>'}).join('')+'<td><div class="row-acts" style="justify-content:flex-start">'+phCancelledBadge()+' <button type="button" class="btn sm" data-cancel-detail="'+esc(kind+':'+doc.id)+'">'+EYE+' View</button></div></td></tr>';
+}
+function cancelledMoney(n){return n==null||n===''?'—':'<s>'+money(n)+'</s>'}
+function cancelledStatusField(id,f){return '<div class="field"><label for="'+id+'">Status</label><select id="'+id+'">'+optList([['','All'],['Cancelled','Cancelled']],f.status||'')+'</select></div>'}
+function listStatusMatch(f,d){return !f.status||f.status==='Cancelled'&&!!d.cancelled}
+function cancelledDetail(kind,id){
+  var d=findIn(kind,id);if(!d||(!d.cancelled&&!(kind==='aeAppts'&&d.status==='Cancelled')))return;
+  if((kind==='expenses'||kind==='vpays')&&d.adminOnly&&!isAdmin())return;
+  var amount=d.total??d.amount??d.worth??d.value??d.fee;
+  var lines=d.lines||d.items||d.procs||[];
+  openModal('<h2>Cancelled '+esc(KIND_LABEL[kind]||kind)+' '+esc(d.no||'')+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(d.date||'')+'</dd><dt>Party</dt><dd>'+esc(d.clientName||d.supplierName||d.vendorName||'—')+'</dd><dt>Reference</dt><dd>'+esc(d.reference||d.invoiceNo||d.quoteNo||d.purchaseNo||'—')+'</dd><dt>Details</dt><dd>'+esc(lines.map(function(l){return (l.name||'')+(l.qty!=null?' × '+l.qty:'')}).join(', ')||d.note||d.procName||d.planName||'—')+'</dd>'+(amount==null?'':'<dt>Amount</dt><dd>'+cancelledMoney(amount)+'</dd>')+'</dl></div>'+phCancelledBadge()+cancelNote(Object.assign({},d,{cancelled:true})),'--m3',true);
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cancel-detail]');if(!b)return;var k=b.dataset.cancelDetail.split(':');cancelledDetail(k.shift(),k.join(':'))});
 function cancelNote(doc){return doc&&doc.cancelled?'<div class="cx-note"><strong>CANCELLED</strong> '+(doc.cancelledAt?'on '+esc(istStamp(doc.cancelledAt)):'')+(doc.cancelledBy?' by '+esc(doc.cancelledBy):'')+(doc.cancelReason?'<div>Reason: '+esc(doc.cancelReason)+'</div>':'')+'</div>':''}
 function closeModal(){var ov=$('#modal');ov.hidden=true;ov.innerHTML='';modalOpen=false;modalRefresh=null;unlockModalPage()}
 // Backdrop clicks leave the dialog and entered values intact.
@@ -4046,8 +4062,9 @@ SECTIONS['ae-consultations']={
 };
 function conListMount(){
   work.innerHTML=head('Consultations','<button class="btn" id="cn-export">Export CSV</button><button class="btn primary w" id="cn-new">'+PLUS+' New consultation</button>')+
-    '<div class="toolbar"><div class="field grow"><label for="cn-q">Search</label><input type="search" id="cn-q" placeholder="Client, diagnosis, medicine or procedure" value="'+esc(conF.q)+'"></div>'+dateFilters('cn',conF)+'</div><div id="body"></div>';
+    '<div class="toolbar"><div class="field grow"><label for="cn-q">Search</label><input type="search" id="cn-q" placeholder="Client, diagnosis, medicine or procedure" value="'+esc(conF.q)+'"></div>'+cancelledStatusField('cn-cancel-status',conF)+dateFilters('cn',conF)+'</div><div id="body"></div>';
   var up=function(){conListUpdate();bindCommon()};
+  $('#cn-cancel-status').onchange=function(e){conF.status=e.target.value;up()};
   $('#cn-q').oninput=function(e){conF.q=e.target.value;up()};
   $('#cn-from').onchange=function(e){conF.from=e.target.value;up()};
   $('#cn-to').onchange=function(e){conF.to=e.target.value;up()};
@@ -4056,7 +4073,8 @@ function conListMount(){
 }
 function conFiltered(){
   var q=norm(conF.q);
-  return activeVouchers('aeCons').filter(function(c){
+  return (S.aeCons||[]).filter(function(c){
+    if(!listStatusMatch(conF,c))return false;
     if(conF.from&&c.date<conF.from) return false;
     if(conF.to&&c.date>conF.to) return false;
     if(q&&norm(c.no+' '+c.clientName+' '+(c.clientPhone||'')+' '+(c.diagnosis||'')+' '+(c.meds||[]).map(function(m){return m.name}).join(' ')+' '+(c.procs||[]).map(function(p){return p.name}).join(' ')).indexOf(q)<0) return false;
@@ -4066,12 +4084,12 @@ function conFiltered(){
 function conListUpdate(){
   var b=$('#body',work); if(!b) return;
   if(!ready()){b.innerHTML=loadingHTML();return}
-  if(!activeVouchers('aeCons').length){b.innerHTML='<div class="empty"><strong>No consultations yet</strong>Book an appointment for the client first, then record the consultation against it.</div>';return}
+  if(!(S.aeCons||[]).length){b.innerHTML='<div class="empty"><strong>No consultations yet</strong>Book an appointment for the client first, then record the consultation against it.</div>';return}
   var list=conFiltered();
   if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No consultation matches these filters.</div>';return}
   b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Client</th><th>Doctor</th><th>Diagnosis</th><th class="num">Medicines</th><th class="num">Procedures</th><th>Action</th></tr></thead><tbody>'+
-    list.map(function(c){return '<tr><td class="nowrap"><button class="link" data-con="'+esc(c.id)+'">'+esc(c.no)+'</button><div class="sub">'+esc(c.apptNo||'')+'</div>'+(conDone(c)?'':'<span class="pill" style="background:#fff4e0;color:#9a5b00;font-size:11px;padding:1px 8px;border-radius:99px;display:inline-block;margin-top:3px">In progress</span>')+(function(){var ce=conQtClosed(c);return ce?'<div class="sub" style="color:#5a6e70">Closed: '+esc(ce.reason||'no quotation needed')+'</div>':''})()+'</td><td class="nowrap">'+fmtDate(c.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(c.clientId)+'">'+esc(c.clientName)+'</button></td><td>'+esc(c.doctor||'—')+'</td><td>'+esc(String(c.diagnosis||'').slice(0,80))+(String(c.diagnosis||'').length>80?'…':'')+'</td><td class="num">'+(c.meds||[]).length+'</td><td class="num">'+(c.procs||[]).length+'</td><td><div class="row-acts">'+waRowBtn('conrx',c.id,waMeds(c.meds)&&conDone(c),'Send prescription on WhatsApp')+'<button class="btn sm" data-condl="'+esc(c.id)+'">'+EYE+' Consultation</button>'+(conDone(c)?'<button class="btn sm" data-conrx="'+esc(c.id)+'">'+EYE+' Prescription</button>':'')+'<button class="btn sm w" data-conedit="'+esc(c.id)+'">Edit</button><button class="btn sm danger w" data-condel="'+esc(c.id)+'">Delete</button></div></td></tr>'}).join('')+
-    '</tbody></table></div>'+'<p class="hint">'+countOf(list.length,activeVouchers('aeCons').length,'consultations')+'</p>';
+    list.map(function(c){if(c.cancelled)return cancelledListRow([esc(c.no),fmtDate(c.date),esc(c.clientName),esc(c.doctor||'—'),esc(c.diagnosis||''),String((c.meds||[]).length),String((c.procs||[]).length)],c,'aeCons');return '<tr><td class="nowrap"><button class="link" data-con="'+esc(c.id)+'">'+esc(c.no)+'</button><div class="sub">'+esc(c.apptNo||'')+'</div>'+(conDone(c)?'':'<span class="pill" style="background:#fff4e0;color:#9a5b00;font-size:11px;padding:1px 8px;border-radius:99px;display:inline-block;margin-top:3px">In progress</span>')+(function(){var ce=conQtClosed(c);return ce?'<div class="sub" style="color:#5a6e70">Closed: '+esc(ce.reason||'no quotation needed')+'</div>':''})()+'</td><td class="nowrap">'+fmtDate(c.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(c.clientId)+'">'+esc(c.clientName)+'</button></td><td>'+esc(c.doctor||'—')+'</td><td>'+esc(String(c.diagnosis||'').slice(0,80))+(String(c.diagnosis||'').length>80?'…':'')+'</td><td class="num">'+(c.meds||[]).length+'</td><td class="num">'+(c.procs||[]).length+'</td><td><div class="row-acts">'+waRowBtn('conrx',c.id,waMeds(c.meds)&&conDone(c),'Send prescription on WhatsApp')+'<button class="btn sm" data-condl="'+esc(c.id)+'">'+EYE+' Consultation</button>'+(conDone(c)?'<button class="btn sm" data-conrx="'+esc(c.id)+'">'+EYE+' Prescription</button>':'')+'<button class="btn sm w" data-conedit="'+esc(c.id)+'">Edit</button><button class="btn sm danger w" data-condel="'+esc(c.id)+'">Delete</button></div></td></tr>'}).join('')+
+    '</tbody></table></div>'+'<p class="hint">'+countOf(list.length,(S.aeCons||[]).length,'consultations')+'</p>';
   $$('[data-con]',b).forEach(function(x){x.onclick=function(){viewCon(x.dataset.con)}});
   $$('[data-condl]',b).forEach(function(x){x.onclick=function(){conPdf(findIn('aeCons',x.dataset.condl),'consultation')}});
   $$('[data-conrx]',b).forEach(function(x){x.onclick=function(){conPdf(findIn('aeCons',x.dataset.conrx),'prescription')}});
@@ -4589,7 +4607,8 @@ SECTIONS['ae-sessions']={
 };
 function sesFiltered(){
   var q=norm(sesF.q);
-  return activeVouchers('aeSessions').filter(function(s){
+  return (S.aeSessions||[]).filter(function(s){
+    if(!listStatusMatch(sesF,s))return false;
     if(sesF.from&&s.date<sesF.from) return false;
     if(sesF.to&&s.date>sesF.to) return false;
     if(q&&norm(s.no+' '+s.clientName+' '+(s.clientPhone||'')+' '+(s.procName||'')+' '+(s.quoteNo||'')+' '+(s.performedBy||'')).indexOf(q)<0) return false;
@@ -4598,8 +4617,9 @@ function sesFiltered(){
 }
 function sesListMount(){
   work.innerHTML=head('Completed Sessions','<button class="btn" id="se-export">Export CSV</button><button class="btn primary w" id="se-new">'+PLUS+' New session</button>')+
-    '<div class="toolbar"><div class="field grow"><label for="se-q">Search</label><input type="search" id="se-q" placeholder="Client, procedure, quotation or staff" value="'+esc(sesF.q)+'"></div>'+dateFilters('se',sesF)+'</div><div id="body"></div>';
+    '<div class="toolbar"><div class="field grow"><label for="se-q">Search</label><input type="search" id="se-q" placeholder="Client, procedure, quotation or staff" value="'+esc(sesF.q)+'"></div>'+cancelledStatusField('se-cancel-status',sesF)+dateFilters('se',sesF)+'</div><div id="body"></div>';
   var up=function(){sesListUpdate();bindCommon()};
+  $('#se-cancel-status').onchange=function(e){sesF.status=e.target.value;up()};
   $('#se-q').oninput=function(e){sesF.q=e.target.value;up()};
   $('#se-from').onchange=function(e){sesF.from=e.target.value;up()};
   $('#se-to').onchange=function(e){sesF.to=e.target.value;up()};
@@ -4609,14 +4629,14 @@ function sesListMount(){
 function sesListUpdate(){
   var b=$('#body',work); if(!b) return;
   if(!ready()){b.innerHTML=loadingHTML();return}
-  if(!activeVouchers('aeSessions').length){b.innerHTML='<div class="empty"><strong>No sessions yet</strong>Record each procedure session here once it is performed.</div>';return}
+  if(!(S.aeSessions||[]).length){b.innerHTML='<div class="empty"><strong>No sessions yet</strong>Record each procedure session here once it is performed.</div>';return}
   var list=sesFiltered(), bm=aiBilledMap();
   if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No session matches these filters.</div>';return}
   b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Client</th><th>Procedure</th><th>Performed by</th><th class="num">Photos</th><th>Billing</th><th>Action</th></tr></thead><tbody>'+
-    list.map(function(s){var od=sesOrdinal(s), bl=sesBilling(s,bm);return '<tr><td class="nowrap"><button class="link" data-ses="'+esc(s.id)+'">'+esc(s.no)+'</button></td><td class="nowrap">'+fmtDate(s.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(s.clientId)+'">'+esc(s.clientName)+'</button><div class="sub">'+esc(s.clientPhone||'')+'</div></td>'+
+    list.map(function(s){if(s.cancelled)return cancelledListRow([esc(s.no),fmtDate(s.date),esc(s.clientName),esc(s.procName||''),esc(s.performedBy||''),String(Object.keys(s.photos||{}).length),'—'],s,'aeSessions');var od=sesOrdinal(s), bl=sesBilling(s,bm);return '<tr><td class="nowrap"><button class="link" data-ses="'+esc(s.id)+'">'+esc(s.no)+'</button></td><td class="nowrap">'+fmtDate(s.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(s.clientId)+'">'+esc(s.clientName)+'</button><div class="sub">'+esc(s.clientPhone||'')+'</div></td>'+
       '<td>'+esc(s.procName||'')+'<div class="sub">'+esc([od,s.quoteNo].filter(Boolean).join(' · '))+'</div></td><td>'+esc(s.performedBy||'—')+'</td><td class="num">'+Object.keys(s.photos||{}).length+' / 5</td><td class="nowrap">'+(bl.billed?'<span class="pill paid">Billed</span><div class="sub">'+esc(bl.how)+'</div>':'<span class="pill unpaid">Not billed</span>')+'</td>'+
       '<td><div class="row-acts">'+waRowBtn('sesrx',s.id,waMeds(s.meds),'Send prescription on WhatsApp')+(function(){var sp=waSesProc(s);return waRowBtn('edu',s.id,procEdu(sp.proc).length>0,'Send aftercare PDF'+(procEdu(sp.proc).length>1?'s':'')+' on WhatsApp')})()+''+(!bl.billed&&!readOnly?'<button class="btn sm w" data-sesbill="'+esc(s.id)+'">Invoice</button>':'')+'<button class="btn sm" data-sesrx="'+esc(s.id)+'">'+EYE+' Prescription</button>'+(isAdmin()?'<button class="btn sm w" data-sesedit="'+esc(s.id)+'">Edit</button>':'')+'<button class="btn sm danger w" data-sesdel="'+esc(s.id)+'">Delete</button></div></td></tr>'}).join('')+
-    '</tbody></table></div><p class="hint">'+countOf(list.length,activeVouchers('aeSessions').length,'sessions')+'</p>';
+    '</tbody></table></div><p class="hint">'+countOf(list.length,(S.aeSessions||[]).length,'sessions')+'</p>';
   $$('[data-ses]',b).forEach(function(x){x.onclick=function(){viewSes(x.dataset.ses)}});
   $$('[data-sesrx]',b).forEach(function(x){x.onclick=function(){sesPdf(findIn('aeSessions',x.dataset.sesrx))}});
   $$('[data-sesedit]',b).forEach(function(x){x.onclick=function(){sesEdit(x.dataset.sesedit)}});
@@ -5705,7 +5725,8 @@ function qtBook(q){
 }
 function qtFiltered(){
   var q=norm(qtF.q);
-  return activeVouchers('aeQuotes').filter(function(x){
+  return (S.aeQuotes||[]).filter(function(x){
+    if(!listStatusMatch(qtF,x))return false;
     if(qtF.from&&x.date<qtF.from) return false;
     if(qtF.to&&x.date>qtF.to) return false;
     if(q&&norm(x.no+' '+x.clientName+' '+(x.clientPhone||'')+' '+(x.conNo||'')+' '+(x.lines||[]).map(function(l){return l.name}).join(' ')).indexOf(q)<0) return false;
@@ -5714,8 +5735,9 @@ function qtFiltered(){
 }
 function qtListMount(){
   work.innerHTML=head('Quotations','<button class="btn" id="qt-export">Export CSV</button><button class="btn primary w" id="qt-new">'+PLUS+' New quotation</button>')+
-    '<div class="toolbar"><div class="field grow"><label for="qt-q">Search</label><input type="search" id="qt-q" placeholder="Number, client, consultation or procedure" value="'+esc(qtF.q)+'"></div>'+dateFilters('qt',qtF)+'</div><div id="body"></div>';
+    '<div class="toolbar"><div class="field grow"><label for="qt-q">Search</label><input type="search" id="qt-q" placeholder="Number, client, consultation or procedure" value="'+esc(qtF.q)+'"></div>'+cancelledStatusField('qt-cancel-status',qtF)+dateFilters('qt',qtF)+'</div><div id="body"></div>';
   var up=function(){qtListUpdate();bindCommon()};
+  $('#qt-cancel-status').onchange=function(e){qtF.status=e.target.value;up()};
   $('#qt-q').oninput=function(e){qtF.q=e.target.value;up()};
   $('#qt-from').onchange=function(e){qtF.from=e.target.value;up()};
   $('#qt-to').onchange=function(e){qtF.to=e.target.value;up()};
@@ -5725,14 +5747,14 @@ function qtListMount(){
 function qtListUpdate(){
   var b=$('#body',work); if(!b) return;
   if(!ready()){b.innerHTML=loadingHTML();return}
-  if(!activeVouchers('aeQuotes').length){b.innerHTML='<div class="empty"><strong>No quotations yet</strong>Record a consultation with recommended procedures, then create a quotation from it.</div>';return}
+  if(!(S.aeQuotes||[]).length){b.innerHTML='<div class="empty"><strong>No quotations yet</strong>Record a consultation with recommended procedures, then create a quotation from it.</div>';return}
   var list=qtFiltered();
   if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No quotation matches these filters.</div>';return}
   var T=0;
   b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>Client</th><th>Consultation</th><th class="num">Procedures</th><th class="num">Upcoming appointments</th><th>Sessions done</th><th class="num">Total</th><th>Action</th></tr></thead><tbody>'+
-    list.map(function(x){T+=+x.total||0;var pg=qtProgress(x);return '<tr><td class="nowrap"><button class="link" data-qt="'+esc(x.id)+'">'+esc(x.no)+'</button></td><td class="nowrap">'+fmtDate(x.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(x.clientId)+'">'+esc(x.clientName)+'</button></td><td class="nowrap">'+(findIn('aeCons',x.conId)?'<button class="link" data-con-open="'+esc(x.conId)+'">'+esc(x.conNo)+'</button>':esc(x.conNo||'—'))+'</td><td class="num">'+(x.lines||[]).length+'</td><td class="num">'+qtUpcoming(x)+'</td><td class="nowrap">'+progBar(pg.done,pg.total)+'</td><td class="num">'+money(x.total)+'</td>'+
+    list.map(function(x){if(x.cancelled)return cancelledListRow([esc(x.no),fmtDate(x.date),esc(x.clientName),esc(x.conNo||''),String((x.lines||[]).length),'—','—',cancelledMoney(x.total)],x,'aeQuotes');T+=+x.total||0;var pg=qtProgress(x);return '<tr><td class="nowrap"><button class="link" data-qt="'+esc(x.id)+'">'+esc(x.no)+'</button></td><td class="nowrap">'+fmtDate(x.date)+'</td><td><button class="link" style="color:inherit;font-weight:500" data-client-view="'+esc(x.clientId)+'">'+esc(x.clientName)+'</button></td><td class="nowrap">'+(findIn('aeCons',x.conId)?'<button class="link" data-con-open="'+esc(x.conId)+'">'+esc(x.conNo)+'</button>':esc(x.conNo||'—'))+'</td><td class="num">'+(x.lines||[]).length+'</td><td class="num">'+qtUpcoming(x)+'</td><td class="nowrap">'+progBar(pg.done,pg.total)+'</td><td class="num">'+money(x.total)+'</td>'+
       '<td><div class="row-acts">'+waRowBtn('quote',x.id,true,'Send quotation on WhatsApp')+'<button class="btn sm w" data-qtappt="'+esc(x.id)+'">Appointment</button><button class="btn sm" data-qtpdf="'+esc(x.id)+'">'+EYE+' View PDF</button><button class="btn sm w" data-qtedit="'+esc(x.id)+'">Edit</button><button class="btn sm danger w" data-qtdel="'+esc(x.id)+'">Delete</button></div></td></tr>'}).join('')+
-    '</tbody><tfoot><tr><td colspan="7">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,activeVouchers('aeQuotes').length,'quotations')+'</p>';
+    '</tbody><tfoot><tr><td colspan="7">Total</td><td class="num">'+money(T)+'</td><td></td></tr></tfoot></table></div><p class="hint">'+countOf(list.length,(S.aeQuotes||[]).length,'quotations')+'</p>';
   $$('[data-qt]',b).forEach(function(x){x.onclick=function(){viewQt(x.dataset.qt)}});
   $$('[data-con-open]',b).forEach(function(x){x.onclick=function(){viewCon(x.dataset.conOpen)}});
   $$('[data-qtpdf]',b).forEach(function(x){x.onclick=function(){qtPdf(findIn('aeQuotes',x.dataset.qtpdf))}});
