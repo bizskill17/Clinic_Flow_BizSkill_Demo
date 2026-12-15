@@ -432,7 +432,7 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
 <div class="wrap" id="view-home">
   <header>
     <div class="brand" id="brand" style="visibility:hidden">
-      <div class="mark" id="brand-mark" aria-hidden="true">C</div>
+      <div class="mark" id="brand-mark" aria-hidden="true" hidden style="display:none">C</div>
       <img class="brand-logo" id="brand-logo" alt="" hidden>
       <div class="brand-name" id="brand-name">Clinic Management System</div>
     </div>
@@ -1892,7 +1892,7 @@ function go(key,opts){
 function brandPaint(name,src){
   var nm=$('#brand-name'), im=$('#brand-logo'), mk=$('#brand-mark'), br=$('#brand'); if(!nm) return;
   nm.textContent=name||'Clinic Management System'; nm.classList.toggle('biz',!!name);
-  if(src){if(im.getAttribute('src')!==src)im.src=src;im.alt=(name||'')+' logo';im.hidden=false;mk.hidden=true}else{im.hidden=true;mk.hidden=false}
+  if(src){if(im.getAttribute('src')!==src)im.src=src;im.alt=(name||'')+' logo';im.hidden=false;mk.hidden=true}else{im.hidden=true;mk.hidden=true}
   window.setCompanyTabBrand(name,src);
   if(br) br.style.visibility='';
 }
