@@ -54,6 +54,8 @@ jobs:
 
       - name: Generate private database configuration
         env:
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           SETUP_KEY: ${{ secrets.SETUP_KEY }}
         run: |
@@ -61,17 +63,51 @@ jobs:
           import os, json, base64
           from pathlib import Path
           password = os.environ.get("DB_PASSWORD", "")
-          if not password:
-              raise SystemExit("Add the DB_PASSWORD repository secret, then run this workflow again.")
+          for key in ("DB_NAME", "DB_USER", "DB_PASSWORD"):
+              if not os.environ.get(key, "").strip():
+                  raise SystemExit("Missing required repository secret: " + key)
           config = {
               "host": "localhost",
-              "name": "u380752258_clinicdemo",
-              "user": "u380752258_clinicdemo",
+              "name": os.environ["DB_NAME"],
+              "user": os.environ["DB_USER"],
               "pass": password,
               "setup_key": os.environ.get("SETUP_KEY", ""),
           }
           payload = base64.b64encode(json.dumps(config).encode()).decode()
           Path("api/config.php").write_text("<?php\nreturn json_decode(base64_decode('" + payload + "'), true);\n")
+          PY
+
+      - name: Verify target website FTP directory
+        id: target
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASS: ${{ secrets.FTP_PASS }}
+        run: |
+          python3 - <<'PY'
+          import ftplib, os, posixpath
+          domain = "system.theillumisclinic.com"
+          suffix = "/domains/" + domain + "/public_html"
+          with ftplib.FTP(os.environ["FTP_HOST"], timeout=30) as ftp:
+              ftp.login(os.environ["FTP_USER"], os.environ["FTP_PASS"])
+              start = ftp.pwd()
+              if start.rstrip("/").endswith(suffix):
+                  target = "./"
+              else:
+                  target = None
+                  for candidate in ("domains/" + domain + "/public_html", "/domains/" + domain + "/public_html", "/home/" + os.environ["FTP_USER"] + suffix):
+                      try:
+                          ftp.cwd(start)
+                          ftp.cwd(candidate)
+                          if ftp.pwd().rstrip("/").endswith(suffix):
+                              target = candidate.rstrip("/") + "/"
+                              break
+                      except ftplib.error_perm:
+                          continue
+                  if target is None:
+                      raise SystemExit("Cannot verify the intended website directory. Check the FTP account root in Hostinger.")
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write("directory=" + target + "\n")
           PY
 
       - name: Upload to Hostinger by FTP
@@ -82,7 +118,7 @@ jobs:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
-          server-dir: ./
+          server-dir: ${{ steps.target.outputs.directory }}
           timeout: 300000
           exclude: |
             **/.git*
@@ -103,7 +139,7 @@ jobs:
           server: ${{ secrets.FTP_HOST }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
-          server-dir: ./
+          server-dir: ${{ steps.target.outputs.directory }}
           timeout: 300000
           exclude: |
             **/.git*

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 // Loaded exclusively by the attendance-specific dispatcher in index.php.
 if (!defined('CLINIC_ATTENDANCE_ONLY')) { http_response_code(404); exit; }
-const ATTENDANCE_REDIRECT = 'https://clinic.bizskilledu.com/api/index.php?attendance=1&action=google_callback';
+const ATTENDANCE_REDIRECT = 'https://system.theillumisclinic.com/api/index.php?attendance=1&action=google_callback';
 const ATTENDANCE_HOME = '/attendance/';
 function attendanceOAuthConfig(array $cfg): array {
     return [
