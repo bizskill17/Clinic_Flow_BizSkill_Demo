@@ -58,6 +58,8 @@ jobs:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           SETUP_KEY: ${{ secrets.SETUP_KEY }}
+          ATTENDANCE_GOOGLE_CLIENT_ID: ${{ secrets.ATTENDANCE_GOOGLE_CLIENT_ID }}
+          ATTENDANCE_GOOGLE_CLIENT_SECRET: ${{ secrets.ATTENDANCE_GOOGLE_CLIENT_SECRET }}
         run: |
           python3 - <<'PY'
           import os, json, base64
@@ -66,12 +68,18 @@ jobs:
           for key in ("DB_NAME", "DB_USER", "DB_PASSWORD"):
               if not os.environ.get(key, "").strip():
                   raise SystemExit("Missing required repository secret: " + key)
+          google_id = os.environ.get("ATTENDANCE_GOOGLE_CLIENT_ID", "").strip()
+          google_secret = os.environ.get("ATTENDANCE_GOOGLE_CLIENT_SECRET", "").strip()
+          if not google_id or not google_secret:
+              raise SystemExit("Both Google Attendance repository secrets are required.")
           config = {
               "host": "localhost",
               "name": os.environ["DB_NAME"],
               "user": os.environ["DB_USER"],
               "pass": password,
               "setup_key": os.environ.get("SETUP_KEY", ""),
+              "attendance_google_client_id": google_id,
+              "attendance_google_client_secret": google_secret,
           }
           payload = base64.b64encode(json.dumps(config).encode()).decode()
           Path("api/config.php").write_text("<?php\nreturn json_decode(base64_decode('" + payload + "'), true);\n")
