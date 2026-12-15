@@ -28,17 +28,18 @@ assert all(e['userId']=='northpharmacy' for e in call(north,branch='north',op='s
 assert any(e['userId']=='northpharmacy' and e.get('automatic') for e in call(admin,op='state')['data']['employees'])
 save('settings',dict(lat=26,lng=91,radius=100))
 call(staff,op='punch',type='in',location={},ok=False)
-call(staff,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=900),ok=False)
-a=call(staff,op='punch',type='in',location=dict(lat=27,lng=91,accuracy=10))['record'];assert a['inAt'].endswith('+05:30')
+a=call(staff,op='punch',type='in',location=dict(lat=27,lng=91,accuracy=900))['record'];assert a['inAt'].endswith('+05:30')
+assert a['inLocation']['accuracy']==900
 call(staff,op='punch',type='in',location=dict(lat=26,lng=91,accuracy=10),ok=False)
 geo=dict(lat=26,lng=91,accuracy=10)
 call(staff,op='punch',type='breakIn',location=geo,ok=False)
 for i in range(2):
- call(staff,op='punch',type='breakOut',location=geo)
+ call(staff,op='punch',type='breakOut',location=dict(geo,accuracy=500))
  call(staff,op='punch',type='breakOut',location=geo,ok=False)
  call(staff,op='punch',type='out',location=geo,ok=False)
- call(staff,op='punch',type='breakIn',location=geo)
-completed=call(staff,op='punch',type='out',location=geo)['record']
+ call(staff,op='punch',type='breakIn',location=dict(geo,accuracy=1000))
+completed=call(staff,op='punch',type='out',location=dict(geo,accuracy=1500))['record']
+assert completed['outLocation']['accuracy']==1500
 assert len(completed['breaks'])==2 and all(b.get('inAt') for b in completed['breaks'])
 assert completed['breakMinutes']>=0 and completed['hours']>=0
 call(staff,op='punch',type='out',location=dict(lat=26,lng=91,accuracy=10),ok=False)
