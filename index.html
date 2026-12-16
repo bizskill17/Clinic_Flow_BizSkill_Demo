@@ -3038,11 +3038,11 @@ SECTIONS.users=simpleMaster({
   emptyText:'Add your staff. They appear in Performed by and Referred by on the Invoice Form.',
   fields:[{id:'name',label:'Full name',req:true,max:80},
     {id:'userId',label:'User ID',req:true,max:40},
-    {id:'email',label:'Email',type:'email',req:true,max:120},
+    {id:'email',label:'Email (needed for Google sign-in to attendance)',type:'email',max:120},
     {id:'password',label:'Password',type:'password',reqNew:true,max:128},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy']).map(function(role){return [role,roleLabel(role)]})}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
-    {id:'phone',label:'Phone',req:true,max:10},
+    {id:'phone',label:'Phone',max:10},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'},
     {id:'access',label:'Pages this doctor can see (Appointments and Consultations are always on)',type:'checks',showIf:{field:'role',value:'Consultant/Doctor'},options:function(){return DOC_VIEWS}}],
@@ -3051,7 +3051,8 @@ SECTIONS.users=simpleMaster({
   search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+roleLabel(r.role)+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
     if(!o.branchIds||o.branchIds.length!==1)return 'Select one branch.';
-    if(!/^\S+@\S+\.\S+$/.test(o.email||''))return 'Enter a valid email address.';
+    if(o.email&&!/^\S+@\S+\.\S+$/.test(o.email))return 'Enter a valid email address, or leave it blank.';
+    if(o.phone&&!/^[0-9]{10}$/.test(o.phone))return 'Enter a valid 10-digit phone number, or leave it blank.';
     if(!id&&!o.password)return 'Enter a password for the new user.';
     if(o.password&&o.password.length<8)return 'Password must be at least 8 characters.';
     if(dupName('users',o,id))return 'A user with this name already exists.';
@@ -6618,7 +6619,7 @@ var IMP={
   states:{title:'States',file:'states',prefix:'st',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'State name',req:1,ex:'Assam'}]},
   cities:{title:'Cities',file:'cities',prefix:'ci',key:function(o){return norm(o.name)+'|'+o.stateId},keyLabel:'name and state',cols:[{k:'name',h:'City name',req:1,ex:'Guwahati'},{k:'stateId',h:'State',t:'ref',ref:'states',req:1,ex:'Assam'}]},
   users:{title:'Users',file:'users',prefix:'u',key:function(o){return norm(o.userId)},keyLabel:'User ID',single:true,
-    cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',req:1,t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
+    cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
       {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   phCats:{title:'Item Categories',file:'item-categories',prefix:'pc',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Tablets'}]},
   phItems:{title:'Items',file:'items',prefix:'pi',key:function(o){return norm(o.name)},keyLabel:'name',
