@@ -924,6 +924,7 @@ function invoice(J,ctx){
   font(d,'normal',8.5);
   var cl=[];
   if(ctx.client.phone) cl.push('Phone: '+ctx.client.phone);
+  if(ctx.client.gstin) cl.push('GSTIN: '+ctx.client.gstin);
   if(ctx.client.address) String(ctx.client.address).split(/\n/).forEach(function(t){if(t.trim())cl=cl.concat(d.splitTextToSize(t.trim(),110))});
   var cs=[ctx.client.city,ctx.client.state].filter(Boolean).join(', '); if(cs) cl.push(cs);
   cl.forEach(function(t){d.text(t,L,y);y+=4.2});
@@ -970,20 +971,21 @@ function invoice(J,ctx){
   var S={rate:L+1.5,taxable:66,c:89,s:112};
   font(d,'bold',8,MUTED);d.text('GST SUMMARY',L,y);y+=4.5;
   d.setFillColor.apply(d,FILL);d.rect(L,y-3.8,S.s-L+1.5,6,'F');
-  font(d,'bold',7.2,MUTED);d.text('RATE',S.rate,y);d.text('TAXABLE',S.taxable,y,{align:'right'});d.text('CGST',S.c,y,{align:'right'});d.text('SGST',S.s,y,{align:'right'});y+=5.6;
+  var IG=!!ctx.igst;
+  font(d,'bold',7.2,MUTED);d.text('RATE',S.rate,y);d.text('TAXABLE',S.taxable,y,{align:'right'});if(IG){d.text('IGST',S.s,y,{align:'right'})}else{d.text('CGST',S.c,y,{align:'right'});d.text('SGST',S.s,y,{align:'right'})}y+=5.6;
   var tTax=0,tTaxable=0;
   gk.forEach(function(k){var g=groups[k],c=r2(g.tax/2),sg=r2(g.tax-c);tTax+=g.tax;tTaxable+=g.taxable;
     font(d,'normal',8.2);d.text(g.rate+'%',S.rate,y);d.text(inr(g.taxable),S.taxable,y,{align:'right'});
-    d.text(inr(c),S.c,y,{align:'right'});d.text(inr(sg),S.s,y,{align:'right'});
+    if(IG){d.text(inr(g.tax),S.s,y,{align:'right'})}else{d.text(inr(c),S.c,y,{align:'right'});d.text(inr(sg),S.s,y,{align:'right'})}
     y+=5.2});
   d.setDrawColor.apply(d,LINE);d.setLineWidth(0.2);d.line(L,y-3.2,S.s+1.5,y-3.2);
   var tc=r2(r2(tTax)/2);
-  font(d,'bold',8.2);d.text('Total',S.rate,y+0.6);d.text(inr(tTaxable),S.taxable,y+0.6,{align:'right'});d.text(inr(tc),S.c,y+0.6,{align:'right'});d.text(inr(r2(tTax)-tc),S.s,y+0.6,{align:'right'});
+  font(d,'bold',8.2);d.text('Total',S.rate,y+0.6);d.text(inr(tTaxable),S.taxable,y+0.6,{align:'right'});if(IG){d.text(inr(r2(tTax)),S.s,y+0.6,{align:'right'})}else{d.text(inr(tc),S.c,y+0.6,{align:'right'});d.text(inr(r2(tTax)-tc),S.s,y+0.6,{align:'right'})}
   var yLeft=y+6;
   // right: totals
   var TL=126,yr=y0;
   var g2=r2(i.tax/2);
-  var rows=[[ctx.inclusive?'Gross (incl. GST)':'Subtotal',inr(i.subtotal)],['Discount',i.discount?'-'+inr(i.discount):inr(0)]].concat(i.memBenefit?[['Package benefit','-'+inr(i.memBenefit)]]:[]).concat([['Taxable value',inr(i.taxable)],['CGST',inr(g2)],['SGST',inr(r2(i.tax-g2))]]);
+  var rows=[[ctx.inclusive?'Gross (incl. GST)':'Subtotal',inr(i.subtotal)],['Discount',i.discount?'-'+inr(i.discount):inr(0)]].concat(i.memBenefit?[['Package benefit','-'+inr(i.memBenefit)]]:[]).concat([['Taxable value',inr(i.taxable)]]).concat(IG?[['IGST',inr(i.tax)]]:[['CGST',inr(g2)],['SGST',inr(r2(i.tax-g2))]]);
   if(i.roundOff) rows.push(['Round off',(i.roundOff>0?'+':'')+inr(i.roundOff)]);
   rows.forEach(function(r){font(d,'normal',8.8,MUTED);d.text(r[0],TL,yr);font(d,'normal',8.8);d.text(r[1],R-1.5,yr,{align:'right'});yr+=5});
   d.setDrawColor.apply(d,INK);d.setLineWidth(0.35);d.line(TL,yr-2.2,R,yr-2.2);yr+=3.6;
@@ -1198,7 +1200,7 @@ function cancelStamp(d,reason){
 function aeInvoice(J,ctx){
   var d=newDoc(J), b=ctx.biz, v=ctx.inv, fd=ctx.fmtDate;
   var ACC=[15,107,120], TINT=[234,245,246], W=R-L;
-  var y=header(d,b,'TAX INVOICE',[['Invoice no.',v.no],['Date',fd(v.date)]],ACC,{centerLogo:true});
+  var y=header(d,b,'TAX INVOICE',[['Invoice no.',v.no],['Date',fd(v.date)]].concat(ctx.placeOfSupply?[['Place of supply',ctx.placeOfSupply]]:[]),ACC,{centerLogo:true});
   var cardH=21;
   d.setFillColor.apply(d,TINT);d.roundedRect(L,y-4,W,cardH,2.5,2.5,'F');
   d.setFillColor.apply(d,ACC);d.rect(L,y-4,1.4,cardH,'F');
@@ -1206,7 +1208,7 @@ function aeInvoice(J,ctx){
   font(d,'bold',7.2,ACC);d.text('BILLED TO',cx,y+1.5);d.text('BALANCE DUE',mid,y+1.5);
   font(d,'bold',11.5);d.text(d.splitTextToSize(ctx.client.name||'',mid-cx-6)[0],cx,y+7.5);d.text(inr(Math.max(0,ctx.balance)),mid,y+7.5);
   font(d,'normal',8.6,MUTED);
-  var info=[ctx.client.phone||'',ctx.client.gender||'',ctx.client.age?ctx.client.age+' years':''].filter(Boolean).join('  ·  ');
+  var info=[ctx.client.phone||'',ctx.client.gender||'',ctx.client.age?ctx.client.age+' years':'',ctx.client.gstin?'GSTIN '+ctx.client.gstin:''].filter(Boolean).join('  ·  ');
   if(info) d.text(info,cx,y+12.8);
   d.text('Invoice total '+inr(v.total)+'  ·  Paid '+inr(ctx.paid),mid,y+12.8);
   y+=cardH+6;
@@ -1240,7 +1242,7 @@ function aeInvoice(J,ctx){
   var gst=r2((+v.tax||0)+(+v.otherTax||0)), cg=r2(gst/2);
   var rows=[['Amount',inr(v.amount)],['Discount',v.discount?'-'+inr(v.discount):inr(0)],['Amount after discount',inr(v.net)]];
   if(v.other) rows.push([v.otherDesc||'Other charges',inr(v.other)]);
-  rows.push(['CGST',inr(cg)],['SGST',inr(r2(gst-cg))]);
+  if(ctx.igst) rows.push(['IGST',inr(gst)]); else rows.push(['CGST',inr(cg)],['SGST',inr(r2(gst-cg))]);
   if(v.roundOff) rows.push(['Round off',(v.roundOff>0?'+':'')+inr(v.roundOff)]);
   y=ensure(d,y,rows.length*5.2+44);
   var TL=118, y0=y;
@@ -1261,8 +1263,8 @@ function aeInvoice(J,ctx){
   var G={rate:L+1.5,tx:58,c:80,s:102};
   font(d,'bold',7.4,ACC);d.text('GST SUMMARY',L,wy);wy+=4.4;
   d.setFillColor.apply(d,TINT);d.rect(L,wy-3.8,G.s-L+1.5,6,'F');
-  font(d,'bold',7,ACC);d.text('RATE',G.rate,wy);d.text('TAXABLE',G.tx,wy,{align:'right'});d.text('CGST',G.c,wy,{align:'right'});d.text('SGST',G.s,wy,{align:'right'});wy+=5.4;
-  gk.forEach(function(k){var g=groups[k],c=r2(g.tax/2);font(d,'normal',8,INK);d.text(g.rate+'%',G.rate,wy);d.text(inr(g.taxable),G.tx,wy,{align:'right'});d.text(inr(c),G.c,wy,{align:'right'});d.text(inr(r2(g.tax-c)),G.s,wy,{align:'right'});wy+=4.8});
+  font(d,'bold',7,ACC);d.text('RATE',G.rate,wy);d.text('TAXABLE',G.tx,wy,{align:'right'});if(ctx.igst){d.text('IGST',G.s,wy,{align:'right'})}else{d.text('CGST',G.c,wy,{align:'right'});d.text('SGST',G.s,wy,{align:'right'})}wy+=5.4;
+  gk.forEach(function(k){var g=groups[k],c=r2(g.tax/2);font(d,'normal',8,INK);d.text(g.rate+'%',G.rate,wy);d.text(inr(g.taxable),G.tx,wy,{align:'right'});if(ctx.igst){d.text(inr(g.tax),G.s,wy,{align:'right'})}else{d.text(inr(c),G.c,wy,{align:'right'});d.text(inr(r2(g.tax-c)),G.s,wy,{align:'right'})}wy+=4.8});
   y=Math.max(y,wy+4);
   var recs=ctx.receipts||[];
   if(recs.length){
@@ -2556,7 +2558,7 @@ SECTIONS.invoices={
     $('#i-export').onclick=function(){
       if(invF.view==='red'){saveFile('spa-redemptions-'+todayStr()+'.csv',csv([['Slip','Date','Client','Phone','Package','Plan','Services','Used (before GST)','Balance after','Tax invoice','Status']].concat(filteredRedemptions().map(function(r){return [r.no,r.date,r.clientName,r.clientPhone||'',r.memNo,r.memPlan||'',(r.items||[]).map(function(it){return it.name+' x'+it.qty}).join('; '),r.worth,r.balAfter,r.invoiceNo||'',r.cancelled?'Cancelled':'Active']}))));return}
       var pm=paidMap();
-      saveFile('spa-invoices-'+todayStr()+'.csv',csv([['Invoice','Date','Client','Phone','Services','Subtotal','Discount','Taxable','GST','Total','Paid','Balance','Status']].concat(filteredInvoices().map(function(i){var x=invInfo(i,pm);return [i.no,i.date,i.clientName,i.clientPhone,(i.items||[]).map(function(it){return it.name+' x'+it.qty}).join('; '),i.subtotal,i.discount,i.taxable,i.tax,i.total,x.paid,Math.max(0,x.bal),x.status]}))));
+      saveFile('spa-invoices-'+todayStr()+'.csv',csv([['Invoice','Date','Client','Phone','Services','Subtotal','Discount','Taxable','GST','CGST','SGST','IGST','Place of supply','Total','Paid','Balance','Status']].concat(filteredInvoices().map(function(i){var x=invInfo(i,pm),tp=taxParts(i.tax,i.igst);return [i.no,i.date,i.clientName,i.clientPhone,(i.items||[]).map(function(it){return it.name+' x'+it.qty}).join('; '),i.subtotal,i.discount,i.taxable,i.tax,tp.cgst,tp.sgst,tp.igst,posLabel(i),i.total,x.paid,Math.max(0,x.bal),x.status]}))));
     };
   },
   update:function(){
@@ -2610,6 +2612,45 @@ function filteredInvoices(){
 function deleteInvoice(id){return cancelVoucher('invoices',id);}
 function staffLine(it){var p=it.performedByName||userName(it.performedBy),r=it.referredByName||userName(it.referredBy);return [p?'Performed by '+p:'',r?'Referred by '+r:''].filter(Boolean).join(' · ')}
 function gstSplit(tax){var c=r2(tax/2);return [c,r2(tax-c)]}
+/* ---------- IGST ----------
+   Intra-state supply: CGST + SGST (half each). Inter-state supply: IGST (the whole tax).
+   The tax amount never changes, only how it is split. A bill stores igst:true and its place of supply (pos),
+   so old bills (no igst field) keep printing CGST + SGST. */
+var GST_STATE_CODES={'Jammu and Kashmir':'01','Himachal Pradesh':'02','Punjab':'03','Chandigarh':'04','Uttarakhand':'05','Haryana':'06','Delhi':'07','Rajasthan':'08','Uttar Pradesh':'09','Bihar':'10','Sikkim':'11','Arunachal Pradesh':'12','Nagaland':'13','Manipur':'14','Mizoram':'15','Tripura':'16','Meghalaya':'17','Assam':'18','West Bengal':'19','Jharkhand':'20','Odisha':'21','Chhattisgarh':'22','Madhya Pradesh':'23','Gujarat':'24','Dadra and Nagar Haveli and Daman and Diu':'26','Maharashtra':'27','Karnataka':'29','Goa':'30','Lakshadweep':'31','Kerala':'32','Tamil Nadu':'33','Puducherry':'34','Andaman and Nicobar Islands':'35','Telangana':'36','Andhra Pradesh':'37','Ladakh':'38'};
+var GST_STATE_ALIAS={'orissa':'21','pondicherry':'34','nct of delhi':'07','new delhi':'07','uttaranchal':'05','daman and diu':'26','dadra and nagar haveli':'26','andaman & nicobar islands':'35','jammu & kashmir':'01'};
+function gstStateCode(name){var n=norm(name).replace(/\s+/g,' ').trim();if(!n)return '';if(/^\d{2}$/.test(n)&&gstStateName(n))return n;for(var k in GST_STATE_CODES)if(norm(k)===n)return GST_STATE_CODES[k];return GST_STATE_ALIAS[n]||''}
+function gstStateName(code){for(var k in GST_STATE_CODES)if(GST_STATE_CODES[k]===code)return k;return ''}
+function gstStateList(){return Object.keys(GST_STATE_CODES).sort(function(a,b){return a.localeCompare(b)})}
+function gstinState(g){g=String(g||'').trim().toUpperCase();return GSTIN_RE.test(g)&&gstStateName(g.slice(0,2))?g.slice(0,2):''}
+/* the active branch's state: its GSTIN first (most reliable), then the State on the branch or business details */
+function branchStateCode(){var b=bizCtx();return gstinState(b.gstin)||gstStateCode(b.state)}
+function branchStateName(){var c=branchStateCode();return c?gstStateName(c):(bizCtx().state||'')}
+function isInterState(code){var h=branchStateCode();return !!(code&&h&&code!==h)}
+function supplierStateCode(s){s=s||{};return gstinState(s.gstin)||gstStateCode(cityLabel(s.cityId).state)}
+function taxParts(tax,igst){tax=r2(+tax||0);if(igst)return {cgst:0,sgst:0,igst:tax};var c=r2(tax/2);return {cgst:c,sgst:r2(tax-c),igst:0}}
+function taxRowsHtml(tax,igst){var p=taxParts(tax,igst);return igst?'<div class="r"><span>IGST</span><span>'+money(p.igst)+'</span></div>':'<div class="r"><span>CGST</span><span>'+money(p.cgst)+'</span></div><div class="r"><span>SGST</span><span>'+money(p.sgst)+'</span></div>'}
+function posLabel(doc){var n=doc&&doc.pos?doc.pos:branchStateName(),c=gstStateCode(n);return n?(c?c+' - ':'')+n:''}
+/* place-of-supply fields for a sale bill (draft d: pos, buyerGstin). Walk-in buyers stay on the branch's state.
+   fixed: treatments (beauty, cosmetic and health services) are taxed where they are performed (IGST Act s.12(4)),
+   so an aesthetics or spa bill always uses the branch's state; only the buyer GSTIN can be added. */
+function posFieldsHtml(pre,d,fixed){var home=branchStateName(),cur=d.pos||home;
+  var g='<div class="field"><label for="'+pre+'-bgst">Buyer GSTIN <span class="sub">(optional)</span></label><input type="text" id="'+pre+'-bgst" maxlength="15" style="text-transform:uppercase" value="'+esc(d.buyerGstin||'')+'" autocomplete="off" placeholder="e.g. 19ABCDE1234F1Z5"></div>';
+  if(fixed) return '<div class="field"><label>Place of supply</label><div class="ro-field">'+esc(posLabel({pos:home})||'—')+'</div><p class="hint" style="margin:6px 0 0">Treatments are taxed where they are done (CGST + SGST), whatever the client’s state.</p></div>'+g;
+  return '<div class="field"><label for="'+pre+'-pos">Place of supply</label><select id="'+pre+'-pos">'+optList([['','Branch state'+(home?' ('+home+')':'')]].concat(gstStateList().filter(function(n){return n!==home}).map(function(n){return [n,gstStateCode(n)+' - '+n]})),cur===home?'':cur)+'</select><p class="hint" id="'+pre+'-posnote" style="margin:6px 0 0"></p></div>'+g}
+function posNote(pos){var c=gstStateCode(pos||branchStateName());if(!branchStateCode())return 'Add the branch GSTIN or state to work out IGST. CGST + SGST is used until then.';return isInterState(c)?'Outside '+branchStateName()+': IGST is charged.':'Same state as the branch: CGST + SGST.'}
+function posBind(pre,d,onChange){
+  var sel=$('#'+pre+'-pos'),g=$('#'+pre+'-bgst'),note=$('#'+pre+'-posnote');
+  if(!sel){if(g)g.oninput=function(e){d.buyerGstin=e.target.value.trim().toUpperCase()};return}
+  var show=function(){note.textContent=posNote(d.pos)};
+  sel.onchange=function(e){d.pos=e.target.value;show();if(onChange)onChange()};
+  g.oninput=function(e){d.buyerGstin=e.target.value.trim().toUpperCase();var c=gstinState(d.buyerGstin);if(c){var n=gstStateName(c);d.pos=n===branchStateName()?'':n;sel.value=d.pos;show();if(onChange)onChange()}};
+  show();
+}
+/* checks the draft and returns the fields to save on the bill, or an error string */
+function posResolve(d,fixed){var g=String(d.buyerGstin||'').trim().toUpperCase();if(g&&!GSTIN_RE.test(g))return 'Buyer GSTIN should be 15 characters, like 18ABCDE1234F1Z5.';
+  var name=fixed?branchStateName():(d.pos||branchStateName()),code=gstStateCode(name);if(fixed)return {pos:name,posCode:code,buyerGstin:g,igst:false};if(g&&gstinState(g)&&gstinState(g)!==code)return 'The buyer GSTIN is from '+gstStateName(gstinState(g))+'. Choose that as the place of supply.';
+  return {pos:name,posCode:code,buyerGstin:g,igst:isInterState(code)}}
+window.clinicTax={gstStateCode:gstStateCode,gstinState:gstinState,branchStateCode:branchStateCode,branchStateName:branchStateName,isInterState:isInterState,supplierStateCode:supplierStateCode,taxParts:taxParts,posResolve:posResolve,posLabel:posLabel};
 function viewInvoice(id,fallback){
   var render=function(m){
     var i=invById(id)||fallback; if(!i){closeModal();return}
@@ -2620,7 +2661,7 @@ function viewInvoice(id,fallback){
       (i.items||[]).map(function(it){var sl=it.note||staffLine(it);return '<tr><td>'+esc(it.name)+(sl?'<div class="sub">'+esc(sl)+'</div>':'')+(+it.stdRate>+it.rate?'<div class="sub">★ Member price · standard '+money(it.stdRate)+'</div>':'')+'</td><td class="num">'+esc(it.qty)+'</td><td class="num">'+money(it.rate)+'</td><td class="num">'+money(r2((+it.disc||0)+(+it.memDisc||0)))+(discPctOf(it)?' <span class="sub">('+esc(pctFmt(discPctOf(it)))+'%)</span>':'')+'</td><td class="num">'+esc(it.gst)+'%</td><td class="num">'+money(it.total)+'</td></tr>'}).join('')+
       '</tbody></table></div><div class="form-bottom" style="margin-top:12px"><div>'+
       '<div class="field" style="margin-top:8px"><label>Payments</label>'+(recs.length?recs.map(function(r){return '<div class="sub">'+fmtDate(r.date)+' · '+esc(r.no)+' · '+esc(r.mode)+(r.reference?' ('+esc(r.reference)+')':'')+' · <strong style="color:var(--ink)">'+money(r.amount)+'</strong></div>'}).join(''):'')+(i.redemptionId&&findIn('redemptions',i.redemptionId)?'<div class="sub">Rest of the bill used package slip <button class="link" data-red="'+esc(i.redemptionId)+'">'+esc(i.redemptionNo)+'</button></div>':'')+(memPart>0.004?'<div class="sub">Paid from package <button class="link" data-mem="'+esc(i.memId)+'">'+esc(i.memNo)+'</button> · <strong style="color:var(--ink)">'+money(memPart)+'</strong></div>':'')+(fromAdv>0.004?'<div class="sub">Adjusted from advance / on-account payments · <strong style="color:var(--ink)">'+money(fromAdv)+'</strong></div>':'')+(!recs.length&&fromAdv<=0.004&&memPart<=0.004?'<div class="sub">No payments yet.</div>':'')+'</div></div>'+
-      '<div class="totals"><div class="r"><span>Subtotal</span><span>'+money(i.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(i.discount)+'</span></div>'+(i.memBenefit?'<div class="r"><span>Package benefit</span><span>− '+money(i.memBenefit)+'</span></div>':'')+'<div class="r"><span>Taxable</span><span>'+money(i.taxable)+'</span></div><div class="r"><span>CGST</span><span>'+money(g[0])+'</span></div><div class="r"><span>SGST</span><span>'+money(g[1])+'</span></div>'+
+      '<div class="totals"><div class="r"><span>Subtotal</span><span>'+money(i.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(i.discount)+'</span></div>'+(i.memBenefit?'<div class="r"><span>Package benefit</span><span>− '+money(i.memBenefit)+'</span></div>':'')+'<div class="r"><span>Taxable</span><span>'+money(i.taxable)+'</span></div>'+taxRowsHtml(i.tax,i.igst)+
       (i.roundOff?'<div class="r"><span>Round off</span><span>'+(i.roundOff<0?'− ':'+ ')+money(Math.abs(i.roundOff))+'</span></div>':'')+
       '<div class="r big"><span>Total</span><span>'+money(i.total)+'</span></div><div class="r"><span>Paid</span><span>'+money(x.paid)+'</span></div><div class="r"><strong>Balance</strong><strong>'+money(Math.max(0,x.bal))+'</strong></div>'+(i.clubSaving>0?'<div class="r club-save"><span>★ Member savings'+(i.clubPlan?' ('+esc(i.clubPlan)+')':'')+'</span><span>'+money(i.clubSaving)+'</span></div>':'')+'</div></div>'+
       cancelNote(i)+waTag('inv',i.id)+'<div class="m-actions"><button class="btn" data-x>Close</button><button class="btn" data-dl>'+EYE+' View PDF</button>'+(!i.cancelled&&canCancel()&&!i.memSaleId&&!i.clubSaleId?'<button class="btn danger w" data-cancel>Cancel invoice</button>':'')+(i.cancelled?'':'<button class="btn w" data-edit>Edit</button>'+(x.bal>0.004?'<button class="btn primary w" data-paynow>Record payment</button>':''))+'</div>';
@@ -2661,7 +2702,7 @@ function invoicePdf(i,x,recs){
   var b=bizCtx(), c=clientById(i.clientId)||{}, loc=cityLabel(c.cityId);
   var items=(i.items||[]).map(function(it){var sv=S.services.find(function(z){return z.id===it.serviceId})||{};return Object.assign({},it,{disc:r2((+it.disc||0)+(+it.memDisc||0)),discPct:discPctOf(it),staff:it.note||staffLine(it),sac:it.sac||sv.sac||''})});
   try{
-    return window.PDFKIT.invoice(J,{biz:b,inv:Object.assign({},i,{items:items,roundOff:i.roundOff||0}),client:{name:i.clientName,phone:i.clientPhone,address:c.address||'',city:loc.city,state:loc.state},placeOfSupply:b.state||loc.state||'',paid:x.paid,balance:x.bal,receipts:recs,fmtDate:fmtDate});
+    return window.PDFKIT.invoice(J,{biz:b,inv:Object.assign({},i,{items:items,roundOff:i.roundOff||0}),client:{name:i.clientName,phone:i.clientPhone,address:c.address||'',city:loc.city,state:loc.state,gstin:i.buyerGstin||''},igst:!!i.igst,placeOfSupply:posLabel(i),paid:x.paid,balance:x.bal,receipts:recs,fmtDate:fmtDate});
   }catch(e){toast('The PDF could not be created.');return null}
 }
 function receiptPdf(r){
@@ -3299,8 +3340,18 @@ function phSupplierPayable(sid){
 /* ---------- shared entry form for Item In / Item Issue ---------- */
 var phDraft={in:null,out:null}, phMode={in:'list',out:'list'};
 function phBlankLine(){return {itemId:'',name:'',hsn:'',batch:'ALL',qty:1,rate:0,mrp:0,gst:12,discPct:0}}
-function phNewDraft(kind,type){return {id:null,kind:kind,type:type||(kind==='in'?'Purchase':'Sale'),date:todayStr(),supplierId:'',supplierBillNo:'',clientId:'',customerName:'',saleId:'',lines:[phBlankLine()],roundOn:true,payAmount:'',payMode:'Cash',payRef:''}}
+function phNewDraft(kind,type){return {id:null,kind:kind,type:type||(kind==='in'?'Purchase':'Sale'),date:todayStr(),supplierId:'',supplierBillNo:'',clientId:'',customerName:'',saleId:'',pos:'',buyerGstin:'',lines:[phBlankLine()],roundOn:true,payAmount:'',payMode:'Cash',payRef:''}}
 var phCombos=[];
+/* GST split for a pharmacy entry: purchases follow the supplier's state, sales the place of supply, returns their sale bill */
+function phTaxMode(d){
+  var home=branchStateName();
+  if(d.type==='Purchase'){var sup=findIn('phSuppliers',d.supplierId),code=sup?supplierStateCode(sup):'';return {igst:isInterState(code),pos:home,posCode:gstStateCode(home),supplierState:code?gstStateName(code):'',buyerGstin:''}}
+  if(d.type==='Sale') return posResolve(d);
+  if(d.type==='Return'){var sm=d.saleId?phMove(d.saleId):null;return {igst:!!(sm&&sm.igst),pos:sm&&sm.pos||home,posCode:sm&&sm.posCode||gstStateCode(home),buyerGstin:sm&&sm.buyerGstin||''}}
+  return {igst:false,pos:'',posCode:'',buyerGstin:''};
+}
+function phSupNote(d){var el=$('#pe-supst');if(!el)return;var sup=findIn('phSuppliers',d.supplierId);if(!sup){el.textContent='';return}
+  var code=supplierStateCode(sup);el.textContent=!code?'Supplier state unknown (add its GSTIN or city): CGST + SGST.':(!branchStateCode()?'Add the branch GSTIN or state to work out IGST. CGST + SGST is used until then.':(isInterState(code)?'Supplier is in '+gstStateName(code)+': IGST.':'Supplier is in '+gstStateName(code)+': CGST + SGST.'))}
 
 function phEntryMount(kind){
   var d=phDraft[kind]; if(!d) d=phDraft[kind]=phNewDraft(kind);
@@ -3310,8 +3361,8 @@ function phEntryMount(kind){
   phCombos=[];
   if(readOnly){work.innerHTML=head(title,'')+'<div class="empty"><strong>View only</strong>You need Contributor access to add entries.</div>';return}
   var party='';
-  if(d.type==='Purchase') party='<div class="field"><label for="pe-sup">Supplier <span class="req">*</span></label><div id="pe-sup-host"></div></div><div class="field"><label for="pe-billno">Supplier bill no.</label><input type="text" id="pe-billno" maxlength="40" value="'+esc(d.supplierBillNo)+'" autocomplete="off"></div><div class="field span2"><label>Supplier bill copy</label><div id="pe-billfile"></div></div>';
-  else if(d.type==='Sale') party='<div class="field"><label for="pe-client">Client</label><div class="client-pick"><div id="pe-client-host"></div><button type="button" class="btn icon-plus" id="pe-newclient" aria-label="Add new client" title="Add new client">'+PLUS+'</button></div><p class="hint" id="pe-acct" style="margin:6px 0 0"></p></div><div class="field" id="pe-walkin-wrap"><label for="pe-walkin">Walk-in customer name</label><input type="text" id="pe-walkin" maxlength="80" value="'+esc(d.customerName)+'" autocomplete="off"></div>';
+  if(d.type==='Purchase') party='<div class="field"><label for="pe-sup">Supplier <span class="req">*</span></label><div id="pe-sup-host"></div><p class="hint" id="pe-supst" style="margin:6px 0 0"></p></div><div class="field"><label for="pe-billno">Supplier bill no.</label><input type="text" id="pe-billno" maxlength="40" value="'+esc(d.supplierBillNo)+'" autocomplete="off"></div><div class="field span2"><label>Supplier bill copy</label><div id="pe-billfile"></div></div>';
+  else if(d.type==='Sale') party='<div class="field"><label for="pe-client">Client</label><div class="client-pick"><div id="pe-client-host"></div><button type="button" class="btn icon-plus" id="pe-newclient" aria-label="Add new client" title="Add new client">'+PLUS+'</button></div><p class="hint" id="pe-acct" style="margin:6px 0 0"></p></div><div class="field" id="pe-walkin-wrap"><label for="pe-walkin">Walk-in customer name</label><input type="text" id="pe-walkin" maxlength="80" value="'+esc(d.customerName)+'" autocomplete="off"></div>'+posFieldsHtml('pe',d);
   else if(d.type==='Return') party='<div class="field"><label for="pe-client">Client <span class="req">*</span></label><div id="pe-client-host"></div></div><div class="field"><label for="pe-sale">Against sale bill</label><select id="pe-sale"></select></div>';
   work.innerHTML=head(editing?'Edit '+d.no:title,'<button class="btn" id="pe-back">Back to list</button>')+
     '<form id="pe-form" novalidate>'+
@@ -3329,7 +3380,8 @@ function phEntryMount(kind){
   if(d.type==='Purchase'){
     phCombos.push(combo($('#pe-sup-host'),{id:'pe-sup',label:'Supplier',placeholder:'Type to search suppliers',value:d.supplierId,emptyText:'Add suppliers in Masters › Suppliers',
       options:function(){return S.phSuppliers.filter(function(x){return x.status!=='Inactive'||x.id===d.supplierId}).sort(function(a,b){return byText(a.name,b.name)}).map(function(x){return [x.id,x.name,cityLabel(x.cityId).city]})},
-      missing:function(){return d.supplierName||''},onChange:function(v){d.supplierId=v}}));
+      missing:function(){return d.supplierName||''},onChange:function(v){d.supplierId=v;phSupNote(d);phRenderTotals(d)}}));
+    phSupNote(d);
     $('#pe-billno').oninput=function(e){d.supplierBillNo=e.target.value};
     pdfField($('#pe-billfile'),function(){return d.billFile||null},function(v){d.billFile=v},{images:true});
   }
@@ -3340,7 +3392,8 @@ function phEntryMount(kind){
     phCombos.push(cc);
     var nc=$('#pe-newclient'); if(nc) nc.onclick=function(){editClient(null,function(c){d.clientId=c.id;if(!S.clients.some(function(x){return x.id===c.id}))S.clients.push(c);cc.set(c.id);phPartyUpdate(d)})};
     var wi=$('#pe-walkin'); if(wi) wi.oninput=function(e){d.customerName=e.target.value};
-    var ss=$('#pe-sale'); if(ss) ss.onchange=function(e){d.saleId=e.target.value};
+    var ss=$('#pe-sale'); if(ss) ss.onchange=function(e){d.saleId=e.target.value;phRenderTotals(d)};
+    if(d.type==='Sale') posBind('pe',d,function(){phRenderTotals(d)});
     phPartyUpdate(d);
   }
   if(d.type==='Sale'&&!editing){
@@ -3432,8 +3485,9 @@ function phRenderTotals(d){
   var el=$('#pe-totals'); if(!el) return; var t=phTotals(d.type,d.lines,d.roundOn,d.roundManual), ty=d.type;
   if(document.activeElement&&document.activeElement.id==='pe-roundval'){var tv=$('#pe-total-val');if(tv)tv.textContent=money(t.total);return}
   var rows='';
-  if(ty==='Purchase') rows='<div class="r"><span>Taxable amount</span><span>'+money(t.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(t.tax)+'</span></div>';
-  else if(ty==='Sale'||ty==='Return') rows='<div class="r"><span>Amount</span><span>'+money(t.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(t.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(t.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(t.tax)+'</span></div>';
+  var tm=phTaxMode(d), ig=typeof tm==='object'&&tm.igst;
+  if(ty==='Purchase') rows='<div class="r"><span>Taxable amount</span><span>'+money(t.taxable)+'</span></div>'+taxRowsHtml(t.tax,ig);
+  else if(ty==='Sale'||ty==='Return') rows='<div class="r"><span>Amount</span><span>'+money(t.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(t.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(t.taxable)+'</span></div>'+taxRowsHtml(t.tax,ig);
   var canRound=ty==='Purchase'||ty==='Sale'||ty==='Return';
   el.innerHTML=rows+(canRound?'<div class="r" style="align-items:center"><label class="check"><input type="checkbox" id="pe-round"'+(d.roundOn?' checked':'')+'> Round off (₹)</label><input type="number" id="pe-roundval" class="num" step="0.01" style="width:110px;min-height:32px;padding:4px 8px" value="'+(d.roundOn?t.roundOff:'')+'"'+(d.roundOn?'':' disabled')+' aria-label="Round off amount"></div>':'')+
     '<div class="r big"><span>'+(ty==='Expiry'||ty==='Damage'?'Loss at cost':(/Issue$/.test(ty)?'Issued at cost':(ty==='Return'?'Credit to client':'Total')))+'</span><span id="pe-total-val">'+money(t.total)+'</span></div>'+
@@ -3464,6 +3518,7 @@ function phSave(d){
       if(PH_KIND[t]==='out'){var key=l.itemId+'|ALL';need[key]=(need[key]||0)+l.qty;var av=bmap[key]?bmap[key].qty:0;if(need[key]>av) return show('Only '+av+' of '+l.name+' is in stock.')}
     }
   }
+  var tm=phTaxMode(d); if(typeof tm==='string') return show(tm);
   var tot=phTotals(t,lines,d.roundOn,d.roundManual), now=new Date().toISOString(), editing=!!d.id;
   if(d.roundOn&&Math.abs(tot.roundOff)>=100) return show('Round off must be less than ₹100.');
   var pay=0;
@@ -3471,6 +3526,7 @@ function phSave(d){
   var num=editing?{seq:d.seq,no:d.no}:phNextNo(t);
   var saved=lines.map(function(l){var c=phCalc(t,l);return {itemId:l.itemId,name:l.name,hsn:(phItem(l.itemId)||{}).hsn||l.hsn||'',batch:'ALL',qty:+l.qty,rate:r2(l.rate),mrp:r2(l.mrp),gst:+l.gst||0,discPct:r2(l.discPct||0),disc:c.disc,taxable:c.taxable,tax:c.tax,total:c.total}});
   var doc={id:d.id||newId('pm'),kind:PH_KIND[t],type:t,seq:num.seq,no:num.no,date:d.date,lines:saved,subtotal:tot.subtotal,discount:tot.discount,taxable:tot.taxable,tax:tot.tax,roundOn:!!d.roundOn,roundOff:tot.roundOff,total:tot.total,createdAt:d.createdAt||now,updatedAt:now};
+  if(t==='Purchase'||t==='Sale'||t==='Return'){doc.igst=!!tm.igst;doc.pos=tm.pos;doc.posCode=tm.posCode;if(tm.buyerGstin)doc.buyerGstin=tm.buyerGstin;if(tm.supplierState)doc.supplierState=tm.supplierState}
   if(t==='Purchase'){doc.supplierId=sup.id;doc.supplierName=sup.name;doc.supplierBillNo=String(d.supplierBillNo||'').trim();doc.billFile=d.billFile||null}
   if(t==='Sale'||t==='Return'){doc.clientId=cl?cl.id:'';doc.clientName=cl?cl.name:'';doc.clientPhone=cl?cl.phone:'';doc.customerName=cl?'':String(d.customerName||'').trim()}
   if(t==='Return'){doc.saleId=d.saleId||'';var sm=phMove(d.saleId);doc.saleNo=sm?sm.no:''}
@@ -3556,8 +3612,8 @@ function phListMount(kind){
   $('#pl-export').onclick=function(){
     if(f.view==='items'){saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-items-'+todayStr()+'.csv',phItemsCsv(kind));return}
     var al=phAllocate();
-    saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-'+todayStr()+'.csv',csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total'].concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
-      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
+    saveFile('pharmacy-'+(kind==='in'?'item-in':'item-issue')+'-'+todayStr()+'.csv',csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','CGST','SGST','IGST','Place of supply / supplier state','Line total','Document total'].concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
+      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null,taxed=m.type==='Purchase'||m.type==='Sale'||m.type==='Return';(m.lines||[]).forEach(function(l){var tp=taxParts(l.tax,m.igst);rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,taxed?tp.cgst:'',taxed?tp.sgst:'',taxed?tp.igst:'',taxed?(m.type==='Purchase'?(m.supplierState||''):posLabel(m)):'',l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
   };
 }
 function phFiltered(kind){
@@ -3593,7 +3649,7 @@ function phEdit(id){
   if(id&&!canEdit()){toast('Only Admin can edit existing records.');return}
   var m=phMove(id); if(!m) return;
   if(m.cancelled){toast(m.no+' is cancelled and can’t be edited.');return}
-  phDraft[m.kind]={id:m.id,kind:m.kind,type:m.type,seq:m.seq,no:m.no,createdAt:m.createdAt,date:m.date,supplierId:m.supplierId||'',supplierName:m.supplierName||'',supplierBillNo:m.supplierBillNo||'',billFile:m.billFile||null,clientId:m.clientId||'',clientName:m.clientName||'',customerName:m.customerName||'',saleId:m.saleId||'',roundOn:!!m.roundOn,roundManual:m.roundOn?String(m.roundOff||0):null,
+  phDraft[m.kind]={id:m.id,kind:m.kind,type:m.type,seq:m.seq,no:m.no,createdAt:m.createdAt,date:m.date,supplierId:m.supplierId||'',supplierName:m.supplierName||'',supplierBillNo:m.supplierBillNo||'',billFile:m.billFile||null,clientId:m.clientId||'',clientName:m.clientName||'',customerName:m.customerName||'',saleId:m.saleId||'',pos:m.type==='Sale'&&m.pos&&m.pos!==branchStateName()?m.pos:'',buyerGstin:m.buyerGstin||'',roundOn:!!m.roundOn,roundManual:m.roundOn?String(m.roundOff||0):null,
     lines:(m.lines||[]).map(function(l){return {itemId:l.itemId,name:l.name,hsn:l.hsn,batch:'ALL',qty:l.qty,rate:l.rate,mrp:l.mrp,gst:l.gst,discPct:l.discPct||0}})};
   if(!phDraft[m.kind].lines.length) phDraft[m.kind].lines=[phBlankLine()];
   phMode[m.kind]='form'; closeModal();
@@ -3607,14 +3663,14 @@ function phViewMove(id,fallback){
     var recs=sale?allReceipts().filter(function(r){return r.saleId===id}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}):[];
     var linked=r2(recs.reduce(function(s2,r){return s2+(+r.amount||0)},0)), fromAdv=sale?r2(x.paid-Math.min(linked,x.paid)):0;
     var cols=t==='Purchase'?['Item','Qty','Rate','MRP','GST','Amount']:(sale||t==='Return'?['Item','Qty','Rate','Discount','Amount before GST','GST','Amount']:['Item','Qty','Cost rate','MRP','',/Issue$/.test(t)?'Issued at cost':'Loss at cost']);
-    m0.innerHTML='<h2>'+esc(t)+' '+esc(m.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(m.date)+'</dd>'+(phPartyName(m)?'<dt>'+(t==='Purchase'?'Supplier':'Client')+'</dt><dd><strong>'+esc(phPartyName(m))+'</strong></dd>':'')+(m.billFile&&m.billFile.id?'<dt>Bill copy</dt><dd><a href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener">'+EYE+' View supplier bill</a></dd>':'')+(t==='Purchase'?(function(){var bb=phBillBal(m);return bb?'<dt>Paid</dt><dd>'+money(bb.paid)+(bb.bal>0.004?' · <span class="due">due '+money(bb.bal)+'</span>':' · <span class="pill paid">Paid</span>')+'</dd>':''})():'')+(m.supplierBillNo?'<dt>Supplier bill</dt><dd>'+esc(m.supplierBillNo)+'</dd>':'')+(m.saleNo?'<dt>Against sale</dt><dd>'+esc(m.saleNo)+'</dd>':'')+'</dl>'+
+    m0.innerHTML='<h2>'+esc(t)+' '+esc(m.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(m.date)+'</dd>'+(phPartyName(m)?'<dt>'+(t==='Purchase'?'Supplier':'Client')+'</dt><dd><strong>'+esc(phPartyName(m))+'</strong></dd>':'')+(m.billFile&&m.billFile.id?'<dt>Bill copy</dt><dd><a href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener">'+EYE+' View supplier bill</a></dd>':'')+(t==='Purchase'?(function(){var bb=phBillBal(m);return bb?'<dt>Paid</dt><dd>'+money(bb.paid)+(bb.bal>0.004?' · <span class="due">due '+money(bb.bal)+'</span>':' · <span class="pill paid">Paid</span>')+'</dd>':''})():'')+(m.supplierBillNo?'<dt>Supplier bill</dt><dd>'+esc(m.supplierBillNo)+'</dd>':'')+(m.saleNo?'<dt>Against sale</dt><dd>'+esc(m.saleNo)+'</dd>':'')+(t==='Purchase'&&m.supplierState?'<dt>Supplier state</dt><dd>'+esc(m.supplierState)+(m.igst?' · IGST':'')+'</dd>':'')+(sale||t==='Return'?'<dt>Place of supply</dt><dd>'+esc(posLabel(m)||'—')+(m.igst?' · IGST':'')+'</dd>'+(m.buyerGstin?'<dt>Buyer GSTIN</dt><dd>'+esc(m.buyerGstin)+'</dd>':''):'')+'</dl>'+
       '<div style="text-align:right">'+(sale?statusPill(x.status):'<span class="pill '+PH_TYPE_PILL[t]+'">'+esc(t)+'</span>')+'<div class="big" style="margin-top:6px">'+money(m.total)+'</div>'+(sale&&x.bal>0.004?'<div class="due">Balance '+money(x.bal)+'</div>':'')+'</div></div>'+
       '<div class="tbl"><table><thead><tr>'+cols.map(function(c,ix){return '<th'+(ix>=1?' class="num"':'')+'>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+
       (m.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="num">'+l.qty+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+(t==='Purchase'?money(l.mrp):(sale||t==='Return'?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.taxable):(l.mrp?money(l.mrp):'—')))+'</td><td class="num">'+(t==='Expiry'||t==='Damage'?'':esc(l.gst)+'%'+(sale||t==='Return'?' <span class="sub">'+money(l.tax)+'</span>':''))+'</td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
       '</tbody></table></div>'+
       '<div class="form-bottom" style="margin-top:12px"><div>'+(sale?'<div class="field"><label>Payments</label>'+recs.map(function(r){return '<div class="sub">'+fmtDate(r.date)+' · '+esc(r.no)+' · '+esc(r.mode)+(r.reference?' ('+esc(r.reference)+')':'')+' · <strong style="color:var(--ink)">'+money(r.amount)+'</strong></div>'}).join('')+(fromAdv>0.004?'<div class="sub">Adjusted from advance / returns · <strong style="color:var(--ink)">'+money(fromAdv)+'</strong></div>':'')+(!recs.length&&fromAdv<=0.004?'<div class="sub">No payments yet.</div>':'')+'</div>':'')+'</div>'+
-      '<div class="totals">'+(t==='Purchase'?'<div class="r"><span>Taxable</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
-      (sale||t==='Return'?'<div class="r"><span>Amount</span><span>'+money(m.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(m.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
+      '<div class="totals">'+(t==='Purchase'?'<div class="r"><span>Taxable</span><span>'+money(m.taxable)+'</span></div>'+taxRowsHtml(m.tax,m.igst):'')+
+      (sale||t==='Return'?'<div class="r"><span>Amount</span><span>'+money(m.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(m.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(m.taxable)+'</span></div>'+taxRowsHtml(m.tax,m.igst):'')+
       (m.roundOff?'<div class="r"><span>Round off</span><span>'+(m.roundOff<0?'− ':'+ ')+money(Math.abs(m.roundOff))+'</span></div>':'')+
       '<div class="r big"><span>'+(t==='Expiry'||t==='Damage'?'Loss at cost':(/Issue$/.test(t)?'Issued at cost':(t==='Return'?'Credit to client':'Total')))+'</span><span>'+money(m.total)+'</span></div>'+(sale?'<div class="r"><span>Paid</span><span>'+money(x.paid)+'</span></div><div class="r"><strong>Balance</strong><strong>'+money(Math.max(0,x.bal))+'</strong></div>':'')+'</div></div>'+
       cancelNote(m)+(sale&&m.clientId?waTag('phsale',m.id):'')+'<div class="m-actions"><button class="btn" data-x>Close</button>'+(t==='Purchase'&&!readOnly&&(phBillBal(m)||{}).bal>0.004?'<button class="btn primary w" data-paysup>Pay supplier</button>':'')+''+(sale?'<button class="btn" data-dl>'+EYE+' View PDF</button>':'')+(sale&&!m.cancelled&&canCancel()?'<button class="btn danger w" data-cancel>Cancel sale</button>':'')+(m.cancelled?'':'<button class="btn w" data-edit>Edit</button>')+(sale&&!m.cancelled&&x.bal>0.004&&m.clientId?'<button class="btn primary w" data-paynow>Record payment</button>':'')+'</div>';
@@ -3634,7 +3690,7 @@ function phSalePdf(m,x,recs,fromAdv){
   var rs=recs.map(function(r){return {date:r.date,no:r.no,mode:r.mode,reference:r.reference,amount:r.amount}}).concat(fromAdv>0.004?[{date:'',no:'',mode:'Adjusted from advance / returns',amount:fromAdv}]:[]);
   try{
     return window.PDFKIT.invoice(J,{biz:b,codeLabel:'HSN',lineLabel:'ITEM',inv:{no:m.no,date:m.date,items:items,subtotal:m.subtotal,discount:m.discount,taxable:m.taxable,tax:m.tax,roundOff:m.roundOff||0,total:m.total,cancelled:!!m.cancelled,cancelReason:m.cancelReason||''},
-      client:{name:m.clientName||m.customerName||'Walk-in customer',phone:m.clientPhone||'',address:c.address||'',city:loc.city,state:loc.state},placeOfSupply:b.state||loc.state||'',paid:x.paid,balance:x.bal,receipts:rs,fmtDate:fmtDate});
+      client:{name:m.clientName||m.customerName||'Walk-in customer',phone:m.clientPhone||'',address:c.address||'',city:loc.city,state:loc.state,gstin:m.buyerGstin||''},igst:!!m.igst,placeOfSupply:posLabel(m),paid:x.paid,balance:x.bal,receipts:rs,fmtDate:fmtDate});
   }catch(e){toast('The PDF could not be created.');return null}
 }
 function phSection(kind){
@@ -4955,7 +5011,7 @@ function sesPdf(s){
    remaining sessions of a quotation billed upfront. Manual lines are allowed too.
    ========================================================= */
 var aiDraft=null, aiMode='list', aiF={q:'',from:'',to:'',status:''}, aiCombos=[];
-function aiNew(){return {id:null,date:todayStr(),clientId:'',clientName:'',lines:[],otherDesc:'',other:'',otherGst:18,roundOn:true,roundManual:null,payAmount:'',payMode:'Cash',payRef:''}}
+function aiNew(){return {id:null,date:todayStr(),clientId:'',clientName:'',buyerGstin:'',lines:[],otherDesc:'',other:'',otherGst:18,roundOn:true,roundManual:null,payAmount:'',payMode:'Cash',payRef:''}}
 function aiCalc(l){var amt=r2((+l.qty||0)*(+l.rate||0)),disc=r2(amt*Math.min(Math.max(+l.discPct||0,0),100)/100),net=r2(amt-disc),tax=r2(net*(+l.gst||0)/100);return {amount:amt,disc:disc,net:net,tax:tax,total:r2(net+tax)}}
 function aiTotals(d){
   var t={amount:0,discount:0,net:0,tax:0};
@@ -5051,7 +5107,7 @@ function aiListMount(){
   $('#ai-from').onchange=function(e){aiF.from=e.target.value;up()};
   $('#ai-to').onchange=function(e){aiF.to=e.target.value;up()};
   $('#ai-new').onclick=function(){aiOpenForm(null)};
-  $('#ai-export').onclick=function(){var al=allocate();saveFile('aesthetics-invoices-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Items','Amount','Discount','Taxable','GST','Other charges','GST on other charges','Round off','Total','Paid','Balance','Status']].concat(aiFiltered(al).map(function(v){var x=billInfo({id:v.id,total:+v.total||0,cancelled:v.cancelled},al);return [v.no,v.date,v.clientName,v.clientPhone||'',(v.lines||[]).map(function(l){return l.name+' x'+l.qty+(l.ref?' ('+l.ref+')':'')}).join('; '),v.amount,v.discount,v.net,v.tax,v.other||0,v.otherTax||0,v.roundOff||0,v.total,x.paid,x.bal,x.status]}))))};
+  $('#ai-export').onclick=function(){var al=allocate();saveFile('aesthetics-invoices-'+todayStr()+'.csv',csv([['Number','Date','Client','Phone','Items','Amount','Discount','Taxable','GST','Other charges','GST on other charges','CGST','SGST','IGST','Place of supply','Buyer GSTIN','Round off','Total','Paid','Balance','Status']].concat(aiFiltered(al).map(function(v){var x=billInfo({id:v.id,total:+v.total||0,cancelled:v.cancelled},al),tp=taxParts(r2((+v.tax||0)+(+v.otherTax||0)),v.igst);return [v.no,v.date,v.clientName,v.clientPhone||'',(v.lines||[]).map(function(l){return l.name+' x'+l.qty+(l.ref?' ('+l.ref+')':'')}).join('; '),v.amount,v.discount,v.net,v.tax,v.other||0,v.otherTax||0,tp.cgst,tp.sgst,tp.igst,posLabel(v),v.buyerGstin||'',v.roundOff||0,v.total,x.paid,x.bal,x.status]}))))};
 }
 function aiListUpdate(){
   var b=$('#body',work); if(!b) return;
@@ -5088,7 +5144,7 @@ function aiEdit(id){
   if(v.cancelled){toast(v.no+' is cancelled and can’t be edited.');return}
   aiDraft={id:v.id,seq:v.seq,no:v.no,createdAt:v.createdAt,date:v.date,clientId:v.clientId,clientName:v.clientName,
     lines:(v.lines||[]).map(function(l){return Object.assign({},l,{lid:l.lid||newId('al')})}),
-    otherDesc:v.otherDesc||'',other:v.other||'',otherGst:v.otherGst!=null?v.otherGst:18,roundOn:!!v.roundOn,roundManual:v.roundOn?String(v.roundOff||0):null,payAmount:'',payMode:'Cash',payRef:''};
+    buyerGstin:v.buyerGstin||'',otherDesc:v.otherDesc||'',other:v.other||'',otherGst:v.otherGst!=null?v.otherGst:18,roundOn:!!v.roundOn,roundManual:v.roundOn?String(v.roundOff||0):null,payAmount:'',payMode:'Cash',payRef:''};
   aiMode='form'; closeModal(); if(current!=='ae-invoices') go('ae-invoices'); else go(current);
 }
 function aiFormMount(){
@@ -5100,6 +5156,7 @@ function aiFormMount(){
     '<div class="field"><label>Number</label><div class="ro-field" id="af-no"></div></div>'+
     '<div class="field"><label for="af-date">Date</label><input type="date" id="af-date" value="'+esc(d.date)+'"></div>'+
     '<div class="field span2"><label for="af-client">Client <span class="req">*</span></label><div id="af-client-host"></div></div>'+
+    posFieldsHtml('af',d,true)+
     '</div>'+
     '<div id="af-pending"></div>'+
     '<h3 class="sec-h">Invoice items</h3><div id="af-lines" class="lines"></div><div style="margin-top:10px"><button type="button" class="btn" id="af-add">'+PLUS+' Add other procedure</button></div>'+
@@ -5116,6 +5173,7 @@ function aiFormMount(){
   aiCombos.push(combo($('#af-client-host'),{id:'af-client',label:'Client',placeholder:'Type to search name or phone',value:d.clientId,
     options:function(){return S.clients.slice().sort(function(x,y){return byText(x.name,y.name)}).map(function(c){return [c.id,c.name,c.phone]})},
     missing:function(){return d.clientName||''},onChange:function(v){if(v===d.clientId)return;d.clientId=v;var c=clientById(v);d.clientName=c?c.name:'';d.lines=d.lines.filter(function(l){return l.src==='manual'});aiRenderPending();aiRenderLines()}}));
+  posBind('af',d,aiRenderTotals);
   $('#af-odesc').oninput=function(e){d.otherDesc=e.target.value;aiRenderTotals()};
   $('#af-oamt').oninput=function(e){d.other=e.target.value;aiRenderTotals()};
   $('#af-ogst').onchange=function(e){d.otherGst=+e.target.value||0;aiRenderTotals()};
@@ -5205,10 +5263,10 @@ function aiRenderTotals(){
   var d=aiDraft, el=$('#af-totals'); if(!el) return; var t=aiTotals(d);
   var ot=$('#af-otax'); if(ot) ot.textContent=money(t.otherTax);
   if(document.activeElement&&document.activeElement.id==='af-roundval'){var tv=$('#af-total-val');if(tv)tv.textContent=money(t.total);return}
-  var g=gstSplit(r2(t.tax+t.otherTax));
+  var ps=posResolve(d,true);
   el.innerHTML='<div class="r"><span>Amount</span><span>'+money(t.amount)+'</span></div><div class="r"><span>Discount</span><span>− '+money(t.discount)+'</span></div><div class="r"><span>Amount after discount</span><span>'+money(t.net)+'</span></div>'+
     (t.other?'<div class="r"><span>'+esc(d.otherDesc||'Other charges')+'</span><span>'+money(t.other)+'</span></div>':'')+
-    '<div class="r"><span>CGST</span><span>'+money(g[0])+'</span></div><div class="r"><span>SGST</span><span>'+money(g[1])+'</span></div>'+
+    taxRowsHtml(r2(t.tax+t.otherTax),typeof ps==='object'&&ps.igst)+
     '<div class="r" style="align-items:center"><label class="check"><input type="checkbox" id="af-round"'+(d.roundOn?' checked':'')+'> Round off (₹)</label><input type="number" id="af-roundval" class="num" step="0.01" style="width:110px;min-height:32px;padding:4px 8px" value="'+(d.roundOn?t.roundOff:'')+'"'+(d.roundOn?'':' disabled')+' aria-label="Round off amount"></div>'+
     '<div class="r big"><span>Total</span><span id="af-total-val">'+money(t.total)+'</span></div>'+
     (d.roundOn&&d.roundManual!=null&&d.roundManual!==''?'<div class="r"><span class="hint">Auto round off would be '+money(t.autoRound)+'</span><button type="button" class="link" id="af-roundauto" style="font-size:13px">Use auto</button></div>':'');
@@ -5247,6 +5305,7 @@ function aiSave(){
     var single=activeVouchers('aeSessions').filter(function(s){return s.quoteId===q.id&&s.quoteLineId===p2[1]&&bm.ses[s.id]}).length, left=(+ln.l.sessions||0)-single-(bm.pre[k3]||0);
     if(qmap[k3]>left) return show(ln.l.name+' on '+q.no+' has only '+Math.max(0,left)+' session'+(left===1?'':'s')+' left to bill.')}
   if(d.other!==''&&(isNaN(+d.other)||+d.other<0)) return show('Other charges must be 0 or more.');
+  var ps=posResolve(d,true); if(typeof ps==='string') return show(ps);
   var t=aiTotals({lines:lines,other:d.other,otherGst:d.otherGst,roundOn:d.roundOn,roundManual:d.roundManual});
   if(d.roundOn&&Math.abs(t.roundOff)>=100) return show('Round off must be less than ₹100.');
   var editing=!!d.id, pay=0;
@@ -5254,7 +5313,7 @@ function aiSave(){
   var now=new Date().toISOString(), seq=editing?d.seq:nextSeq(S.aeInvoices);
   var obj={id:d.id||newId('ai'),seq:seq,no:editing?d.no:branchPreviewNo('INV',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
     lines:lines.map(function(l){var z=aiCalc(l);return Object.assign(l.perUnit?{perUnit:true,unitName:l.unitName||'units'}:{},{lid:l.lid,src:l.src,srcId:l.srcId||'',quoteId:l.quoteId||'',quoteLineId:l.quoteLineId||'',ref:l.ref||'',procId:l.procId||'',name:l.name,sac:l.sac||'',qty:+l.qty,rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:z.amount,disc:z.disc,net:z.net,tax:z.tax,total:z.total,performedBy:l.src==='qt'?'':(l.performedBy||''),performedByName:l.src==='qt'?'':userName(l.performedBy),referredBy:aiIsConsult(l)?'':(l.referredBy||''),referredByName:aiIsConsult(l)?'':userName(l.referredBy)})}),
-    amount:t.amount,discount:t.discount,net:t.net,tax:t.tax,otherDesc:String(d.otherDesc||'').trim(),other:t.other,otherGst:+d.otherGst||0,otherTax:t.otherTax,roundOn:!!d.roundOn,roundOff:t.roundOff,total:t.total,createdAt:d.createdAt||now,updatedAt:now};
+    amount:t.amount,discount:t.discount,net:t.net,tax:t.tax,otherDesc:String(d.otherDesc||'').trim(),other:t.other,otherGst:+d.otherGst||0,otherTax:t.otherTax,roundOn:!!d.roundOn,roundOff:t.roundOff,total:t.total,pos:ps.pos,posCode:ps.posCode,buyerGstin:ps.buyerGstin,igst:ps.igst,createdAt:d.createdAt||now,updatedAt:now};
   var btn=$('#ai-form [type=submit]'); btn.disabled=true;
   put('aeInvoices',obj).then(function(){
     if(pay>0)return writeSplitReceipts(d,{date:d.date,clientId:c.id,clientName:c.name,aeInvId:obj.id,aeInvNo:obj.no,module:'aes',createdAt:now});
@@ -5271,8 +5330,8 @@ function aiReceipts(v,al){
 function viewAeInv(id,fallback){
   var render=function(m){
     var v=aeInvById(id)||fallback; if(!v){closeModal();return}
-    var al=allocate(), R=aiReceipts(v,al), x=R.x, g=gstSplit(r2((+v.tax||0)+(+v.otherTax||0)));
-    m.innerHTML='<h2>Invoice '+esc(v.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Client</dt><dd><strong>'+esc(v.clientName)+'</strong> '+esc(v.clientPhone||'')+'</dd><dt>Date</dt><dd>'+fmtDate(v.date)+'</dd></dl><div style="text-align:right">'+statusPill(x.status)+'<div class="big" style="margin-top:6px">'+money(v.total)+'</div>'+(x.bal>0.004?'<div class="due">Balance '+money(x.bal)+'</div>':'')+'</div></div>'+
+    var al=allocate(), R=aiReceipts(v,al), x=R.x;
+    m.innerHTML='<h2>Invoice '+esc(v.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Client</dt><dd><strong>'+esc(v.clientName)+'</strong> '+esc(v.clientPhone||'')+'</dd><dt>Date</dt><dd>'+fmtDate(v.date)+'</dd><dt>Place of supply</dt><dd>'+esc(posLabel(v)||'—')+(v.igst?' · IGST':'')+'</dd>'+(v.buyerGstin?'<dt>Buyer GSTIN</dt><dd>'+esc(v.buyerGstin)+'</dd>':'')+'</dl><div style="text-align:right">'+statusPill(x.status)+'<div class="big" style="margin-top:6px">'+money(v.total)+'</div>'+(x.bal>0.004?'<div class="due">Balance '+money(x.bal)+'</div>':'')+'</div></div>'+
       '<div class="tbl"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Discount</th><th class="num">After discount</th><th class="num">GST</th><th class="num">Total</th></tr></thead><tbody>'+
       (v.lines||[]).map(function(l){var st=staffLine(l);return '<tr><td>'+esc(l.name)+(l.ref?'<div class="sub">'+esc(l.ref)+'</div>':'')+(st?'<div class="sub">'+esc(st)+'</div>':'')+'</td><td class="num">'+l.qty+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.net)+'</td><td class="num">'+money(l.tax)+' <span class="sub">('+l.gst+'%)</span></td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
       '</tbody></table></div><div class="form-bottom" style="margin-top:12px"><div><div class="field" style="margin-top:8px"><label>Payments</label>'+
@@ -5280,7 +5339,7 @@ function viewAeInv(id,fallback){
       (R.fromAdv>0.004?'<div class="sub">Adjusted from advance / on-account payments · <strong style="color:var(--ink)">'+money(R.fromAdv)+'</strong></div>':'')+(!R.recs.length&&R.fromAdv<=0.004?'<div class="sub">None yet.</div>':'')+'</div></div>'+
       '<div class="totals"><div class="r"><span>Amount</span><span>'+money(v.amount)+'</span></div><div class="r"><span>Discount</span><span>− '+money(v.discount)+'</span></div><div class="r"><span>Amount after discount</span><span>'+money(v.net)+'</span></div>'+
       (v.other?'<div class="r"><span>'+esc(v.otherDesc||'Other charges')+'</span><span>'+money(v.other)+'</span></div>':'')+
-      '<div class="r"><span>CGST</span><span>'+money(g[0])+'</span></div><div class="r"><span>SGST</span><span>'+money(g[1])+'</span></div>'+
+      taxRowsHtml(r2((+v.tax||0)+(+v.otherTax||0)),v.igst)+
       (v.roundOff?'<div class="r"><span>Round off</span><span>'+(v.roundOff<0?'− ':'+ ')+money(Math.abs(v.roundOff))+'</span></div>':'')+
       '<div class="r big"><span>Total</span><span>'+money(v.total)+'</span></div><div class="r"><span>Paid</span><span>'+money(x.paid)+'</span></div><div class="r"><strong>Balance</strong><strong>'+money(Math.max(0,x.bal))+'</strong></div></div></div>'+
       cancelNote(v)+waTag('aeinv',v.id)+'<div class="m-actions"><button class="btn" data-x>Close</button><button class="btn" data-dl>'+EYE+' View PDF</button>'+(!v.cancelled&&canCancel()?'<button class="btn danger w" data-cancel>Cancel invoice</button>':'')+(readOnly||v.cancelled?'':'<button class="btn w" data-edit>Edit</button>'+(x.bal>0.004?'<button class="btn primary w" data-paynow>Record payment</button>':''))+'</div>';
@@ -5296,7 +5355,7 @@ function aiPdf(v){
   if(!v) return; var J=pdfLib(); if(!J) return;
   var cl=clientById(v.clientId)||{}, al=allocate(), R=aiReceipts(v,al);
   var recs=R.recs.concat(R.fromAdv>0.004?[{date:'',no:'',mode:'Adjusted from advance / on-account payments',amount:R.fromAdv}]:[]);
-  try{var pdf=window.PDFKIT.aeInvoice(J,{biz:bizCtx(),inv:v,client:{name:v.clientName,phone:v.clientPhone||'',gender:cl.gender||'',age:clientAge(cl)},paid:R.x.paid,balance:R.x.bal,receipts:recs,fmtDate:fmtDate});pdfView(v.no+'.pdf',pdf)}
+  try{var pdf=window.PDFKIT.aeInvoice(J,{biz:bizCtx(),inv:v,igst:!!v.igst,placeOfSupply:posLabel(v),client:{name:v.clientName,phone:v.clientPhone||'',gender:cl.gender||'',age:clientAge(cl),gstin:v.buyerGstin||''},paid:R.x.paid,balance:R.x.bal,receipts:recs,fmtDate:fmtDate});pdfView(v.no+'.pdf',pdf)}
   catch(e){toast('The PDF could not be created.')}
 }
 
