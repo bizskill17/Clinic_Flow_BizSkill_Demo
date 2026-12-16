@@ -57,7 +57,12 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
  assert.equal(await page.locator('table thead th',{hasText:'Branch'}).count(),1);
  await page.locator('table tbody tr',{hasText:'Branch Named Client'}).waitFor();
  await page.locator('#c-add').click();assert.equal(await page.locator('#cf-branch').inputValue(),'main');await page.locator('.modal [data-x]').first().click();
+ /* users: the Branch column (name or code) sets the one branch; no Branch means the branch you are in */
+ await importCsv('users','users.csv','Full name,User ID,Temporary password,Role,Branch\nNorth Therapist,norththera,12345678,Therapist,NTH\nMain Front Desk,mainfront,12345678,Front Desk,\nLost User,lostuser,12345678,Therapist,Nowhere\n',/2 new.*1 with errors/);
+ const users=await list('spa_users');
+ const nt=users.find(u=>u.userId==='norththera'),mf=users.find(u=>u.userId==='mainfront');
+ assert.deepEqual(nt.branchIds,['north']);assert.deepEqual(mf.branchIds,['main']);assert.equal(users.some(u=>u.userId==='lostuser'),false);
  assert.deepEqual(errors,[]);
  await browser.close();
- console.log('Import browser: expense categories, vendors and clients passed');
+ console.log('Import browser: expense categories, vendors, clients and users passed');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -6628,7 +6628,7 @@ var IMP={
   cities:{title:'Cities',file:'cities',prefix:'ci',key:function(o){return norm(o.name)+'|'+o.stateId},keyLabel:'name and state',cols:[{k:'name',h:'City name',req:1,ex:'Guwahati'},{k:'stateId',h:'State',t:'ref',ref:'states',req:1,ex:'Assam'}]},
   users:{title:'Users',file:'users',prefix:'u',key:function(o){return norm(o.userId)},keyLabel:'User ID',single:true,
     cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
-      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
+      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']),ex:'Aesthetics'},{k:'branchIds',h:'Branch',t:'branch',ex:'Main Branch'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   phCats:{title:'Item Categories',file:'item-categories',prefix:'pc',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Tablets'}]},
   phItems:{title:'Items',file:'items',prefix:'pi',key:function(o){return norm(o.name)},keyLabel:'name',
     cols:[{k:'name',h:'Item name',req:1,ex:'Paracetamol 500mg'},{k:'categoryId',h:'Category',t:'ref',ref:'phCats',ex:'Tablets'},{k:'unit',h:'Unit',t:'choice',ch:function(){return PH_UNITS},def:'Strip',ex:'Strip'},{k:'secQty',h:'Secondary qty per unit',t:'int',ex:'10'},
@@ -6766,7 +6766,10 @@ function impBuild(kind,row){
   else{obj={id:newId(c.prefix)};c.cols.forEach(function(col){if(col.t==='helper')return;if(col.k in row.o)obj[col.k]=row.o[col.k];else if(col.def!==undefined)obj[col.k]=col.def;else if(col.t==='refs')obj[col.k]=[];else if(col.t==='number'||col.t==='int')obj[col.k]=col.k==='openingQty'?0:'';else obj[col.k]=''});obj.createdAt=now;obj.updatedAt=now}
   if(kind==='phItems'&&obj.secQty==='')delete obj.secQty;
   if(kind==='clients'&&!obj.homeBranchId)obj.homeBranchId=row.ex?'main':ACTIVE_BRANCH; /* new rows with no Branch go to the branch you are in */
-  if(kind==='users'){if(!row.ex)obj.mustChangePassword=true;if(!row.o.password)delete obj.password}
+  if(kind==='users'){if(!row.ex)obj.mustChangePassword=true;if(!row.o.password)delete obj.password;
+    /* one branch per user: the Branch column, else the user's current branch, else the branch you are in */
+    if(typeof obj.branchIds==='string'&&obj.branchIds)obj.branchIds=[obj.branchIds];
+    if(!Array.isArray(obj.branchIds)||!obj.branchIds.length)obj.branchIds=row.ex?['main']:[ACTIVE_BRANCH]}
   if(c.after)c.after(obj);
   return obj;
 }
