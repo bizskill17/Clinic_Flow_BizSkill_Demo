@@ -46,3 +46,4 @@ python3 tests/branches_http.py
 python3 tests/hr_http.py
 node tests/branches_browser.cjs
 node tests/hr_browser.cjs
+node tests/import_browser.cjs
