@@ -65,3 +65,15 @@ Status: approved for implementation; the checklist below describes target behavi
 ### Implementation progress
 
 First functional increment: employee department/designation and scheduled timings, per-employee grace settings, multiple GPS break punches, net working duration, break details, no self-approval and mandatory rejection remarks. Existing login and branch scope retained. Remaining roadmap items are pending; full API/browser regression not yet executed.
+
+## Incentives (16/12/2026)
+
+Incentives are worked out live from Aesthetics invoices by `api/incentive.php`; nothing is stored per bill, so a cancelled invoice or session simply drops out of the report.
+
+- Every Aesthetics invoice line has **Performed by** and **Referred by**. Consultation and session lines fall back to the staff recorded on the consultation or session when Performed by is left blank; several recorded staff share the line equally.
+- **Consultation** lines (source consultation, or an item name containing "consultation") earn only the consultation rate, paid to whoever performed it (Doctor default 75%).
+- Other lines: the performer earns the **Execution** rate (Doctor 5%, Therapist 3%), the person in Referred by earns the **Sale** rate (3% for every role by default). A setting decides whether the same person can earn both.
+- Treatments **billed upfront** on a quotation earn Execution as each covered session is done, in that session's month, for the staff on the session.
+- All rates are a flat % of the line amount before GST, after discount. Rates are per role, with optional per-branch overrides; a role with 0% gets nothing.
+- HR › Incentives shows the monthly summary and bill lines with branch and staff filters and Excel export. Employees see only their own incentive. HR › Settings › Incentive Settings is Main Admin only; its "Add incentive to the Monthly Sheet" option adds Incentive and Total Payable columns to the Monthly Sheet for Main Admin.
+- Client refunds are not linked to bill lines, so they do not change incentives.

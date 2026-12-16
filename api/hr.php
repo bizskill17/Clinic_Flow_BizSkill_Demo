@@ -1,6 +1,7 @@
 <?php
 // HR uses dedicated actions so generic collection writes cannot bypass approval or GPS rules.
 declare(strict_types=1);
+require_once __DIR__.'/incentive.php';
 function hrNow(): DateTimeImmutable {return new DateTimeImmutable('now',new DateTimeZone('Asia/Kolkata'));}
 function hrDate(string $v): string {$d=DateTimeImmutable::createFromFormat('!Y-m-d',$v,new DateTimeZone('Asia/Kolkata'));if(!$d||$d->format('Y-m-d')!==$v)throw new DomainException('Enter a valid date.');return $v;}
 // HR is organisation-wide. Legacy branch rows remain stored in their original keys.
@@ -88,6 +89,20 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
  $bid='hr-global';$manage=admin($u)||branchAdmin($u);$uid=(string)$u['id'];$canDeleteAttendance=admin($u);$op=(string)($in['op']??'state');
  $activeBranch=branchCurrent($p,$u);$canReport=$manage||($u['role']??'')==='HR';$allReports=admin($u)||($canReport&&in_array(DEFAULT_BRANCH,branchUserIds($u),true));$assignments=[];foreach(hrUsers($p) as $person)$assignments[$person['id']]=$person['branchIds'];$recordBranch=fn($r)=>hrReportBranch($r,$assignments);$writeAllowed=fn($r)=>admin($u)||$recordBranch($r)===$activeBranch;$targetAllowed=fn($id)=>admin($u)||in_array($activeBranch,$assignments[$id]??[],true);
  if($op==='userFormDetails'){respond(200,hrUserFormDetails($p,$u,(string)($in['id']??'')));}
+ if($op==='incentives'){
+  $month=(string)($in['month']??'');if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/',$month))throw new DomainException('Choose a valid month.');
+  $branchIds=array_column(branchRows($p),'id');$scope=(string)($in['reportBranch']??($allReports?'all':$activeBranch));
+  if($scope!==$activeBranch&&(!$allReports||($scope!=='all'&&!in_array($scope,$branchIds,true))))throw new DomainException('You cannot view reports for this branch.');
+  $settings=hrIncSettings(hrRows($p,'settings',$bid));
+  $rows=hrIncRows($p,$settings,$month,fn($b)=>$scope==='all'||$b===$scope);
+  if(!$canReport)$rows=array_values(array_filter($rows,fn($r)=>$r['userId']===$uid));
+  respond(200,['month'=>$month,'reportBranch'=>$scope,'rows'=>$rows,'settings'=>$settings,'canEdit'=>admin($u)]);
+ }
+ if($op==='saveIncentive'){
+  if(!admin($u))throw new DomainException('Only Main Admin can change incentive rates.');
+  $clean=hrIncClean((array)($in['data']??[]),array_column(branchRows($p),'id'));
+  $p->beginTransaction();$rec=hrPut($p,'settings',$bid,$clean);$p->commit();respond(200,['record'=>hrIncSettings([$rec])]);
+ }
  if($op==='personalAttendance'){
   $today=hrNow()->format('Y-m-d');$now=hrNow()->format(DATE_ATOM);$emp=hrEmployee($p,$bid,$uid);
   $own=array_values(array_filter(hrRows($p,'attendance',$bid),fn($r)=>empty($r['isDeleted'])&&($r['userId']??'')===$uid));
@@ -114,7 +129,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   foreach($data['settings'] as &$setting){if(isset($setting['locationApiKey'])){$setting['locationApiConfigured']=$setting['locationApiKey']!=='';unset($setting['locationApiKey']);}}unset($setting);
   $users=$manage?array_values(array_filter(hrUsers($p),fn($person)=>$targetAllowed($person['id'])&&($scope==='all'||in_array($scope,$person['branchIds'],true)))):[];
   $balances=[];foreach(hrEmployees($p,$bid) as $emp)if($emp['userId']===$uid||in_array($emp['userId'],array_column($data['employees'],'userId'),true))foreach($data['types'] as $type)$balances[$emp['userId']][$type['id']]=hrAvailable($p,$bid,$emp,$type,(int)hrNow()->format('Y'),'',$fullLeaves,$data['holidays']);
-  respond(200,['data'=>$data,'users'=>$users,'manage'=>$manage,'canReport'=>$canReport,'allReports'=>$allReports,'reportBranch'=>$scope,'activeBranch'=>$activeBranch,'reportBranches'=>$branches,'ownPunch'=>$ownPunch,'attendanceApplicable'=>!in_array($uid,$exempt,true),'attendanceExemptIds'=>$exempt,'canViewSalary'=>admin($u),'canDeleteLeave'=>admin($u),'canDecideOwnLeave'=>admin($u),'canDeleteAttendance'=>$canDeleteAttendance,'today'=>hrNow()->format('Y-m-d'),'balances'=>$balances]);
+  respond(200,['data'=>$data,'users'=>$users,'manage'=>$manage,'canReport'=>$canReport,'allReports'=>$allReports,'reportBranch'=>$scope,'activeBranch'=>$activeBranch,'reportBranches'=>$branches,'ownPunch'=>$ownPunch,'attendanceApplicable'=>!in_array($uid,$exempt,true),'attendanceExemptIds'=>$exempt,'canViewSalary'=>admin($u),'canEditIncentive'=>admin($u),'canDeleteLeave'=>admin($u),'canDecideOwnLeave'=>admin($u),'canDeleteAttendance'=>$canDeleteAttendance,'today'=>hrNow()->format('Y-m-d'),'balances'=>$balances]);
  }
  $p->beginTransaction();branchWriteLock($p,'hr:global');$emp=hrEmployee($p,$bid,$uid);$now=hrNow();$today=$now->format('Y-m-d');$rec=[];
  if($op==='save'){
