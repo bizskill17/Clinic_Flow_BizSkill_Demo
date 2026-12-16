@@ -2012,12 +2012,17 @@ function barChart(days,vals,today){
 /* =========================================================
    CLIENTS
    ========================================================= */
-var clientQ='', clientShow=100, clientT=null;
+var clientQ='', clientShow=100, clientT=null, clientBr='';
+/* a client's home branch: where they were added. Clients stay shared, so any branch can bill them. Older records without one belong to the main branch. */
+function clientBranchId(c){return (c&&c.homeBranchId)||'main'}
+function clientBranchName(c){var id=clientBranchId(c),b=BRANCHES.find(function(x){return x.id===id});return b?b.name:(id==='main'?'Main Branch':id)}
+function clientBranchOpts(cur){var o=BRANCHES.filter(function(b){return b.status!=='Inactive'||b.id===cur}).map(function(b){return [b.id,b.name]});if(cur&&!o.some(function(x){return x[0]===cur}))o.push([cur,clientBranchName({homeBranchId:cur})]);return o}
 SECTIONS.clients={
   mount:function(){
     work.innerHTML=head('Clients',impBtn('clients')+'<button class="btn" id="c-export">Export CSV</button><button class="btn primary w" id="c-add">Add client</button>')+
-      '<div class="toolbar"><div class="field grow"><label for="c-q">Search</label><input type="search" id="c-q" placeholder="Name, phone or email" value="'+esc(clientQ)+'"></div></div><div id="body"></div>';
+      '<div class="toolbar"><div class="field grow"><label for="c-q">Search</label><input type="search" id="c-q" placeholder="Name, phone or email" value="'+esc(clientQ)+'"></div>'+(BRANCHES.length>1||clientBr?'<div class="field"><label for="c-br">Branch</label><select id="c-br">'+optList([['','All branches']].concat(clientBranchOpts(clientBr)),clientBr)+'</select></div>':'')+'</div><div id="body"></div>';
     $('#c-q').addEventListener('input',function(e){clientQ=e.target.value;clientShow=100;clearTimeout(clientT);clientT=setTimeout(function(){SECTIONS.clients.update();bindCommon()},250)});
+    var cbr=$('#c-br');if(cbr)cbr.addEventListener('change',function(e){clientBr=e.target.value;clientShow=100;SECTIONS.clients.update();bindCommon()});
     $('#c-add').addEventListener('click',function(){editClient(null)});
     $('#c-export').addEventListener('click',exportClients);bindImport();
   },
@@ -2025,14 +2030,14 @@ SECTIONS.clients={
     var b=$('#body',work); if(!b) return;
     if(!ready()){b.innerHTML=loadingHTML();return}
     var st=dept==='spa'?clientStats():{}, q=norm(clientQ);
-    var list=S.clients.filter(function(c){return !q||norm(c.name+' '+c.phone+' '+c.email).indexOf(q)>=0}).sort(function(a,b){return byText(a.name,b.name)});
+    var list=S.clients.filter(function(c){return (!clientBr||clientBranchId(c)===clientBr)&&(!q||norm(c.name+' '+c.phone+' '+c.email).indexOf(q)>=0)}).sort(function(a,b){return byText(a.name,b.name)});
     if(!S.clients.length){b.innerHTML='<div class="empty"><strong>No clients yet</strong>Add a client to start billing them.</div>';return}
-    if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No client matches “'+esc(clientQ)+'”.</div>';return}
-    b.innerHTML='<div class="tbl"><table><thead><tr><th>Name</th><th>Phone</th><th>City</th>'+(dept==='spa'?'<th>Last visit</th><th class="num">Visits</th><th class="num">Billed</th><th class="num">Received</th><th class="num">Balance</th>':'<th>Email</th>')+'<th>Action</th></tr></thead><tbody>'+
-      list.slice(0,clientShow).map(function(c){var s=st[c.id];return '<tr><td><button class="link" data-client-view="'+esc(c.id)+'">'+esc(c.name)+'</button>'+(dept==='spa'&&c.email?'<div class="sub">'+esc(c.email)+'</div>':'')+'</td><td class="nowrap">'+esc(c.phone)+'</td><td>'+(function(){var l=cityLabel(c.cityId);return l.city?esc(l.city)+(l.state?'<div class="sub">'+esc(l.state)+'</div>':''):'<span class="sub">—</span>'})()+'</td>'+(dept==='spa'?'<td class="nowrap">'+(s.last?fmtDate(s.last):'<span class="sub">None</span>')+'</td><td class="num">'+s.n+'</td><td class="num">'+money(s.billed)+'</td><td class="num">'+money(s.received)+'</td><td class="num">'+balanceCell(s.acct)+'</td>':'<td>'+(c.email?esc(c.email):'<span class="sub">—</span>')+'</td>')+'<td><div class="row-acts w"><button class="btn sm" data-edit="'+esc(c.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(c.id)+'">Delete</button></div></td></tr>'}).join('')+
+    if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>'+(q?'No client matches “'+esc(clientQ)+'”'+(clientBr?' in '+esc(clientBranchName({homeBranchId:clientBr})):'')+'.':'No clients belong to '+esc(clientBranchName({homeBranchId:clientBr}))+' yet.')+'</div>';return}
+    b.innerHTML='<div class="tbl"><table><thead><tr><th>Name</th><th>Phone</th><th>City</th><th>Branch</th>'+(dept==='spa'?'<th>Last visit</th><th class="num">Visits</th><th class="num">Billed</th><th class="num">Received</th><th class="num">Balance</th>':'<th>Email</th>')+'<th>Action</th></tr></thead><tbody>'+
+      list.slice(0,clientShow).map(function(c){var s=st[c.id];return '<tr><td><button class="link" data-client-view="'+esc(c.id)+'">'+esc(c.name)+'</button>'+(dept==='spa'&&c.email?'<div class="sub">'+esc(c.email)+'</div>':'')+'</td><td class="nowrap">'+esc(c.phone)+'</td><td>'+(function(){var l=cityLabel(c.cityId);return l.city?esc(l.city)+(l.state?'<div class="sub">'+esc(l.state)+'</div>':''):'<span class="sub">—</span>'})()+'</td><td>'+esc(clientBranchName(c))+'</td>'+(dept==='spa'?'<td class="nowrap">'+(s.last?fmtDate(s.last):'<span class="sub">None</span>')+'</td><td class="num">'+s.n+'</td><td class="num">'+money(s.billed)+'</td><td class="num">'+money(s.received)+'</td><td class="num">'+balanceCell(s.acct)+'</td>':'<td>'+(c.email?esc(c.email):'<span class="sub">—</span>')+'</td>')+'<td><div class="row-acts w"><button class="btn sm" data-edit="'+esc(c.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(c.id)+'">Delete</button></div></td></tr>'}).join('')+
       '</tbody></table></div>'+(list.length>clientShow?'<div class="form-actions" style="justify-content:center"><button type="button" class="btn" id="c-more">Show more ('+Math.min(500,list.length-clientShow)+' of '+(list.length-clientShow).toLocaleString('en-IN')+' remaining)</button></div>':'');
     var cm=$('#c-more',b);if(cm)cm.onclick=function(){clientShow+=500;SECTIONS.clients.update();bindCommon()};
-    b.insertAdjacentHTML('afterbegin','<div class="count-line"><span>Total clients <strong>'+S.clients.length.toLocaleString('en-IN')+'</strong></span>'+(q?'<span>Matching “'+esc(clientQ)+'” <strong>'+list.length.toLocaleString('en-IN')+'</strong></span>':'')+'</div>');
+    b.insertAdjacentHTML('afterbegin','<div class="count-line"><span>Total clients <strong>'+S.clients.length.toLocaleString('en-IN')+'</strong></span>'+(q||clientBr?'<span>'+(clientBr?esc(clientBranchName({homeBranchId:clientBr})):'Matching')+(q?' “'+esc(clientQ)+'”':'')+' <strong>'+list.length.toLocaleString('en-IN')+'</strong></span>':'')+'</div>');
     $$('[data-edit]',b).forEach(function(x){x.onclick=function(){editClient(x.dataset.edit)}});
     $$('[data-del]',b).forEach(function(x){x.onclick=function(){deleteClient(x.dataset.del)}});
   }
@@ -2059,6 +2064,7 @@ function editClient(id,onSaved){
     '<div class="field"><label for="cf-gender">Gender</label><select id="cf-gender">'+optList([['','Not specified'],'Female','Male','Other'],c.gender||'')+'</select></div>'+
     '<div class="field"><label for="cf-dob">Date of birth</label><input type="date" id="cf-dob" value="'+esc(c.dob)+'"></div>'+
     '<div class="field"><label for="cf-anniv">Anniversary date</label><input type="date" id="cf-anniv" value="'+esc(c.anniv)+'"></div>'+
+    '<div class="field"><label for="cf-branch">Branch</label><select id="cf-branch">'+optList(clientBranchOpts(id?clientBranchId(c):ACTIVE_BRANCH),id?clientBranchId(c):ACTIVE_BRANCH)+'</select></div>'+
     '<div class="field"><label for="cf-wa">Send WhatsApp messages</label><select id="cf-wa">'+optList(['Yes','No'],c.waOff?'No':'Yes')+'</select></div>'+
     '<div class="field span2"><label for="cf-address">Address</label><textarea id="cf-address" rows="3">'+esc(c.address)+'</textarea></div>'+
     '<div class="field"><label for="cf-state">State</label><div id="cf-state-host"></div></div>'+
@@ -2098,7 +2104,7 @@ function editClient(id,onSaved){
         else { var dup=S.clients.find(function(x){return x.id!==id&&norm(x.name)===norm(name)&&String(x.phone||'').replace(/\D/g,'').slice(-10)===digits.slice(-10)}); if(dup) msg=digits?'A client with this name and phone number already exists.':'A client with this name and no phone number already exists. Add a phone number to tell them apart.'; }
         if(msg){err.textContent=msg;err.hidden=false;return}
         var now=new Date().toISOString();
-        var obj={id:id||newId('c'),name:name,phone:phone,email:v('email'),gender:v('gender'),dob:v('dob'),anniv:v('anniv'),waOff:v('wa')==='No',address:v('address'),cityId:selectedCity,stateId:selectedState,openingBal:r2(v('ob')),obType:v('obtype'),createdAt:c.createdAt||now,updatedAt:now};
+        var obj={id:id||newId('c'),name:name,phone:phone,email:v('email'),gender:v('gender'),dob:v('dob'),anniv:v('anniv'),waOff:v('wa')==='No',homeBranchId:v('branch')||ACTIVE_BRANCH,address:v('address'),cityId:selectedCity,stateId:selectedState,openingBal:r2(v('ob')),obType:v('obtype'),createdAt:c.createdAt||now,updatedAt:now};
         var btn=m.querySelector('[type=submit]'); btn.disabled=true;
         put('clients',obj).then(function(){
           closeModal(); toast(id?'Client updated':'Client added');
@@ -2121,7 +2127,7 @@ function viewClient(id){
     var c=clientById(id); if(!c){closeModal();return}
     var al=allocate(), pm=al.paid, inv=activeVouchers('invoices').filter(function(i){return i.clientId===id}).sort(sortInv), a=clientAccount(id,al);
     var recs=activeVouchers('receipts').filter(function(r){return r.clientId===id}).sort(function(x,y){return (y.date||'').localeCompare(x.date||'')||(+y.seq||0)-(+x.seq||0)});
-    m.innerHTML='<h2>'+esc(c.name)+'</h2><div class="doc-head"><dl class="kv"><dt>Phone</dt><dd>'+esc(c.phone)+'</dd>'+(c.email?'<dt>Email</dt><dd>'+esc(c.email)+'</dd>':'')+(c.gender?'<dt>Gender</dt><dd>'+esc(c.gender)+'</dd>':'')+(c.dob?'<dt>Birthday</dt><dd>'+fmtDate(c.dob)+'</dd>':'')+(c.anniv?'<dt>Anniversary</dt><dd>'+fmtDate(c.anniv)+'</dd>':'')+(c.address?'<dt>Address</dt><dd style="white-space:pre-line">'+esc(c.address)+'</dd>':'')+(cityLabel(c.cityId).city?'<dt>City</dt><dd>'+esc(cityLabel(c.cityId).city)+'</dd><dt>State</dt><dd>'+esc(cityLabel(c.cityId).state)+'</dd>':'')+'</dl>'+
+    m.innerHTML='<h2>'+esc(c.name)+'</h2><div class="doc-head"><dl class="kv"><dt>Phone</dt><dd>'+esc(c.phone)+'</dd><dt>Branch</dt><dd>'+esc(clientBranchName(c))+'</dd>'+(c.email?'<dt>Email</dt><dd>'+esc(c.email)+'</dd>':'')+(c.gender?'<dt>Gender</dt><dd>'+esc(c.gender)+'</dd>':'')+(c.dob?'<dt>Birthday</dt><dd>'+fmtDate(c.dob)+'</dd>':'')+(c.anniv?'<dt>Anniversary</dt><dd>'+fmtDate(c.anniv)+'</dd>':'')+(c.address?'<dt>Address</dt><dd style="white-space:pre-line">'+esc(c.address)+'</dd>':'')+(cityLabel(c.cityId).city?'<dt>City</dt><dd>'+esc(cityLabel(c.cityId).city)+'</dd><dt>State</dt><dd>'+esc(cityLabel(c.cityId).state)+'</dd>':'')+'</dl>'+
       (dept!=='spa'?'</div>':'<dl class="kv"><dt>Visits</dt><dd class="num">'+inv.length+'</dd>'+((+c.openingBal||0)>0?'<dt>Opening balance</dt><dd class="num">'+money(c.openingBal)+' <span class="sub">'+(c.obType==='Advance'?'advance':'receivable')+'</span></dd>':'')+'<dt>Billed</dt><dd class="num">'+money(a.billed)+'</dd><dt>Received</dt><dd class="num">'+money(a.received)+'</dd><dt>Balance</dt><dd class="num">'+balanceCell(a)+'</dd></dl></div>')+
       (dept!=='spa'?'':clientMemSection(id)+clientClubSection(id))+
       (dept!=='spa'?'':(inv.length?'<h3 class="sec-h">Invoices</h3><div class="tbl"><table><thead><tr><th>Invoice</th><th>Date</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></tr></thead><tbody>'+inv.map(function(i){var x=invInfo(i,pm);return '<tr><td><button class="link" data-inv="'+esc(i.id)+'">'+esc(i.no)+'</button></td><td class="nowrap">'+fmtDate(i.date)+'</td><td class="num">'+money(i.total)+'</td><td class="num">'+money(Math.max(0,x.bal))+'</td><td>'+statusPill(x.status)+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="hint">No invoices for this client yet.</p>')+
@@ -2141,8 +2147,8 @@ function viewClient(id){
 }
 function exportClients(){
   var st=clientStats();
-  saveFile('spa-clients-'+todayStr()+'.csv',csv([['Name','Phone','Email','Gender','Date of birth','Anniversary','Address','City','State','Opening balance','Opening type','Visits','Billed','Received','Balance due','Advance']].concat(
-    S.clients.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(c){var s=st[c.id];return [c.name,c.phone,c.email,c.gender,c.dob,c.anniv||'',c.address,cityLabel(c.cityId).city,cityLabel(c.cityId).state,+c.openingBal||0,(+c.openingBal||0)>0?(c.obType||'Receivable'):'',s.n,s.billed,s.received,s.due,s.advance]}))));
+  saveFile('spa-clients-'+todayStr()+'.csv',csv([['Name','Phone','Branch','Email','Gender','Date of birth','Anniversary','Address','City','State','Opening balance','Opening type','Visits','Billed','Received','Balance due','Advance']].concat(
+    S.clients.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(c){var s=st[c.id];return [c.name,c.phone,clientBranchName(c),c.email,c.gender,c.dob,c.anniv||'',c.address,cityLabel(c.cityId).city,cityLabel(c.cityId).state,+c.openingBal||0,(+c.openingBal||0)>0?(c.obType||'Receivable'):'',s.n,s.billed,s.received,s.due,s.advance]}))));
 }
 
 /* =========================================================
@@ -6610,7 +6616,7 @@ function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);if(!xlsxP
 var YESNO=['Yes','No'];
 var IMP={
   clients:{title:'Clients',file:'clients',prefix:'c',key:function(o){var p=String(o.phone||'').replace(/\D/g,'').slice(-10);return o.name?p+'|'+norm(o.name):''},keyLabel:'phone and name',
-    cols:[{k:'name',h:'Full name',req:1,ex:'Riya Sharma'},{k:'phone',h:'Phone',t:'phone',ex:'9876543210'},{k:'email',h:'Email',t:'email',ex:'riya@example.com'},{k:'gender',h:'Gender',t:'choice',ch:['Female','Male','Other'],ex:'Female'},
+    cols:[{k:'name',h:'Full name',req:1,ex:'Riya Sharma'},{k:'phone',h:'Phone',t:'phone',ex:'9876543210'},{k:'homeBranchId',h:'Branch',t:'branch',ex:'Main Branch'},{k:'email',h:'Email',t:'email',ex:'riya@example.com'},{k:'gender',h:'Gender',t:'choice',ch:['Female','Male','Other'],ex:'Female'},
       {k:'dob',h:'Date of birth',t:'date',ex:'1990-04-25'},{k:'anniv',h:'Anniversary date',t:'date',ex:''},{k:'address',h:'Address',ex:'12 MG Road'},{k:'cityId',h:'City',t:'ref',ref:'cities',stateCol:'_state',ex:'Guwahati'},{k:'_state',h:'State',t:'helper',ex:'Assam'},
       {k:'openingBal',h:'Opening balance',t:'number',ex:'0'},{k:'obType',h:'Balance type',t:'choice',ch:['Receivable','Advance'],def:'Receivable',ex:'Receivable'}]},
   services:{title:'Services',file:'services',prefix:'s',key:function(o){return norm(o.name)},keyLabel:'name',
@@ -6655,12 +6661,12 @@ var REF_PLURAL={cities:'cities',states:'states',categories:'service categories',
 function impTemplate(kind){
   var c=IMP[kind];
   loadXlsx().then(function(X){
-    var ws=X.utils.aoa_to_sheet([c.cols.map(function(x){return x.h}),c.cols.map(function(x){return x.ex||''})]);
+    var ws=X.utils.aoa_to_sheet([c.cols.map(function(x){return x.h}),c.cols.map(function(x){return x.t==='branch'?(activeBranch().name||x.ex):(x.ex||'')})]);
     ws['!cols']=c.cols.map(function(x){return {wch:Math.max(14,x.h.length+2)}});
     var wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,c.title.slice(0,31));
     saveFile(c.file+'-import-template.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   }).catch(function(){ /* Excel library unavailable: give a CSV template, which Excel opens too */
-    saveFile(c.file+'-import-template.csv',csv([c.cols.map(function(x){return x.h}),c.cols.map(function(x){return x.ex||''})]));
+    saveFile(c.file+'-import-template.csv',csv([c.cols.map(function(x){return x.h}),c.cols.map(function(x){return x.t==='branch'?(activeBranch().name||x.ex):(x.ex||'')})]));
   });
 }
 function impDate(v){
@@ -6725,6 +6731,7 @@ function impAnalyse(kind,aoa,opt){
       else if(t==='gst'){var g=+String(v).replace('%','');if(GST_RATES.indexOf(g)<0)errs.push('GST must be '+GST_RATES.join(', '));else o[col.k]=g}
       else if(t==='yesno'){var yn=norm(String(v));if(['yes','y','true','1'].indexOf(yn)>=0)o[col.k]=true;else if(['no','n','false','0'].indexOf(yn)>=0)o[col.k]=false;else errs.push(col.h+' must be Yes or No')}
       else if(t==='choice'){var ch=typeof col.ch==='function'?col.ch():col.ch, f=ch.find(function(x){return norm(x)===norm(String(v))});if(!f)errs.push(col.h+' must be one of: '+ch.join(', '));else o[col.k]=f}
+      else if(t==='branch'){var bn=norm(String(v)),bh=BRANCHES.find(function(x){return norm(x.name)===bn||norm(x.code)===bn||norm(x.id)===bn});if(!bh)errs.push('Branch “'+v+'” not found. Use a name from Masters › Branches');else o[col.k]=bh.id}
       else if(t==='date'){var dd=impDate(v);if(!dd||!impValidDate(dd))errs.push(col.h+' is not a date (use YYYY-MM-DD or DD-MM-YYYY)');else o[col.k]=dd}
       else if(t==='ref'){
         var name=String(v), extra=null, stName=col.stateCol?cell(col.stateCol):'', stId='';
@@ -6758,6 +6765,7 @@ function impBuild(kind,row){
   if(row.ex){obj=Object.assign({},row.ex);Object.keys(row.given).forEach(function(k){obj[k]=row.o[k]});obj.updatedAt=now}
   else{obj={id:newId(c.prefix)};c.cols.forEach(function(col){if(col.t==='helper')return;if(col.k in row.o)obj[col.k]=row.o[col.k];else if(col.def!==undefined)obj[col.k]=col.def;else if(col.t==='refs')obj[col.k]=[];else if(col.t==='number'||col.t==='int')obj[col.k]=col.k==='openingQty'?0:'';else obj[col.k]=''});obj.createdAt=now;obj.updatedAt=now}
   if(kind==='phItems'&&obj.secQty==='')delete obj.secQty;
+  if(kind==='clients'&&!obj.homeBranchId)obj.homeBranchId=row.ex?'main':ACTIVE_BRANCH; /* new rows with no Branch go to the branch you are in */
   if(kind==='users'){if(!row.ex)obj.mustChangePassword=true;if(!row.o.password)delete obj.password}
   if(c.after)c.after(obj);
   return obj;

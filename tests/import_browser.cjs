@@ -49,6 +49,14 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
  await addClient('Walk In Guest');assert.match(await page.locator('#cf-err').textContent(),/no phone number already exists/);await page.locator('.modal [data-x], .modal-close').first().click();
  await addClient('Phone Client Sister','9812345678');await page.locator('#cf').waitFor({state:'detached'});
  assert.equal((await list('spa_clients')).filter(c=>c.phone==='9812345678').length,2);
+ /* clients carry a home branch: the form defaults to the branch you are in, the import matches Branch by name or code */
+ assert.equal((await list('spa_clients')).find(c=>c.name==='Walk In Guest').homeBranchId,'main');
+ assert.equal((await list('spa_clients')).find(c=>c.name==='Phone Client').homeBranchId,'main');
+ await importCsv('clients','clients3.csv','Full name,Phone,Branch\nBranch Named Client,9811111111,main branch\nWrong Branch Client,9822222222,Nowhere\n',/1 new.*1 with errors/);
+ assert.equal((await list('spa_clients')).find(c=>c.name==='Branch Named Client').homeBranchId,'main');
+ assert.equal(await page.locator('table thead th',{hasText:'Branch'}).count(),1);
+ await page.locator('table tbody tr',{hasText:'Branch Named Client'}).waitFor();
+ await page.locator('#c-add').click();assert.equal(await page.locator('#cf-branch').inputValue(),'main');await page.locator('.modal [data-x]').first().click();
  assert.deepEqual(errors,[]);
  await browser.close();
  console.log('Import browser: expense categories, vendors and clients passed');
