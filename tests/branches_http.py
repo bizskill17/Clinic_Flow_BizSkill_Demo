@@ -116,7 +116,10 @@ api(ba,{'collection':'spa_users','id':'multipha'},method='DELETE',expected=403)
 api(a,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 api(ba,{'collection':'ph_items','id':'item1'},method='DELETE',expected=403)
 # Revoked/empty assignments and deactivated branches must not fall back to Main.
-put(a,'spa_users','missingphone',{'name':'Missing Phone','userId':'missingphone','role':'Pharmacy','status':'Active','branchIds':['main'],'password':'TestOnly123'},expected=403)
+# Phone and email are optional for staff, but a phone that is given must be 10 digits.
+put(a,'spa_users','badphone',{'name':'Bad Phone','userId':'badphone','phone':'12345','role':'Pharmacy','status':'Active','branchIds':['main'],'password':'TestOnly123'},expected=403)
+put(a,'spa_users','nophone',{'name':'No Phone','userId':'nophone','role':'Pharmacy','status':'Active','branchIds':['main'],'password':'TestOnly123'})
+api(a,{'collection':'spa_users','id':'nophone'},method='DELETE')
 put(a,'spa_users','multipleassign',{'name':'Multiple assignment','userId':'multipleassign','role':'Pharmacy','status':'Active','branchIds':['main','north'],'password':'TestOnly123'},expected=403)
 put(a,'spa_users','noaccess',{'name':'No access','userId':'noaccess','role':'Pharmacy','status':'Active','branchIds':[],'password':'TestOnly123'},expected=403)
 # The bundled startup response must match normal collection reads for every role.
