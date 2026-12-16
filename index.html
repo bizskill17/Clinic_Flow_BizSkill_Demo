@@ -3051,7 +3051,8 @@ SECTIONS.users=simpleMaster({
   search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+roleLabel(r.role)+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
     if(!o.branchIds||o.branchIds.length!==1)return 'Select one branch.';
-    if(!/^\S+@\S+\.\S+$/.test(o.email||''))return 'Enter a valid email address.';
+    if(o.email&&!/^\S+@\S+\.\S+$/.test(o.email))return 'Enter a valid email address, or leave it blank.';
+    if(o.phone&&!/^[0-9]{10}$/.test(o.phone))return 'Enter a valid 10-digit phone number, or leave it blank.';
     if(!id&&!o.password)return 'Enter a password for the new user.';
     if(o.password&&o.password.length<8)return 'Password must be at least 8 characters.';
     if(dupName('users',o,id))return 'A user with this name already exists.';
