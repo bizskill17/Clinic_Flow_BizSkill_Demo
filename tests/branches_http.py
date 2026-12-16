@@ -138,4 +138,17 @@ api(pha,{'action':'bootstrap'},branch='north',expected=403)
 report=api(a,{'action':'branch_dashboard'})
 check(len(report['branches'])==2,'dashboard contains all branches')
 check('spa_users' not in report['collections'],'dashboard excludes account details')
+# Job roles: Therapist and Front Desk get Aesthetics access; Housekeeping gets no module access.
+for uid,role in [('therapist1','Therapist'),('frontdesk1','Front Desk'),('housekeeping1','Housekeeping')]:
+ put(a,'spa_users',uid,{'name':role+' One','userId':uid,'phone':'9876500000','role':role,'status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'})
+for uid in ['therapist1','frontdesk1']:
+ api(login(uid),method='GET',query='?collection=ae_procedures')
+ api(login(uid),method='GET',query='?collection=ph_suppliers',expected=403)
+hk=login('housekeeping1')
+api(hk,method='GET',query='?collection=spa_clients',expected=403)
+api(hk,method='GET',query='?collection=ae_procedures',expected=403)
+api(hk,method='GET',query='?collection=exp_vendors',expected=403)
+put(hk,'exp_categories','hkcat',{'name':'Housekeeping cat'},expected=403)
+check(not any(c.startswith('exp_') for c in api(hk,{'action':'bootstrap'})['collections']),'housekeeping startup excludes expenses')
+put(a,'spa_users','badrole',{'name':'Bad Role','userId':'badrole','phone':'9876500001','role':'Gardener','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'},expected=400)
 print(f'PASS: {checks} branch API assertions',flush=True)
