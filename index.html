@@ -3070,7 +3070,7 @@ SECTIONS.users=simpleMaster({
   },
   usage:function(r){return (userLineCount(r.id,'performedBy')+userLineCount(r.id,'referredBy'))?r.name+' appears on invoices, so the record can’t be deleted. Set the status to Inactive instead.':''}
 });
-function userLineCount(id,field){var n=0;activeVouchers('invoices').concat(activeVouchers('redemptions')).forEach(function(i){(i.items||[]).forEach(function(it){if(it[field]===id)n++})});return n}
+function userLineCount(id,field){var n=0;activeVouchers('invoices').concat(activeVouchers('redemptions')).concat(activeVouchers('aeInvoices').map(function(v){return {items:v.lines}})).forEach(function(i){(i.items||[]).forEach(function(it){if(it[field]===id)n++})});return n}
 
 /* =========================================================
    BUSINESS DETAILS (one record, used on invoices and receipts)
@@ -5151,14 +5151,22 @@ function aiRenderPending(){
     aiRenderPending();aiRenderLines()}});
   var all=$('#af-addall'); if(all) all.onclick=function(){cons.forEach(function(c){addCon(c.id)});ses.forEach(function(s){addSes(s.id)});aiRenderPending();aiRenderLines()};
 }
+/* staff on an Aesthetics bill line, used for HR incentives (api/incentive.php) */
+function aiIsConsult(l){var pr=l.procId&&findIn('aeProcs',l.procId);return l.src==='con'||/consult/i.test((l.name||'')+' '+(pr?pr.name:''))}
+function aiStaffRecorded(l){var src=l.src==='con'?findIn('aeCons',l.srcId):l.src==='ses'?findIn('aeSessions',l.srcId):null;var ids=src?(src.staffIds||[]):[];return ids.length?'As recorded: '+ids.map(userName).filter(Boolean).join(', '):''}
+function aiStaffFields(l,i){
+  var perf=l.src==='qt'?'<div class="field"><label>Performed by</label><div class="ro-box" style="white-space:normal;height:auto;font-size:12px">Counted when each session is done</div></div>':'<div class="field"><label for="al-perf-'+i+'">Performed by</label><div class="h-perf"></div></div>';
+  var ref=aiIsConsult(l)?'<div class="field"><label>Referred by</label><div class="ro-box" style="white-space:normal;height:auto;font-size:12px">Not used for consultations</div></div>':'<div class="field"><label for="al-ref-'+i+'">Referred by</label><div class="h-ref"></div></div>';
+  return perf+ref;
+}
 function aiRenderLines(){
   var d=aiDraft, box=$('#af-lines'); if(!box) return;
   aiCombos=aiCombos.filter(function(c){return !c.line});
   if(!d.lines.length){box.innerHTML='<p class="hint" style="margin:0">'+(d.clientId?'Add items from the list above, or add another procedure.':'Choose the client to see what is waiting to be billed.')+'</p>';aiRenderTotals();return}
   box.innerHTML=d.lines.map(function(l,i){var c=aiCalc(l), fixed=l.src==='con'||l.src==='ses';
-    return '<div class="line" data-i="'+i+'"><div class="line-top" style="grid-template-columns:26px minmax(0,1fr) 32px"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
+    return '<div class="line" data-i="'+i+'"><div class="line-top"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       (l.src==='manual'?'<div class="field"><label for="al-proc-'+i+'">Procedure</label><div class="h-proc"></div></div>':'<div class="field"><label>Item</label><div class="ro-field" style="display:block;height:auto;white-space:normal;overflow-wrap:anywhere"><strong style="display:block">'+esc(l.name)+'</strong>'+(l.ref?'<span class="sub" style="display:block;margin-top:4px">'+esc(l.ref)+'</span>':'')+'</div></div>')+
-      '<button type="button" class="icon-btn al-del" aria-label="Remove item '+(i+1)+'">×</button></div>'+
+      aiStaffFields(l,i)+'<button type="button" class="icon-btn al-del" aria-label="Remove item '+(i+1)+'">×</button></div>'+
       '<div class="line-nums n8">'+
       '<div class="field"><label for="al-qty-'+i+'">'+(l.perUnit?esc((l.unitName||'units').replace(/^./,function(c){return c.toUpperCase()})):l.src==='qt'?'Sessions':'Qty')+'</label>'+(fixed?'<div class="ro-box">'+(l.perUnit?esc(l.qty):'1')+'</div>':'<input id="al-qty-'+i+'" class="al-qty num" type="number" min="1" step="1" value="'+esc(l.qty)+'">')+'</div>'+
       '<div class="field"><label for="al-rate-'+i+'">Rate</label><input id="al-rate-'+i+'" class="al-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'"></div>'+
@@ -5180,6 +5188,10 @@ function aiRenderLines(){
         missing:function(){return l.name},onChange:function(v){var pr=findIn('aeProcs',v);l.procId=v;if(pr){l.name=pr.name;l.sac=pr.sac||'';l.rate=+pr.price||0;l.gst=+pr.gst||0}aiRenderLines()}});
       cb.line=true; aiCombos.push(cb);
     }
+    if(row.querySelector('.h-perf')){var cp=combo(row.querySelector('.h-perf'),{id:'al-perf-'+i,placeholder:aiStaffRecorded(l)||'Select staff',value:l.performedBy||'',allowEmpty:true,emptyText:'Add staff in Masters › Users',
+      options:function(){return userOptions(l.performedBy)},missing:function(){return l.performedByName||''},onChange:function(v){l.performedBy=v;l.performedByName=userName(v)}});cp.line=true;aiCombos.push(cp)}
+    if(row.querySelector('.h-ref')){var cr=combo(row.querySelector('.h-ref'),{id:'al-ref-'+i,placeholder:'Select staff',value:l.referredBy||'',allowEmpty:true,emptyText:'Add staff in Masters › Users',
+      options:function(){return userOptions(l.referredBy)},missing:function(){return l.referredByName||''},onChange:function(v){l.referredBy=v;l.referredByName=userName(v)}});cr.line=true;aiCombos.push(cr)}
     var q=row.querySelector('.al-qty'); if(q) q.oninput=function(e){l.qty=+e.target.value||0;upd()};
     row.querySelector('.al-rate').oninput=function(e){l.rate=+e.target.value||0;upd()};
     row.querySelector('.al-pct').oninput=function(e){l.discPct=+e.target.value||0;upd()};
@@ -5241,7 +5253,7 @@ function aiSave(){
   if(!editing){pay=splitTotal(d);var pe=splitError(d,false);if(pe)return show(pe)}
   var now=new Date().toISOString(), seq=editing?d.seq:nextSeq(S.aeInvoices);
   var obj={id:d.id||newId('ai'),seq:seq,no:editing?d.no:branchPreviewNo('INV',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
-    lines:lines.map(function(l){var z=aiCalc(l);return Object.assign(l.perUnit?{perUnit:true,unitName:l.unitName||'units'}:{},{lid:l.lid,src:l.src,srcId:l.srcId||'',quoteId:l.quoteId||'',quoteLineId:l.quoteLineId||'',ref:l.ref||'',procId:l.procId||'',name:l.name,sac:l.sac||'',qty:+l.qty,rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:z.amount,disc:z.disc,net:z.net,tax:z.tax,total:z.total})}),
+    lines:lines.map(function(l){var z=aiCalc(l);return Object.assign(l.perUnit?{perUnit:true,unitName:l.unitName||'units'}:{},{lid:l.lid,src:l.src,srcId:l.srcId||'',quoteId:l.quoteId||'',quoteLineId:l.quoteLineId||'',ref:l.ref||'',procId:l.procId||'',name:l.name,sac:l.sac||'',qty:+l.qty,rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:z.amount,disc:z.disc,net:z.net,tax:z.tax,total:z.total,performedBy:l.src==='qt'?'':(l.performedBy||''),performedByName:l.src==='qt'?'':userName(l.performedBy),referredBy:aiIsConsult(l)?'':(l.referredBy||''),referredByName:aiIsConsult(l)?'':userName(l.referredBy)})}),
     amount:t.amount,discount:t.discount,net:t.net,tax:t.tax,otherDesc:String(d.otherDesc||'').trim(),other:t.other,otherGst:+d.otherGst||0,otherTax:t.otherTax,roundOn:!!d.roundOn,roundOff:t.roundOff,total:t.total,createdAt:d.createdAt||now,updatedAt:now};
   var btn=$('#ai-form [type=submit]'); btn.disabled=true;
   put('aeInvoices',obj).then(function(){
@@ -5262,7 +5274,7 @@ function viewAeInv(id,fallback){
     var al=allocate(), R=aiReceipts(v,al), x=R.x, g=gstSplit(r2((+v.tax||0)+(+v.otherTax||0)));
     m.innerHTML='<h2>Invoice '+esc(v.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Client</dt><dd><strong>'+esc(v.clientName)+'</strong> '+esc(v.clientPhone||'')+'</dd><dt>Date</dt><dd>'+fmtDate(v.date)+'</dd></dl><div style="text-align:right">'+statusPill(x.status)+'<div class="big" style="margin-top:6px">'+money(v.total)+'</div>'+(x.bal>0.004?'<div class="due">Balance '+money(x.bal)+'</div>':'')+'</div></div>'+
       '<div class="tbl"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Discount</th><th class="num">After discount</th><th class="num">GST</th><th class="num">Total</th></tr></thead><tbody>'+
-      (v.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+(l.ref?'<div class="sub">'+esc(l.ref)+'</div>':'')+'</td><td class="num">'+l.qty+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.net)+'</td><td class="num">'+money(l.tax)+' <span class="sub">('+l.gst+'%)</span></td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
+      (v.lines||[]).map(function(l){var st=staffLine(l);return '<tr><td>'+esc(l.name)+(l.ref?'<div class="sub">'+esc(l.ref)+'</div>':'')+(st?'<div class="sub">'+esc(st)+'</div>':'')+'</td><td class="num">'+l.qty+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.net)+'</td><td class="num">'+money(l.tax)+' <span class="sub">('+l.gst+'%)</span></td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
       '</tbody></table></div><div class="form-bottom" style="margin-top:12px"><div><div class="field" style="margin-top:8px"><label>Payments</label>'+
       (R.recs.length?R.recs.map(function(r){return '<div class="sub">'+fmtDate(r.date)+' · '+esc(r.no)+' · '+esc(r.mode)+(r.reference?' ('+esc(r.reference)+')':'')+' · <strong style="color:var(--ink)">'+money(r.amount)+'</strong></div>'}).join(''):'')+
       (R.fromAdv>0.004?'<div class="sub">Adjusted from advance / on-account payments · <strong style="color:var(--ink)">'+money(R.fromAdv)+'</strong></div>':'')+(!R.recs.length&&R.fromAdv<=0.004?'<div class="sub">None yet.</div>':'')+'</div></div>'+
@@ -7966,7 +7978,7 @@ function waInboxView(b){
 var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#view-aes'),org:$('#view-org'),hr:$('#view-hr')}, notice=$('#notice');
 var curView='home',routeReplacing=false;
 var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organization'};
-var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Users':'users','HR Settings':'settings'};
+var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
 var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
 function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/dashboard';if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
