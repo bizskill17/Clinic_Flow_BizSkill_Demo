@@ -144,5 +144,8 @@ for uid in ['therapist1','frontdesk1']:
 hk=login('housekeeping1')
 api(hk,method='GET',query='?collection=spa_clients',expected=403)
 api(hk,method='GET',query='?collection=ae_procedures',expected=403)
+api(hk,method='GET',query='?collection=exp_vendors',expected=403)
+put(hk,'exp_categories','hkcat',{'name':'Housekeeping cat'},expected=403)
+check(not any(c.startswith('exp_') for c in api(hk,{'action':'bootstrap'})['collections']),'housekeeping startup excludes expenses')
 put(a,'spa_users','badrole',{'name':'Bad Role','userId':'badrole','phone':'9876500001','role':'Gardener','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'},expected=400)
 print(f'PASS: {checks} branch API assertions',flush=True)

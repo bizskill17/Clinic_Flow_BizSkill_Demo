@@ -7397,7 +7397,7 @@ var SEQ_FLOOR={};
 /* expenses and vendor payments are partly hidden per user, so number them after the highest number on the server */
 function seqAfter(kind){var m=+SEQ_FLOOR[kind]||0;S[kind].forEach(function(x){m=Math.max(m,+x.seq||0)});SEQ_FLOOR[kind]=m+1;return m+1}
 function isMgr(){return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'}
-function myDeptName(){return CURRENT_USER&&!isMgr()?DEPT_NAME[{Spa:'spa',Aesthetics:'aes',Pharmacy:'pha'}[CURRENT_USER.role]]||'':''}
+function myDeptName(){return CURRENT_USER&&!isMgr()?DEPT_NAME[{Spa:'spa',Aesthetics:'aes',Therapist:'aes','Front Desk':'aes',Pharmacy:'pha'}[CURRENT_USER.role]]||'':''}
 function expCatsFor(cur){return S.expCats.filter(function(c){return (!c.adminOnly||isAdmin())&&((c.status||'Active')==='Active'||c.id===cur)}).sort(function(a,b){return byText(a.name,b.name)})}
 function expPaidNow(e){return !!e.paidNow}
 
