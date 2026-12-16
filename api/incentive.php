@@ -65,8 +65,10 @@ function hrIncRows(PDO $p,array $settings,string $month,callable $branchOk): arr
  $inv=hrIncDocs($p,'ae_invoices');$ses=hrIncDocs($p,'ae_sessions');$cons=hrIncDocs($p,'ae_consultations');$procs=hrIncDocs($p,'ae_procedures');
  $billedSes=[];$upfront=[];
  foreach($inv as $v)foreach($v['lines']??[] as $l){
-  if(($l['src']??'')==='ses'&&!empty($l['srcId']))$billedSes[$l['srcId']]=true;
-  if(($l['src']??'')==='qt'&&!empty($l['quoteLineId'])){$k=($l['quoteId']??'').'|'.$l['quoteLineId'];$upfront[$k]['qty']=($upfront[$k]['qty']??0)+(float)($l['qty']??0);$upfront[$k]['line']=$upfront[$k]['line']??$l;$upfront[$k]['inv']=$upfront[$k]['inv']??$v;}
+  // A per-unit session can be partly prepaid and partly billed by visit, so keep the billed units.
+  if(($l['src']??'')==='ses'&&!empty($l['srcId']))$billedSes[$l['srcId']]=!empty($l['perUnit'])?(is_float($billedSes[$l['srcId']]??null)?$billedSes[$l['srcId']]:0.0)+(float)($l['qty']??0):true;
+  // Each upfront bill keeps its own quantity and price; sessions use them up in invoice order.
+  if(($l['src']??'')==='qt'&&!empty($l['quoteLineId']))$upfront[($l['quoteId']??'').'|'.$l['quoteLineId']][]=['left'=>(float)($l['qty']??0),'line'=>$l,'inv'=>$v];
  }
  $rows=[];
  $add=function(array $base,array $ids,string $kind,string $branch,float $amount) use (&$rows,$users,$settings){
@@ -94,14 +96,20 @@ function hrIncRows(PDO $p,array $settings,string $month,callable $branchOk): arr
   }
  }
  // Sessions covered by an upfront bill: the first sessions of each quotation item up to the quantity billed upfront.
- $byLine=[];foreach($ses as $s)if(empty($billedSes[$s['id']])&&isset($upfront[($s['quoteId']??'').'|'.($s['quoteLineId']??'')]))$byLine[($s['quoteId']??'').'|'.($s['quoteLineId']??'')][]=$s;
+ $byLine=[];foreach($ses as $s)if(($billedSes[$s['id']]??null)!==true&&isset($upfront[($s['quoteId']??'').'|'.($s['quoteLineId']??'')]))$byLine[($s['quoteId']??'').'|'.($s['quoteLineId']??'')][]=$s;
  foreach($byLine as $k=>$list){
   usort($list,fn($a,$b)=>strcmp(($a['date']??'').($a['createdAt']??''),($b['date']??'').($b['createdAt']??'')));
-  $u=$upfront[$k];$l=$u['line'];$left=$u['qty'];$unit=(float)($l['rate']??0)*(1-min(100,max(0,(float)($l['discPct']??0)))/100);
+  $chunks=$upfront[$k];usort($chunks,fn($a,$b)=>strcmp(($a['inv']['date']??'').($a['inv']['no']??''),($b['inv']['date']??'').($b['inv']['no']??'')));$c=0;
   foreach($list as $s){
-   if($left<=0.0001)break;$take=!empty($l['perUnit'])?min($left,(float)($s['units']??0)):1;$left-=$take;
-   if(substr((string)($s['date']??''),0,7)!==$month)continue;$branch=branchOf($s);if(!$branchOk($branch))continue;
-   $add(['date'=>$s['date'],'docNo'=>($s['no']??$s['id']).' (on '.($u['inv']['no']??'').')','client'=>$s['clientName']??'','item'=>$s['procName']??($l['name']??'')],(array)($s['staffIds']??[]),'exec',$branch,round($unit*$take,2));
+   $need=!empty($chunks[0]['line']['perUnit'])?max(0,(float)($s['units']??0)-(float)($billedSes[$s['id']]??0)):1.0;
+   while($need>0.0001&&$c<count($chunks)){
+    $ch=&$chunks[$c];if($ch['left']<=0.0001){$c++;unset($ch);continue;}
+    $take=min($need,$ch['left']);$ch['left']-=$take;$need-=$take;$l=$ch['line'];$inv=$ch['inv'];unset($ch);
+    if(substr((string)($s['date']??''),0,7)!==$month)continue;$branch=branchOf($s);if(!$branchOk($branch))continue;
+    $unit=(float)($l['rate']??0)*(1-min(100,max(0,(float)($l['discPct']??0)))/100);
+    $add(['date'=>$s['date'],'docNo'=>($s['no']??$s['id']).' (on '.($inv['no']??'').')','client'=>$s['clientName']??'','item'=>$s['procName']??($l['name']??'')],(array)($s['staffIds']??[]),'exec',$branch,round($unit*$take,2));
+   }
+   if($c>=count($chunks))break;
   }
  }
  usort($rows,fn($a,$b)=>strcmp($a['name'],$b['name'])?:strcmp($a['date'],$b['date'])?:strcmp($a['docNo'],$b['docNo']));

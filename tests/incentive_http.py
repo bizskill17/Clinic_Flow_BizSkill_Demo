@@ -42,4 +42,7 @@ assert totals(d)['doctor']==round(525+50+45+200,2),kinds(d,'doctor')
 assert any(s['id']=='incentive' for s in call(admin,op='state')['data']['settings'])
 assert call(admin,op='state')['canEditIncentive'] is True and call(ba,op='state')['canEditIncentive'] is False
 call(admin,op='saveIncentive',data={'both':True})
+# per-unit: 4 of 6 units come from upfront bills (2 at 100 + 2 at 200), 2 units billed by visit (400): 5% of (200+400) + 5% of 400
+d=call(admin,op='incentives',month='2025-04',reportBranch='main')
+assert totals(d)['doctor']==round(0.05*600+0.05*400,2),kinds(d,'doctor')
 print(f'Incentive API: {checks} checks passed')

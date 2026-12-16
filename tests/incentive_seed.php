@@ -23,3 +23,8 @@ $f('ae_invoices','inc-inv1',['no'=>'INV-9001','date'=>'2025-03-15','branchId'=>'
 ]]);
 $f('ae_invoices','inc-inv2',['no'=>'INV-9002','date'=>'2025-03-16','branchId'=>'main','cancelled'=>true,'lines'=>[['src'=>'manual','name'=>'Peel','net'=>10000,'performedBy'=>'doctor']]]);
 $f('ae_invoices','inc-inv3',['no'=>'INV-9003','date'=>'2025-03-15','branchId'=>'north','lines'=>[['src'=>'manual','name'=>'Peel','net'=>2000,'performedBy'=>'doctor']]]);
+// Per-unit item prepaid on two bills at different prices (2 units at 100, 3 units at 200); one 6-unit session with 2 units billed by visit.
+$f('ae_sessions','inc-ses6',['no'=>'SES-9006','date'=>'2025-04-05','branchId'=>'main','procName'=>'Botox','staffIds'=>['doctor'],'units'=>6,'quoteId'=>'inc-q3','quoteLineId'=>'L3']);
+$f('ae_invoices','inc-inv4',['no'=>'INV-9004','date'=>'2025-04-01','branchId'=>'main','lines'=>[['src'=>'qt','quoteId'=>'inc-q3','quoteLineId'=>'L3','perUnit'=>true,'name'=>'Botox','qty'=>2,'rate'=>100,'net'=>200]]]);
+$f('ae_invoices','inc-inv5',['no'=>'INV-9005','date'=>'2025-04-02','branchId'=>'main','lines'=>[['src'=>'qt','quoteId'=>'inc-q3','quoteLineId'=>'L3','perUnit'=>true,'name'=>'Botox','qty'=>3,'rate'=>200,'net'=>600]]]);
+$f('ae_invoices','inc-inv6',['no'=>'INV-9006','date'=>'2025-04-06','branchId'=>'main','lines'=>[['src'=>'ses','srcId'=>'inc-ses6','perUnit'=>true,'name'=>'Botox','qty'=>2,'rate'=>200,'net'=>400]]]);
