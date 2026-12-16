@@ -15,7 +15,7 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cf-imp-'));
  async function list(col){return page.evaluate(async c=>{const r=await fetch('/api/index.php?collection='+c,{headers:{'X-Clinic-Branch':'main'}});return (await r.json()).records},col)}
- async function importCsv(route,file,body,expect){
+ async function importCsv(route,file,body,expect,noGo){
   await page.goto('http://127.0.0.1:8099/aesthetics/'+route);
   await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
   await page.locator('button[data-import]').click();
@@ -23,6 +23,7 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
   await page.locator('.imp-file input[type=file]').setInputFiles(p);
   await page.locator('.imp-sum').waitFor();
   assert.match(await page.locator('.imp-sum').textContent(),expect);
+  if(noGo){assert.equal(await page.locator('[data-go]').isDisabled(),true);await page.locator('.modal [data-x]').click();return}
   await page.locator('[data-go]').click();
   await page.locator('[data-go]').waitFor({state:'detached'});
  }
@@ -35,7 +36,20 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
  assert.equal(v.gstin,'18ACZFS6640K1Z5');assert.equal(v.pan,'ACZFS6640K');assert.equal(v.openingBal,0);assert.equal(v.status,'Active');
  assert.equal(vendors.some(x=>x.name==='Bad Vendor'),false);
  await page.locator('table tbody tr',{hasText:'Sneha Enterprise'}).waitFor();
+ /* clients: phone is optional; a bad phone and a repeated no-phone name are errors */
+ await importCsv('clients','clients.csv','Full name,Phone,Email\nNo Phone Client,,\nPhone Client,9812345678,\nBad Phone Client,12345,\nNo Phone Client,,\n',/2 new.*2 with errors/);
+ const clients=await list('spa_clients');
+ const np=clients.filter(c=>c.name==='No Phone Client');assert.equal(np.length,1);assert.equal(np[0].phone||'','');
+ assert.equal(clients.find(c=>c.name==='Phone Client').phone,'9812345678');assert.equal(clients.some(c=>c.name==='Bad Phone Client'),false);
+ await importCsv('clients','clients2.csv','Full name,Phone\nNo Phone Client,\nPhone Client,9812345678\n',/0 new.*2 skipped/,true);
+ /* the Add client form saves without a phone, but not a second phone-less client with the same name */
+ async function addClient(name,phone){await page.locator('#c-add').click();await page.locator('#cf-name').fill(name);if(phone)await page.locator('#cf-phone').fill(phone);await page.locator('#cf [type=submit]').click()}
+ await addClient('Walk In Guest');await page.locator('#cf').waitFor({state:'detached'});
+ assert.equal((await list('spa_clients')).find(c=>c.name==='Walk In Guest').phone,'');
+ await addClient('Walk In Guest');assert.match(await page.locator('#cf-err').textContent(),/no phone number already exists/);await page.locator('.modal [data-x], .modal-close').first().click();
+ await addClient('Phone Client Sister','9812345678');await page.locator('#cf').waitFor({state:'detached'});
+ assert.equal((await list('spa_clients')).filter(c=>c.phone==='9812345678').length,2);
  assert.deepEqual(errors,[]);
  await browser.close();
- console.log('Import browser: expense categories and vendors passed');
+ console.log('Import browser: expense categories, vendors and clients passed');
 })().catch(e=>{console.error(e);process.exit(1)});

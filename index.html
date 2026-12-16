@@ -2054,7 +2054,7 @@ function editClient(id,onSaved){
   var selectedCity=c.cityId||'', cityRecord=findIn('cities',selectedCity), selectedState=(cityRecord&&cityRecord.stateId)||c.stateId||'';
   openModal('<h2>'+(id?'Edit client':'Add client')+'</h2><form id="cf" novalidate><div class="f-grid">'+
     '<div class="field"><label for="cf-name">Full name <span class="req">*</span></label><input type="text" id="cf-name" value="'+esc(c.name)+'" autocomplete="off"></div>'+
-    '<div class="field"><label for="cf-phone">Phone <span class="req">*</span></label><input type="tel" id="cf-phone" inputmode="numeric" maxlength="10" minlength="10" pattern="[0-9]{10}" required value="'+esc(c.phone)+'" autocomplete="off"></div>'+
+    '<div class="field"><label for="cf-phone">Phone</label><input type="tel" id="cf-phone" inputmode="numeric" maxlength="10" minlength="10" pattern="[0-9]{10}" value="'+esc(c.phone)+'" autocomplete="off"></div>'+
     '<div class="field"><label for="cf-email">Email</label><input type="email" id="cf-email" value="'+esc(c.email)+'"></div>'+
     '<div class="field"><label for="cf-gender">Gender</label><select id="cf-gender">'+optList([['','Not specified'],'Female','Male','Other'],c.gender||'')+'</select></div>'+
     '<div class="field"><label for="cf-dob">Date of birth</label><input type="date" id="cf-dob" value="'+esc(c.dob)+'"></div>'+
@@ -2092,10 +2092,10 @@ function editClient(id,onSaved){
         var digits=phone.replace(/\D/g,'');
         var msg='';
         if(!name) msg='Enter the client’s name.';
-        else if(!/^[0-9]{10}$/.test(phone)) msg='Phone must contain exactly 10 digits (numbers only).';
+        else if(phone&&!/^[0-9]{10}$/.test(phone)) msg='Phone must contain exactly 10 digits (numbers only), or leave it blank.';
         else if(selectedCity&&(!findIn('cities',selectedCity)||findIn('cities',selectedCity).stateId!==selectedState)) msg='Choose a city from the selected state.';
         else if(v('ob')!==''&&(isNaN(+v('ob'))||+v('ob')<0)) msg='Opening balance must be 0 or more.';
-        else { var dup=S.clients.find(function(x){return x.id!==id&&String(x.phone||'').replace(/\D/g,'').slice(-10)===digits.slice(-10)}); if(dup) msg='This phone number already belongs to '+dup.name+'.'; }
+        else { var dup=S.clients.find(function(x){return x.id!==id&&norm(x.name)===norm(name)&&String(x.phone||'').replace(/\D/g,'').slice(-10)===digits.slice(-10)}); if(dup) msg=digits?'A client with this name and phone number already exists.':'A client with this name and no phone number already exists. Add a phone number to tell them apart.'; }
         if(msg){err.textContent=msg;err.hidden=false;return}
         var now=new Date().toISOString();
         var obj={id:id||newId('c'),name:name,phone:phone,email:v('email'),gender:v('gender'),dob:v('dob'),anniv:v('anniv'),waOff:v('wa')==='No',address:v('address'),cityId:selectedCity,stateId:selectedState,openingBal:r2(v('ob')),obType:v('obtype'),createdAt:c.createdAt||now,updatedAt:now};
@@ -2112,7 +2112,7 @@ function editClient(id,onSaved){
 function deleteClient(id){
   var c=clientById(id); if(!c) return;
   if(activeVouchers('invoices').some(function(i){return i.clientId===id})||activeVouchers('receipts').some(function(r){return r.clientId===id})||activeVouchers('phMoves').some(function(m){return m.clientId===id})||activeVouchers('phReceipts').some(function(r){return r.clientId===id})){toast(c.name+' has invoices or receipts, so the record can’t be deleted.');return}
-  confirmBox('Delete client?','Delete '+c.name+' ('+c.phone+')? This can’t be undone.','Delete client',function(){
+  confirmBox('Delete client?','Delete '+c.name+(c.phone?' ('+c.phone+')':'')+'? This can’t be undone.','Delete client',function(){
     remove('clients',id).then(function(){toast('Client deleted')}).catch(function(e){toast(errText(e))});
   });
 }
@@ -6609,8 +6609,8 @@ var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.j
 function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);if(!xlsxP)xlsxP=new Promise(function(res,rej){var sc=document.createElement('script');sc.src=XLSX_URL;sc.onload=function(){window.XLSX?res(window.XLSX):rej(new Error('Excel reader did not load.'))};sc.onerror=function(){xlsxP=null;rej(new Error('Excel reader could not load. Check your connection.'))};document.head.appendChild(sc)});return xlsxP}
 var YESNO=['Yes','No'];
 var IMP={
-  clients:{title:'Clients',file:'clients',prefix:'c',key:function(o){var p=String(o.phone||'').replace(/\D/g,'').slice(-10);return p?p+'|'+norm(o.name):''},keyLabel:'phone and name',
-    cols:[{k:'name',h:'Full name',req:1,ex:'Riya Sharma'},{k:'phone',h:'Phone',req:1,t:'phone',ex:'9876543210'},{k:'email',h:'Email',t:'email',ex:'riya@example.com'},{k:'gender',h:'Gender',t:'choice',ch:['Female','Male','Other'],ex:'Female'},
+  clients:{title:'Clients',file:'clients',prefix:'c',key:function(o){var p=String(o.phone||'').replace(/\D/g,'').slice(-10);return o.name?p+'|'+norm(o.name):''},keyLabel:'phone and name',
+    cols:[{k:'name',h:'Full name',req:1,ex:'Riya Sharma'},{k:'phone',h:'Phone',t:'phone',ex:'9876543210'},{k:'email',h:'Email',t:'email',ex:'riya@example.com'},{k:'gender',h:'Gender',t:'choice',ch:['Female','Male','Other'],ex:'Female'},
       {k:'dob',h:'Date of birth',t:'date',ex:'1990-04-25'},{k:'anniv',h:'Anniversary date',t:'date',ex:''},{k:'address',h:'Address',ex:'12 MG Road'},{k:'cityId',h:'City',t:'ref',ref:'cities',stateCol:'_state',ex:'Guwahati'},{k:'_state',h:'State',t:'helper',ex:'Assam'},
       {k:'openingBal',h:'Opening balance',t:'number',ex:'0'},{k:'obType',h:'Balance type',t:'choice',ch:['Receivable','Advance'],def:'Receivable',ex:'Receivable'}]},
   services:{title:'Services',file:'services',prefix:'s',key:function(o){return norm(o.name)},keyLabel:'name',
