@@ -6636,6 +6636,15 @@ var IMP={
     cols:[{k:'name',h:'Procedure name',req:1,ex:'Face Botox'},{k:'sac',h:'SAC code',t:'code',ex:'999312'},{k:'price',h:'Price before GST',t:'number',req:1,ex:'12000'},
       {k:'gst',h:'GST rate',t:'gst',def:18,ex:'18'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'},{k:'consent',h:'Consent form text',ex:''}],
     after:function(o){if(!o.consumables)o.consumables=[]}},
+  expCats:{title:'Expense Categories',file:'expense-categories',prefix:'xc',key:function(o){return norm(o.name)},keyLabel:'name',
+    cols:[{k:'name',h:'Category name',req:1,ex:'Rent'},{k:'visible',h:'Who can see these expenses',t:'choice',ch:['Everyone','Admin only'],def:'Everyone',ex:'Everyone'},
+      {k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}],
+    after:function(o){if('visible' in o){o.adminOnly=o.visible==='Admin only'&&isAdmin()}else o.adminOnly=!!o.adminOnly;delete o.visible}},
+  vendors:{title:'Vendors',file:'vendors',prefix:'vd',key:function(o){return norm(o.name)},keyLabel:'name',
+    cols:[{k:'name',h:'Vendor name',req:1,ex:'City Electricity Board'},{k:'phone',h:'Phone',ex:'9800000000'},{k:'gstin',h:'GSTIN',t:'upper',re:/^[0-9A-Z]{15}$/,reMsg:'GSTIN should be 15 letters and numbers',ex:'18ABCDE1234F1Z5'},
+      {k:'pan',h:'PAN',t:'upper',re:/^[A-Z]{5}[0-9]{4}[A-Z]$/,reMsg:'PAN should look like ABCDE1234F',ex:'ABCDE1234F'},{k:'openingBal',h:'Opening balance payable',t:'number',def:0,ex:'0'},
+      {k:'address',h:'Address',ex:'GS Road, Guwahati'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}],
+    after:function(o){if(o.openingBal==='')o.openingBal=0}},
   memPlans:{title:'Package Plans',file:'package-plans',prefix:'mp',key:function(o){return norm(o.name)},keyLabel:'name',
     cols:[{k:'name',h:'Plan name',req:1,ex:'Silver'},{k:'price',h:'Price before GST',t:'number',req:1,ex:'12000'},{k:'gst',h:'GST rate',t:'gst',def:18,ex:'18'},{k:'value',h:'Services worth before GST',t:'number',req:1,ex:'16000'},
       {k:'sac',h:'SAC code',t:'code',ex:''},{k:'validity',h:'Validity period',t:'int',req:1,ex:'12'},{k:'validityUnit',h:'Validity in',t:'choice',ch:['Months','Days'],def:'Months',ex:'Months'},
@@ -6707,7 +6716,7 @@ function impAnalyse(kind,aoa,opt){
       given[col.k]=1;
       var t=col.t||'text';
       if(t==='text') o[col.k]=String(v);
-      else if(t==='upper') o[col.k]=String(v).toUpperCase();
+      else if(t==='upper'){var up=String(v).replace(/\s/g,'').toUpperCase();if(col.re&&!col.re.test(up))errs.push(col.reMsg||col.h+' looks wrong');else o[col.k]=up}
       else if(t==='code'){var cd=String(v).replace(/\s/g,'');if(!/^\d{4,8}$/.test(cd))errs.push(col.h+' should be 4 to 8 digits');else o[col.k]=cd}
       else if(t==='phone'){var pv=String(v);if(!validContactPhone(pv))errs.push('Phone must contain exactly 10 digits (numbers only)');else o[col.k]=pv}
       else if(t==='email'){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v)))errs.push(col.h+' looks wrong');else o[col.k]=String(v)}
