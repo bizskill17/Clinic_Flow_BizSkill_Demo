@@ -62,16 +62,9 @@ await page.locator('#body').getByRole('cell', {
   exact: true
 }).waitFor({state: 'visible'});
 assert.match(await page.locator('#body').innerText(), /Browser User/);
-  // Branch changes require confirmation and reload the application.
-  // The confirmation is the app's own in-page dialog, not the browser's native one.
+  // Branch changes reload the application straight away, with no confirmation pop-up.
   page.once('dialog',d=>{throw new Error('Unexpected native dialog: '+d.message())});
-  await page.locator('#view-aes [data-branch-select]').selectOption('north');
-  await page.locator('#modal [role=dialog]').filter({hasText:'Switch branch?'}).waitFor();
-  await page.locator('#modal').getByRole('button',{name:'Cancel'}).click();
-  await page.locator('#modal').waitFor({state:'hidden'});
-  assert.notEqual(await page.locator('#view-aes [data-branch-select]').inputValue(),'north');
-  await page.locator('#view-aes [data-branch-select]').selectOption('north');
-  await Promise.all([page.waitForEvent('load'),page.locator('#modal').getByRole('button',{name:'Switch branch'}).click()]);
+  await Promise.all([page.waitForEvent('load'),page.locator('#view-aes [data-branch-select]').selectOption('north')]);
   await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  await page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='north');
  await page.locator('#btn-pha').click();
