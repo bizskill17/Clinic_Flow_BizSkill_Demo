@@ -62,7 +62,20 @@ const fs=require('node:fs');const os=require('node:os');const path=require('node
  const users=await list('spa_users');
  const nt=users.find(u=>u.userId==='norththera'),mf=users.find(u=>u.userId==='mainfront');
  assert.deepEqual(nt.branchIds,['north']);assert.deepEqual(mf.branchIds,['main']);assert.equal(users.some(u=>u.userId==='lostuser'),false);
+ /* procedures: optional Sub category column (import, form right after SAC code, list column) */
+ await importCsv('procedures','procs.csv','Procedure name,SAC code,Sub category,Price before GST,GST rate,Status\nTest Laser Face,999312,Laser,1000,18,Active\nTest Peel,,,500,18,Active\n',/2 new.*0 with errors/);
+ const procs=await list('ae_procedures');
+ assert.equal(procs.find(x=>x.name==='Test Laser Face').subCat,'Laser');assert.equal(procs.find(x=>x.name==='Test Peel').subCat||'','');
+ assert.equal(await page.locator('table thead th',{hasText:'Sub category'}).count(),1);
+ await page.locator('table tbody tr',{hasText:'Test Laser Face'}).waitFor();
+ await page.getByRole('button',{name:/Add procedure/}).first().click();
+ const ids=await page.locator('#mf .f-grid input, #mf .f-grid select').evaluateAll(els=>els.map(e=>e.id));
+ assert.equal(ids.indexOf('mf-subCat'),ids.indexOf('mf-sac')+1);
+ assert.deepEqual(await page.locator('#mfl-subCat option').evaluateAll(o=>o.map(x=>x.value)),['Laser']);
+ await page.locator('#mf-name').fill('Test Hydra Facial');await page.locator('#mf-price').fill('800');await page.locator('#mf-subCat').fill('Facials');
+ await page.locator('#mf [type=submit]').click();await page.locator('#mf').waitFor({state:'detached'});
+ assert.equal((await list('ae_procedures')).find(x=>x.name==='Test Hydra Facial').subCat,'Facials');
  assert.deepEqual(errors,[]);
  await browser.close();
- console.log('Import browser: expense categories, vendors, clients and users passed');
+ console.log('Import browser: expense categories, vendors, clients, users and procedures passed');
 })().catch(e=>{console.error(e);process.exit(1)});
