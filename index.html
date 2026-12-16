@@ -1498,7 +1498,7 @@ function permittedKeys(){
   var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
   if(CURRENT_USER.role==='Consultant/Doctor')return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
-  if(CURRENT_USER.role==='Aesthetics')return common.concat(['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
+  if(aesRole(CURRENT_USER.role))return common.concat(['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
   return common.concat(['phItems','phCats','phSuppliers','phMoves','phReceipts','receipts','phPays']);
 }
 function initMySqlStore(){
@@ -1822,6 +1822,8 @@ function confirmBox(title,text,yesLabel,onYes){
 }
 function head(title,actions){return '<div class="w-head"><h1>'+esc(title)+'</h1><div class="actions">'+(actions||'')+'<button class="btn sm" data-cancellation-history>Cancellation history</button></div></div>'+(bannerMsg?'<div class="banner" id="banner">'+esc(bannerMsg)+'</div>':'<div id="banner"></div>')}
 function loadingHTML(){return '<div class="empty">Loading records…</div>'}
+/* Therapist and Front Desk work with Aesthetics access; Housekeeping only uses HR self-service (attendance, leave). */
+function aesRole(role){return role==='Aesthetics'||role==='Therapist'||role==='Front Desk'}
 function roleLabel(role){return role==='Admin'?'Super Admin':(role||'')}
 function optList(arr,sel){return arr.map(function(v){var val=Array.isArray(v)?v[0]:v,lab=Array.isArray(v)?v[1]:v;return '<option value="'+esc(val)+'"'+(String(val)===String(sel)?' selected':'')+'>'+esc(lab)+'</option>'}).join('')}
 
@@ -3040,7 +3042,7 @@ SECTIONS.users=simpleMaster({
     {id:'userId',label:'User ID',req:true,max:40},
     {id:'email',label:'Email',type:'email',req:true,max:120},
     {id:'password',label:'Password',type:'password',reqNew:true,max:128},
-    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy']).map(function(role){return [role,roleLabel(role)]})}},
+    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']).map(function(role){return [role,roleLabel(role)]})}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',req:true,max:10},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
@@ -6619,7 +6621,7 @@ var IMP={
   cities:{title:'Cities',file:'cities',prefix:'ci',key:function(o){return norm(o.name)+'|'+o.stateId},keyLabel:'name and state',cols:[{k:'name',h:'City name',req:1,ex:'Guwahati'},{k:'stateId',h:'State',t:'ref',ref:'states',req:1,ex:'Assam'}]},
   users:{title:'Users',file:'users',prefix:'u',key:function(o){return norm(o.userId)},keyLabel:'User ID',single:true,
     cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',req:1,t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
-      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
+      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']),ex:'Aesthetics'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   phCats:{title:'Item Categories',file:'item-categories',prefix:'pc',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Tablets'}]},
   phItems:{title:'Items',file:'items',prefix:'pi',key:function(o){return norm(o.name)},keyLabel:'name',
     cols:[{k:'name',h:'Item name',req:1,ex:'Paracetamol 500mg'},{k:'categoryId',h:'Category',t:'ref',ref:'phCats',ex:'Tablets'},{k:'unit',h:'Unit',t:'choice',ch:function(){return PH_UNITS},def:'Strip',ex:'Strip'},{k:'secQty',h:'Secondary qty per unit',t:'int',ex:'10'},
@@ -7997,13 +7999,13 @@ $$('.mgroup').forEach(function(t){var sub=$('#'+t.getAttribute('aria-controls'))
 
 function roleKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return null;
-  if(CURRENT_USER.role==='HR')return [];
+  if(CURRENT_USER.role==='HR'||CURRENT_USER.role==='Housekeeping')return [];
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(CURRENT_USER.role==='Consultant/Doctor'){var acc=Array.isArray(CURRENT_USER.access)?CURRENT_USER.access:[];return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}).filter(function(k){return acc.indexOf(k)>=0}))}
-  if(CURRENT_USER.role==='Aesthetics')return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
+  if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
-function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((CURRENT_USER.role==='Aesthetics'||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
+function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((aesRole(CURRENT_USER.role)||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
   var keys=roleKeys();
   $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':b.id==='btn-hr'?'hr':b.id==='btn-org'?'org':'pha')});
