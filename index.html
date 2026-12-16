@@ -2922,7 +2922,7 @@ function simpleMaster(cfg){
         if(f.type==='number') return fc+lab+'<input type="number" id="mf-'+f.id+'"'+(f.allowNeg?'':' min="0"')+' step="'+(f.step||'0.01')+'" value="'+esc(v)+'"'+(f.placeholderText?' placeholder="'+esc(f.placeholderText)+'"':'')+'>'+(f.hint?'<span class="hint">'+esc(f.hint)+'</span>':'')+'</div>';
         var inputType=f.type==='email'?'email':(f.type==='password'?'password':'text');
         var inputValue=f.type==='password'?'':v;
-        return fc+lab+'<input type="'+inputType+'" id="mf-'+f.id+'" value="'+esc(inputValue)+'"'+(f.max?' maxlength="'+f.max+'"':'')+(f.upper?' style="text-transform:uppercase"':'')+(f.placeholderText?' placeholder="'+esc(f.placeholderText)+'"':'')+' autocomplete="'+(f.type==='password'?'new-password':'off')+'"></div>';
+        return fc+lab+'<input type="'+inputType+'" id="mf-'+f.id+'" value="'+esc(inputValue)+'"'+(f.max?' maxlength="'+f.max+'"':'')+(f.upper?' style="text-transform:uppercase"':'')+(f.placeholderText?' placeholder="'+esc(f.placeholderText)+'"':'')+(f.suggest?' list="mfl-'+f.id+'"':'')+' autocomplete="'+(f.type==='password'?'new-password':'off')+'">'+(f.suggest?'<datalist id="mfl-'+f.id+'">'+f.suggest().map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>':'')+'</div>';
       }).join('')+
       '</div>'+(cfg.kind==='users'?'<section id="mf-attendance" style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px"><p class="sub">Loading attendance details…</p></section>':'')+'<p class="err" id="mf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">'+(id?'Save changes':'Add '+esc(cfg.singular))+'</button></div></form>',cfg.color,!!cfg.wide||cfg.kind==='users',function(m){
         m.querySelector('[data-x]').onclick=closeModal;
@@ -3790,11 +3790,12 @@ SECTIONS['ae-proc-cats']=simpleMaster({
   usage:function(r){var n=S.aeProcs.filter(function(p){return p.categoryId===r.id}).length;return n?r.name+' is used by '+n+' procedure'+(n===1?'':'s')+', so it can’t be deleted.':''}
 });
 SECTIONS['ae-proc-master']=simpleMaster({
-  kind:'aeProcs',prefix:'ap',title:'Procedures',singular:'procedure',singularCap:'Procedure',color:'--m11',searchPh:'Procedure name or SAC',wide:true,
+  kind:'aeProcs',prefix:'ap',title:'Procedures',singular:'procedure',singularCap:'Procedure',color:'--m11',searchPh:'Procedure name, SAC or sub category',wide:true,
   emptyText:'Add the procedures you offer with their price and GST.',
   fields:[
     {id:'name',label:'Procedure name',req:true,max:120,span2:true},
     {id:'sac',label:'SAC code',max:8},
+    {id:'subCat',label:'Sub category',max:60,placeholderText:'e.g. Laser hair removal',suggest:function(){var seen={};return S.aeProcs.map(function(p){return (p.subCat||'').trim()}).filter(function(x){var k=norm(x);if(!x||seen[k])return false;seen[k]=1;return true}).sort(byText)}},
     {id:'price',label:'Price before GST (₹) · per session, or per unit',type:'number',req:true},
     {id:'gst',label:'GST rate',type:'select',noBlank:true,def:'18',options:function(){return GST_RATES.map(function(g){return [String(g),g+'%']})}},
     {id:'billing',label:'Billed',type:'select',noBlank:true,def:'Per session',options:function(){return ['Per session','Per unit']}},
@@ -3804,10 +3805,10 @@ SECTIONS['ae-proc-master']=simpleMaster({
     {id:'consent',label:'Consent form text',type:'rich',hint:'Use the buttons for bold, headings and lists. Leave empty to use the standard text.'},
     {id:'eduPdfs',label:'Educational content (PDFs)',type:'pdfs',legacy:'eduPdf'},
     {id:'consumables',label:'Consumables used (internal)',type:'consumables',dk:'aes',copyLabel:'Copy from procedure',copyOptions:function(id){return procCopyOptions(id)}}],
-  cols:[{h:'Procedure',text:function(r){return r.name}},{h:'SAC',text:function(r){return r.sac||''}},
+  cols:[{h:'Procedure',text:function(r){return r.name}},{h:'SAC',text:function(r){return r.sac||''}},{h:'Sub category',text:function(r){return r.subCat||''}},
     {h:'Price',num:true,text:function(r){return r.price===''||r.price==null?'':money(r.price)}},{h:'GST',num:true,text:function(r){return (r.gst==null?'':r.gst+'%')}},
     {h:'Price incl. GST',num:true,text:function(r){return r.price===''||r.price==null?'':money((+r.price)*(1+(+r.gst||0)/100))}},{h:'Billed',text:function(r){return procPU(r)?'Per '+(r.unitName?r.unitName.replace(/s$/,''):'unit'):'Per session'}},{h:'Status',text:function(r){return r.status||'Active'}}],
-  search:function(r){return r.name+' '+(r.sac||'')},sort:function(a,b){return byText(a.name,b.name)},
+  search:function(r){return r.name+' '+(r.sac||'')+' '+(r.subCat||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
     o.gst=+o.gst||0;
     if(o.sac&&!/^\d{4,8}$/.test(o.sac)) return 'SAC code should be 4 to 8 digits.';
@@ -6651,7 +6652,7 @@ var IMP={
       {k:'address',h:'Address',ex:'Fancy Bazaar'},{k:'cityId',h:'City',t:'ref',ref:'cities',stateCol:'_state',ex:'Guwahati'},{k:'_state',h:'State',t:'helper',ex:'Assam'},{k:'openingBal',h:'Opening balance',t:'number',neg:1,ex:'0'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   aeCats:{title:'Procedure Categories',file:'procedure-categories',prefix:'ac',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Injectables'}]},
   aeProcs:{title:'Procedures',file:'procedures',prefix:'ap',key:function(o){return norm(o.name)},keyLabel:'name',
-    cols:[{k:'name',h:'Procedure name',req:1,ex:'Face Botox'},{k:'sac',h:'SAC code',t:'code',ex:'999312'},{k:'price',h:'Price before GST',t:'number',req:1,ex:'12000'},
+    cols:[{k:'name',h:'Procedure name',req:1,ex:'Face Botox'},{k:'sac',h:'SAC code',t:'code',ex:'999312'},{k:'subCat',h:'Sub category',ex:'Injectables'},{k:'price',h:'Price before GST',t:'number',req:1,ex:'12000'},
       {k:'gst',h:'GST rate',t:'gst',def:18,ex:'18'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'},{k:'consent',h:'Consent form text',ex:''}],
     after:function(o){if(!o.consumables)o.consumables=[]}},
   expCats:{title:'Expense Categories',file:'expense-categories',prefix:'xc',key:function(o){return norm(o.name)},keyLabel:'name',
