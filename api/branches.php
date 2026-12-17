@@ -226,7 +226,9 @@ function branchContext(PDO $p, array $u): array {
     if(admin($u) && in_array(DEFAULT_BRANCH,$available,true))$id=DEFAULT_BRANCH;
     else foreach(branchUserIds($u) as $assigned)if(in_array($assigned,$available,true)){$id=$assigned;break;}
     if($id==='')$id=$rows[0]['id']??'';
-    return ['branches'=>$rows,'defaultBranchId'=>$id];
+    // Names of every branch, for labels only (a client's home branch can be one the user does not work in).
+    $names=[];foreach(branchRows($p) as $b)$names[$b['id']]=(string)($b['name']??$b['id']);
+    return ['branches'=>$rows,'defaultBranchId'=>$id,'branchNames'=>$names];
 }
 function branchActionGuard(PDO $p, string $action): void {
     $public=['login','logout','me','brand','pay_page','wa_webhook'];
