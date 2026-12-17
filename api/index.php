@@ -23,7 +23,7 @@ function save(PDO $p,string $c,string $id,array $d,bool $cancelling=false,?array
   $q=$p->prepare('SELECT data FROM docs WHERE collection=? AND id=? FOR UPDATE');$q->execute([$c,$id]);$stored=$q->fetchColumn();$old=$stored===false?[]:(json_decode((string)$stored,true)?:[]);
   $attendanceDetails=null;if($c==='spa_users'&&array_key_exists('attendanceDetails',$d)){if(!$actor||!is_array($d['attendanceDetails']))throw new DomainException('Invalid attendance details.');$attendanceDetails=$d['attendanceDetails'];unset($d['attendanceDetails']);}
   $d=branchPrepareSave($p,$c,$id,$d,$old,$actor);
-  if($actor!==null&&$c==='emi_settlements'&&$stored===false)emiCheckSettlement($p,$id,$d);
+  if($actor!==null&&$c==='emi_settlements'&&$stored===false){emiCheckSettlement($p,$id,$d);$related=array_merge($related,emiBookCost($p,$actor,$id,$d));}
   if($c==='spa_users'&&$actor!==null){$phone=trim((string)($d['phone']??''));if($phone!==''&&!preg_match('/^[0-9]{10}$/D',$phone))throw new DomainException('Enter a valid 10-digit phone number, or leave it blank.');$d['phone']=$phone;}
   if($actor!==null&&$stored===false&&$c==='ae_appointments'&&isDoc($actor))throw new DomainException('Doctors can view appointments only.');if($actor!==null&&$c==='ae_line_events'&&in_array((string)($d['action']??''),['qtclose','qtreopen','stop','unstop'],true)&&!manager($actor))throw new DomainException('Only Admin or Manager can close or stop a treatment.');if($actor!==null&&$c==='ae_consultations')$d['createdById']=$stored===false?(string)($actor['id']??''):(string)($old['createdById']??'');if($actor!==null&&$stored!==false&&!branchCanEdit($actor,$c)&&!($c==='ae_consultations'&&!$cancelling&&empty($old['cancelled'])&&empty($d['cancelled'])&&($old['status']??'')==='In progress'&&($old['createdById']??'')!==''&&(string)$old['createdById']===(string)($actor['id']??''))&&!($c==='ae_consultations'&&isDoc($actor)&&!$cancelling&&empty($old['cancelled'])&&empty($d['cancelled'])&&in_array((string)($actor['id']??''),array_map('strval',(array)($old['staffIds']??[])),true)&&in_array((string)($actor['id']??''),array_map('strval',(array)($d['staffIds']??[])),true)))throw new DomainException('Only Admin can edit existing records, including bulk imports.');
   if($actor!==null&&$stored===false&&!admin($actor)&&is_string($d['date']??null)&&preg_match('/^\d{4}-\d{2}-\d{2}$/',$d['date'])&&$d['date']<(new DateTime('now',new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'))throw new DomainException('Only Admin can enter a back date. Please use today’s date.');
@@ -52,6 +52,23 @@ function emiCheckSettlement(PDO $p,string $id,array $d):void{
  if((float)$d['received']>$fin+0.004)throw new DomainException('The amount received can’t be more than the financed amount.');
  $q=$p->prepare("SELECT id,data FROM docs WHERE collection='emi_settlements'");$q->execute();
  foreach($q as $row){if($row['id']===$id)continue;$s=json_decode($row['data'],true)?:[];if(!empty($s['cancelled']))continue;if(array_intersect($ids,array_map('strval',(array)($s['receiptIds']??[]))))throw new DomainException('One of these EMI payments is already settled in '.($s['no']??'another settlement').'. Refresh the page.');}
+}
+/* The finance cost (financed minus received) is booked as an expense in the same transaction as its settlement. */
+function emiBookCost(PDO $p,array $actor,string $id,array &$d):array{
+ $cost=round((float)($d['financed']??0)-(float)($d['received']??0),2);$d['costExpenseId']='';if($cost<=0.004)return [];
+ $name='EMI subvention (finance cost)';$cat=null;$q=$p->prepare("SELECT id,data FROM docs WHERE collection='exp_categories'");$q->execute();
+ foreach($q as $row){$x=json_decode($row['data'],true)?:[];if(strcasecmp(trim((string)($x['name']??'')),$name)===0){$x['id']=$row['id'];$cat=$x;break;}}
+ $now=gmdate('Y-m-d\TH:i:s.000\Z');$out=[];
+ if(!$cat){$cat=['name'=>$name,'adminOnly'=>false,'status'=>'Active','createdAt'=>$now,'updatedAt'=>$now];$cid='xc'.bin2hex(random_bytes(8));save($p,'exp_categories',$cid,$cat,false,$actor);$cat['id']=$cid;$out[]=['collection'=>'exp_categories','record'=>$cat];}
+ $g=(float)($d['gstPct']??0);$gst=$g>0?round($cost*$g/(100+$g),2):0.0;$lender=(string)($d['lenderName']??'the lender');
+ $dept=in_array((string)($d['costDept']??''),['Spa','Aesthetics','Pharmacy','Common'],true)?(string)$d['costDept']:'Aesthetics';
+ $eid='ex'.bin2hex(random_bytes(8));
+ $e=['date'=>(string)($d['date']??''),'dept'=>$dept,'catId'=>$cat['id'],'catName'=>$cat['name'],'adminOnly'=>!empty($cat['adminOnly']),'vendorId'=>'','vendorName'=>'','payee'=>$lender,'billNo'=>(string)($d['no']??''),
+  'amount'=>round($cost-$gst,2),'gst'=>$g,'tax'=>$gst,'total'=>$cost,'paidNow'=>true,'mode'=>'Other','reference'=>'Kept by '.$lender,'bank'=>'','billFile'=>null,
+  'note'=>'EMI subvention kept by '.$lender.' in settlement '.($d['no']??''),'emiSettleId'=>$id,'createdAt'=>$now,'updatedAt'=>$now,'createdBy'=>(string)($actor['name']??'')];
+ save($p,'exp_expenses',$eid,$e,false,$actor);$d['costExpenseId']=$eid;
+ $e=branchProject('exp_expenses',branchRaw($p,'exp_expenses',$eid),branchCurrent($p,$actor));$e['id']=$eid;$out[]=['collection'=>'exp_expenses','record'=>$e];
+ return $out;
 }
 if(defined('CLINIC_ATTENDANCE_ONLY')){require_once __DIR__.'/attendance_google.php';attendanceDispatch($pdo,$cfg,$action,$in,$method);respond(403,['error'=>'Attendance access only.']);}
 if($action==='hr'){require_once __DIR__.'/hr.php';hrHandle($pdo,me($pdo),$in,$method);}

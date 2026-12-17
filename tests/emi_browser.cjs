@@ -80,6 +80,7 @@ const SHOTS=process.env.CF_SHOTS||'';
  const ex=(await list('exp_expenses')).find(e=>e.emiSettleId===st.id);
  assert.ok(ex,'finance cost expense saved');assert.equal(+ex.total,2800);assert.equal(ex.catName,'EMI subvention (finance cost)');
  await go('emi-finance');await page.locator('#body table').first().waitFor();assert.equal(await tileVal('Due from lenders'),'₹0');await shot('6-emi-finance-settled');
+ await go('dashboard');assert.match(await page.locator('.tile',{hasText:'Collected in'}).first().locator('.s').textContent(),/₹22,200 from lenders/);
  // the server refuses a second settlement of the same receipt
  const dup=await post('emi_settlements','dup1',{date:today,lenderId:emi.emi.lenderId,receiptIds:[emi.id],received:100});
  assert.match(dup,/already settled/);
