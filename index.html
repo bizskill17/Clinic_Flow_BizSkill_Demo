@@ -1855,7 +1855,7 @@ function optList(arr,sel){return arr.map(function(v){var val=Array.isArray(v)?v[
 
 /* downloads */
 /* CSV names say what was exported: Department-Page-Branch.csv, e.g. Aesthetics-Invoices-Guwahati.csv (PKJ, 17 Dec 2026: no date).
-   o.dept overrides the department, o.branch the branch ('' leaves it out); o.date adds a chosen period (Work Report). */
+   o.dept overrides the department, o.branch the branch ('' leaves it out); no dates or periods (PKJ). */
 function fileSafe(t){return String(t==null?'':t).replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'')}
 function exportName(page,o){o=o||{};
   var d=o.dept!=null?o.dept:({spa:'Spa',aes:'Aesthetics',pha:'Pharmacy',hr:'HR'}[dept]||'');
@@ -7921,7 +7921,7 @@ function wrExport(){
   sum.push(st?['Total',T.sessions,T.cons,r2(T.units),T.clientN,r2(T.value),'']:['Total',T.sessions+T.cons,T.clientN,r2(T.units),r2(T.value),'']);
   var det=[['Date','Type','Number','Client','Procedure','Performed by','Units','Unit','Value before GST','Billing']].concat(d.entries.map(function(e){
     return [e.date,e.type,e.no||'',e.clientName,e.proc,e.staff.map(function(id){return wrStaffName(id,e)}).join(', ')||e.staffText||'',e.units||'',e.unitName,r2(e.value),e.how]}));
-  saveFile(exportName('Work Report '+(st?'by staff':'by procedure'),{dept:'Aesthetics',date:(wrF.from||'start')+' to '+(wrF.to||todayStr())}),csv(sum.concat([[]],det)));
+  saveFile(exportName('Work Report '+(st?'by staff':'by procedure'),{dept:'Aesthetics'}),csv(sum.concat([[]],det)));
 }
 
 /* ---------- Expense report ---------- */

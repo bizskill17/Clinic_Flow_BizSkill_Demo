@@ -31,8 +31,8 @@ const assert=require('node:assert/strict');
  ];
  for(const [path,btn,re] of cases){const n=await name(path,btn);assert.match(n,re,path+' gave '+n);assert.doesNotMatch(n,/^spa-/i);assert.doesNotMatch(n,/\d{4}-\d{2}-\d{2}/,'no date in '+n)}
  const hr=await name('/hr/monthly-sheet','[data-hr="export"]');
- assert.match(hr,/^HR-Monthly-[A-Za-z0-9_-]+-\d{4}-\d{2}\.csv$/,'HR monthly gave '+hr);
- assert.doesNotMatch(hr,/-main-/,'HR uses the branch name, not its id');
+ assert.match(hr,/^HR-Monthly-[A-Za-z0-9_-]+\.csv$/,'HR monthly gave '+hr);
+ assert.doesNotMatch(hr,/\d{4}-\d{2}/,'no month in '+hr);assert.doesNotMatch(hr,/-main\./,'HR uses the branch name, not its id');
  assert.deepEqual(errors,[]);
  await browser.close();
  console.log('csv names ok ('+inv+', '+hr+')');
