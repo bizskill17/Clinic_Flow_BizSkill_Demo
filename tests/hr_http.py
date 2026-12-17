@@ -26,6 +26,7 @@ call(ba,branch='north',op='state',ok=False)
 assert call(ba,op='state')['manage']
 assert all(e['userId']=='northpharmacy' for e in call(north,branch='north',op='state')['data']['employees'])
 assert any(e['userId']=='northpharmacy' and e.get('automatic') for e in call(admin,op='state')['data']['employees'])
+st=call(admin,op='state');assert [b['id'] for b in st['reportBranches']][0]=='main','HR branch list starts with the branch with most clients'
 save('settings',dict(lat=26,lng=91,radius=100))
 call(staff,op='punch',type='in',location={},ok=False)
 a=call(staff,op='punch',type='in',location=dict(lat=27,lng=91,accuracy=900))['record'];assert a['inAt'].endswith('+05:30')

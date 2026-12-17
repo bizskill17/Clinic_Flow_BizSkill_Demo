@@ -24,7 +24,7 @@ function attendanceGoogleRequest(string $url, array $headers=[], ?array $post=nu
     return $result;
 }
 function attendanceBranches(PDO $p,array $u): array {
-    $rows=array_values(array_filter(branchRows($p),fn($b)=>in_array($b['id'],branchUserIds($u),true)&&branchAllowed($p,$u,$b['id'])&&($b['status']??'Active')==='Active'));
+    $rows=array_values(array_filter(branchSortByClients($p,branchRows($p)),fn($b)=>in_array($b['id'],branchUserIds($u),true)&&branchAllowed($p,$u,$b['id'])&&($b['status']??'Active')==='Active'));
     $branches=array_map(fn($b)=>['id'=>$b['id'],'name'=>$b['name']??$b['id']],$rows);
     $ids=array_column($branches,'id');$default='';
     foreach(branchUserIds($u) as $id)if(in_array($id,$ids,true)){$default=$id;break;}
