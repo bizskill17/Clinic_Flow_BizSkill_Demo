@@ -51,3 +51,4 @@ node tests/cheque_browser.cjs
 python3 tests/incentive_http.py
 node tests/payment_speed_browser.cjs
 node tests/table_drag_browser.cjs
+node tests/csv_names_browser.cjs
