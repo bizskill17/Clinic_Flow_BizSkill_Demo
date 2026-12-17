@@ -52,7 +52,7 @@ if($action==='branch_dashboard'){
  $u=me($pdo);if(!admin($u))respond(403,['error'=>'Only Main Admin can view all branches.']);session_write_close();
  $all=[];$q=$pdo->query('SELECT collection,id,data FROM docs ORDER BY updated_at ASC');
  foreach($q as $r){if(!in_array($r['collection'],$cols,true)||in_array($r['collection'],['spa_users','wa_log','wa_inbox'],true))continue;$d=json_decode($r['data'],true)?:[];$d['id']=$r['id'];$all[$r['collection']][]=$d;}
- respond(200,['branches'=>branchRows($pdo),'collections'=>$all]);
+ respond(200,['branches'=>branchSortByClients($pdo,branchRows($pdo)),'collections'=>$all]);
 }
 branchActionGuard($pdo,$action);
 if($action==='pay_page'&&isset($_GET['qr'])){$qi=(string)(waDoc($pdo,'pay_qr','main')['img']??'');if(!preg_match('#^data:image/(png|jpeg|webp);base64,(.+)$#',$qi,$m)){http_response_code(404);header('Content-Type: text/plain');echo 'No QR image.';exit;}

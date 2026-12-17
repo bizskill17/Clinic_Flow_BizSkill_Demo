@@ -161,5 +161,6 @@ put(a,'spa_users','badrole',{'name':'Bad Role','userId':'badrole','phone':'98765
 check(api(a,{'action':'branch_context'})['branches'][0]['id']=='main','main has most clients, so it is listed first')
 for i in (1,2):put(a,'spa_clients','order'+str(i),{'name':'Order Client '+str(i),'phone':'900000010'+str(i),'homeBranchId':'north'})
 check([b['id'] for b in api(a,{'action':'branch_context'})['branches']][:2]==['north','main'],'branch with more clients comes first')
+check([b['id'] for b in api(a,{'action':'branch_dashboard'})['branches']][:2]==['north','main'],'Organization dashboard uses the same branch order')
 for i in (1,2):api(a,{'collection':'spa_clients','id':'order'+str(i)},method='DELETE')
 print(f'PASS: {checks} branch API assertions',flush=True)
