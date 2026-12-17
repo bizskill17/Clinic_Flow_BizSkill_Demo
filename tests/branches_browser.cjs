@@ -67,6 +67,10 @@ assert.match(await page.locator('#body').innerText(), /Browser User/);
   await Promise.all([page.waitForEvent('load'),page.locator('#view-aes [data-branch-select]').selectOption('north')]);
   await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  await page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='north');
+ // The switch keeps the person on the page they were on, not the homepage.
+ assert.equal(new URL(page.url()).pathname,'/aesthetics/users');
+ assert.equal(await page.locator('#view-aes').isVisible(),true);
+ await page.locator('#back-home-aes').click();
  await page.locator('#btn-pha').click();
  await page.locator('#nav-pha .mgroup').filter({hasText:'Masters'}).click();
  await page.locator('#nav-pha [data-key="ph-items"]').click();
