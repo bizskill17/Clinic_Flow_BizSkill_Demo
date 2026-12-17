@@ -154,5 +154,7 @@ check(not any(c.startswith('exp_') for c in api(hk,{'action':'bootstrap'})['coll
 northusers={u['id'] for u in get(northaes,'spa_users',branch='north')}
 check({'doctor','therapist1'}<=northusers,'doctors and therapists of other branches are visible for appointments')
 check(not {'frontdesk1','housekeeping1','pharmacy'}&northusers,'other branch non-doctor staff stay hidden')
+nu={u['id']:u for u in get(northaes,'spa_users',branch='north')}
+check(nu['doctor'].get('branchIds')==['main'] and nu['admin'].get('branchIds')==['main'],'other-branch staff keep their real branch, not the current one')
 put(a,'spa_users','badrole',{'name':'Bad Role','userId':'badrole','phone':'9876500001','role':'Gardener','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'},expected=400)
 print(f'PASS: {checks} branch API assertions',flush=True)

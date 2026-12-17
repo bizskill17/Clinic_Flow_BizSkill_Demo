@@ -280,8 +280,11 @@ function branchReadRecord(PDO $p,array $u,string $c,string $id,array $d,string $
     if($c==='spa_users'){
         unset($d['passwordHash'],$d['mustChangePassword']);
         if(!manager($u)||(branchAdmin($u)&&(admin($d)||array_diff(branchUserIds($d),branchUserIds($u))))){
+            /* Keep the person's real branch: doctors, therapists and admins of other branches are
+               visible for appointments, and must not look like staff of the current branch. */
+            $real=branchUserIds($d);
             $d=array_intersect_key($d,array_flip(['id','name','role','status','signature']));
-            $d['branchIds']=[$bid];$d['assignmentReadOnly']=true;
+            $d['branchIds']=$real;$d['assignmentReadOnly']=true;
         }
         if(isset($d['access'])&&!is_array($d['access']))$d['access']=[];
     }
