@@ -47,4 +47,5 @@ python3 tests/hr_http.py
 node tests/branches_browser.cjs
 node tests/hr_browser.cjs
 node tests/import_browser.cjs
+node tests/cheque_browser.cjs
 python3 tests/incentive_http.py
