@@ -8,7 +8,7 @@ function hrIncDefaults(): array {
  $rates=[];foreach(HR_INC_ROLES as $role)$rates[$role]=['con'=>0,'exec'=>0,'sale'=>3];
  $rates['Consultant/Doctor']=['con'=>75,'exec'=>5,'sale'=>3];
  $rates['Therapist']=['con'=>0,'exec'=>3,'sale'=>3];
- return ['id'=>'incentive','rates'=>$rates,'branchRates'=>[],'both'=>true,'addToSalary'=>false];
+ return ['id'=>'incentive','rates'=>$rates,'branchRates'=>[],'both'=>true];
 }
 
 function hrIncSettings(array $settingsRows): array {
@@ -16,7 +16,7 @@ function hrIncSettings(array $settingsRows): array {
  foreach($settingsRows as $r)if(($r['id']??'')==='incentive'){
   foreach(HR_INC_ROLES as $role)foreach(HR_INC_KINDS as $k)if(isset($r['rates'][$role][$k])&&is_numeric($r['rates'][$role][$k]))$d['rates'][$role][$k]=(float)$r['rates'][$role][$k];
   $d['branchRates']=is_array($r['branchRates']??null)?$r['branchRates']:[];
-  $d['both']=($r['both']??true)!==false;$d['addToSalary']=!empty($r['addToSalary']);
+  $d['both']=($r['both']??true)!==false;
   if(isset($r['updatedAt']))$d['updatedAt']=$r['updatedAt'];
  }
  return $d;
@@ -38,7 +38,7 @@ function hrIncClean(array $in,array $branchIds): array {
    foreach(HR_INC_KINDS as $k){$v=hrIncPct($kinds[$k]??null);if($v!==null)$out['branchRates'][(string)$bid][$role][$k]=$v;}
   }
  }
- $out['both']=!empty($in['both']);$out['addToSalary']=!empty($in['addToSalary']);
+ $out['both']=!empty($in['both']);
  return $out;
 }
 
