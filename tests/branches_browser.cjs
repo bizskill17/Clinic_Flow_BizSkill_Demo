@@ -32,6 +32,14 @@ const assert=require('node:assert/strict');
  assert.match(await page.locator('#branch-dash-body').innerText(),/North Branch/);
  assert.match(await page.locator('#branch-kpi').innerText(),/1,800/);
  assert.equal(await page.locator('#branch-kpi .panel').count(),8);
+ // Each card opens the records behind its number.
+ await page.locator('#branch-kpi [data-kpi="billing"]').click();
+ await page.locator('#modal .modal h2').filter({hasText:'Billing'}).waitFor();
+ assert.ok(await page.locator('#modal tbody tr').count()>=2);
+ assert.match(await page.locator('#modal').innerText(),/North Branch/);
+ if(process.env.CF_SCREENSHOTS)await page.screenshot({path:process.env.CF_SCREENSHOTS+'/branch-card-details.png'});
+ await page.locator('#modal [data-x]').click();await page.locator('#modal').waitFor({state:'hidden'});
+ for(const k of ['collected','outstanding','expenses','appointments','sessions','pending','low']){await page.locator('#branch-kpi [data-kpi="'+k+'"]').click();await page.locator('#modal .modal h2').waitFor();await page.locator('#modal [data-x]').click();await page.locator('#modal').waitFor({state:'hidden'});}
  assert.equal(await page.locator('#branch-dash-body .branch-insights .panel').count(),2);
  await page.reload();
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
