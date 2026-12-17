@@ -206,6 +206,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--wc);outline-offs
 
 /* Tables */
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.tbl.can-drag{cursor:grab}.tbl.dragging,.tbl.dragging *{cursor:grabbing!important;user-select:none!important}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);white-space:nowrap}
 td{padding:10px 12px;border:1px solid var(--line);vertical-align:middle}
@@ -8290,6 +8291,35 @@ function startApp(){
 
 function initAuth(){authCall('me').then(function(x){CURRENT_USER=x.user;startApp();if(CURRENT_USER.mustChangePassword)passwordDialog();}).catch(function(){authOverlay();});}
 initAuth();
+})();
+</script>
+<script>
+/* Drag-to-scroll for every table: hold the mouse button on a wide (or tall) table and move to scroll it.
+   Works for tables drawn later too (one listener on the document). Mouse only: touch already scrolls.
+   Clicks on buttons, links, inputs and selected text keep working; a drag never fires a click. */
+(function(){
+  var SKIP='a,button,input,select,textarea,label,summary,[contenteditable],[role=button],.combo-list';
+  var drag=null,justDragged=false;
+  function box(el){var t=el&&el.closest&&el.closest('.tbl');return t&&(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+1)?t:null}
+  document.addEventListener('pointerover',function(e){
+    if(e.pointerType!=='mouse')return;var t=e.target.closest&&e.target.closest('.tbl');
+    if(t)t.classList.toggle('can-drag',!!box(t));
+  });
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType!=='mouse'||e.button!==0)return;
+    var t=box(e.target);if(!t||e.target.closest(SKIP))return;
+    drag={t:t,x:e.clientX,y:e.clientY,l:t.scrollLeft,s:t.scrollTop,moved:false};
+  });
+  document.addEventListener('pointermove',function(e){
+    if(!drag)return;if(!(e.buttons&1)){end();return}
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved){if(Math.abs(dx)<5&&Math.abs(dy)<5)return;drag.moved=true;drag.t.classList.add('dragging');var sel=window.getSelection&&window.getSelection();if(sel)sel.removeAllRanges()}
+    drag.t.scrollLeft=drag.l-dx;drag.t.scrollTop=drag.s-dy;e.preventDefault();
+  });
+  function end(){if(!drag)return;if(drag.moved){drag.t.classList.remove('dragging');justDragged=true;setTimeout(function(){justDragged=false},0)}drag=null}
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);window.addEventListener('blur',end);
+  document.addEventListener('click',function(e){if(justDragged){e.preventDefault();e.stopPropagation();justDragged=false}},true);
+  document.addEventListener('selectstart',function(e){if(drag&&drag.moved)e.preventDefault()});
 })();
 </script>
 
