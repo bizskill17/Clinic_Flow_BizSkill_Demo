@@ -49,3 +49,4 @@ node tests/hr_browser.cjs
 node tests/import_browser.cjs
 node tests/cheque_browser.cjs
 python3 tests/incentive_http.py
+node tests/payment_speed_browser.cjs

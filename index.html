@@ -1442,7 +1442,8 @@ function fmtDate(s){return s?String(s).replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$
 function daysSince(s){var t=nowIST();t=new Date(t.getFullYear(),t.getMonth(),t.getDate());return Math.max(0,Math.round((t-parseD(s))/86400000))}
 function newId(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function pad(n){return String(n).padStart(4,'0')}
-function byText(a,b){return String(a).localeCompare(String(b),'en',{sensitivity:'base'})}
+var BY_TEXT=typeof Intl!=='undefined'&&Intl.Collator?new Intl.Collator('en',{sensitivity:'base'}):null;
+function byText(a,b){return BY_TEXT?BY_TEXT.compare(String(a),String(b)):String(a).localeCompare(String(b),'en',{sensitivity:'base'})}
 function norm(s){return String(s||'').toLowerCase()}
 
 var MODES=['Cash','UPI','Card','Cheque','Bank transfer','Other'];
@@ -1729,6 +1730,15 @@ function clientAccount(cid,al){
   allReceipts().forEach(function(r){if(r.clientId===cid)received+=+r.amount||0});
   activeVouchers('phMoves').forEach(function(m){if(m.type==='Return'&&m.clientId===cid)received+=+m.total||0});
   return {billed:r2(billed),received:r2(received),due:r2(due),advance:r2(al.advance[cid]||0)};
+}
+/* Every client's account in one pass (same figures as clientAccount). Used by pickers that list all clients. */
+function clientAccounts(al){
+  al=al||allocate(); var acc={};
+  function get(cid){return acc[cid]||(acc[cid]={billed:0,received:0,due:0})}
+  allBills().forEach(function(b){var a=get(b.clientId);if(!b.opening)a.billed+=b.total;a.due+=Math.max(0,r2(b.total-(al.paid[b.id]||0)))});
+  allReceipts().forEach(function(r){if(r.clientId)get(r.clientId).received+=+r.amount||0});
+  activeVouchers('phMoves').forEach(function(m){if(m.type==='Return'&&m.clientId)get(m.clientId).received+=+m.total||0});
+  return function(cid){var a=acc[cid]||{billed:0,received:0,due:0};return {billed:r2(a.billed),received:r2(a.received),due:r2(a.due),advance:r2(al.advance[cid]||0)}};
 }
 function billInfo(b,al){if(b&&b.cancelled)return {paid:0,bal:0,status:'cancelled'};var paid=r2((al||allocate()).paid[b.id]||0),bal=r2(b.total-paid);return {paid:paid,bal:bal,status:bal<=0.004?'paid':(paid>0?'partial':'unpaid')}}
 function countOf(n,t,noun){return n+' of '+t+' '+noun}
@@ -2768,7 +2778,7 @@ function recordPayment(billId,clientId,opts){
     '<div class="field span2"><div id="pf-split"></div></div>'+
     '<div class="field"><label for="pf-date">Date</label><input type="date" id="pf-date" value="'+todayStr()+'"></div>'+
     '</div><p class="hint" id="pf-due"></p><div id="pf-ledger"></div><p class="err" id="pf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save receipt</button></div></form>','--m5',false,function(m){
-      var sel=m.querySelector('#pf-inv'), payments=null, due=m.querySelector('#pf-due');
+      var sel=m.querySelector('#pf-inv'), payments=null, due=m.querySelector('#pf-due'), clientOpts=null;
       function billsOf(al){return allBills().filter(function(b){return b.clientId===st.client&&!b.opening&&(billInfo(b,al).bal>0.004||b.id===st.bill)}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')})}
       function fill(){
         var al=allocate(), list=billsOf(al);
@@ -2784,7 +2794,7 @@ function recordPayment(billId,clientId,opts){
         else{if(setAmt&&payments)payments.setAmount(a.due>0?a.due:'');due.textContent=a.due>0.004?'Total due from this client (all departments): '+money(a.due)+'. The payment settles the oldest bills first; any extra is kept as an advance.':(a.advance>0.004?'This client already has an advance of '+money(a.advance)+'. This payment adds to it.':'Nothing is due. This payment is kept as an advance for future bills.')}
       }
       combo(m.querySelector('#pf-client-host'),{id:'pf-client',label:'Client',placeholder:'Type to search name or phone',value:st.client,
-        options:function(){var al=allocate();return S.clients.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(c){var a=clientAccount(c.id,al);return [c.id,c.name,c.phone+(a.due>0.004?' · due '+money0(a.due):(a.advance>0.004?' · advance '+money0(a.advance):''))]})},
+        options:function(){if(clientOpts)return clientOpts;var acct=clientAccounts();return clientOpts=S.clients.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(c){var a=acct(c.id);return [c.id,c.name,c.phone+(a.due>0.004?' · due '+money0(a.due):(a.advance>0.004?' · advance '+money0(a.advance):''))]})},
         onChange:function(v){st.client=v;st.bill='';fill()}});
       sel.onchange=function(){st.bill=sel.value;info(true)};
       payments=mountSplit(m.querySelector('#pf-split'),st,function(){var al=allocate(),b=st.bill&&allBills().find(function(x){return x.id===st.bill});return b?Math.max(0,billInfo(b,al).bal):(st.client?clientAccount(st.client,al).due:0)});
