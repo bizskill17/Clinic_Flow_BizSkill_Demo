@@ -224,6 +224,9 @@ function branchFileAllowed(PDO $p, array $u, string $id): bool {
 }
 function branchContext(PDO $p, array $u): array {
     $rows=array_values(array_filter(branchRows($p),fn($b)=>admin($u)||branchAllowed($p,$u,$b['id'])));
+    // Branch dropdowns list the branch with the most clients first (PKJ, 17 Dec 2026). No home branch = main.
+    $counts=[];foreach($p->query("SELECT COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(data,'$.homeBranchId')),'null'),'') b,COUNT(*) n FROM docs WHERE collection='spa_clients' GROUP BY b") as $r)$counts[$r['b']===''?DEFAULT_BRANCH:$r['b']]=($counts[$r['b']===''?DEFAULT_BRANCH:$r['b']]??0)+(int)$r['n'];
+    usort($rows,fn($x,$y)=>($counts[$y['id']]??0)<=>($counts[$x['id']]??0) ?: strcasecmp((string)($x['name']??''),(string)($y['name']??'')));
     $available=array_column($rows,'id');$id='';
     if(admin($u) && in_array(DEFAULT_BRANCH,$available,true))$id=DEFAULT_BRANCH;
     else foreach(branchUserIds($u) as $assigned)if(in_array($assigned,$available,true)){$id=$assigned;break;}
