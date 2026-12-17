@@ -1512,7 +1512,7 @@ function permittedKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return Object.keys(COL).filter(function(k){return k!=='waInbox'});
   var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
-  if(CURRENT_USER.role==='Consultant/Doctor')return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
+  if(isDoctor())return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
   if(aesRole(CURRENT_USER.role))return common.concat(['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
   return common.concat(['phItems','phCats','phSuppliers','phMoves','phReceipts','receipts','phPays']);
 }
@@ -1752,7 +1752,8 @@ function conDone(c){return !!c&&c.status!=='In progress'}
 function docOwnsCon(id){var c=id&&findIn('aeCons',id);if(!c||c.cancelled||!CURRENT_USER)return false;
   if(isDoctor()&&(c.staffIds||[]).indexOf(CURRENT_USER.id)>=0)return true;
   return !conDone(c)&&!!c.createdById&&c.createdById===CURRENT_USER.id}
-function isDoctor(){return !!(CURRENT_USER&&CURRENT_USER.role==='Consultant/Doctor')}
+/* Therapist works exactly like Consultant/Doctor: same pages, same rights, only their own records */
+function isDoctor(){return !!(CURRENT_USER&&(CURRENT_USER.role==='Consultant/Doctor'||CURRENT_USER.role==='Therapist'))}
 /* a Consultant/Doctor is always on their own appointments and sessions, so they keep seeing them */
 function meIfDoc(list){list=list||[];return isDoctor()&&CURRENT_USER.id&&list.indexOf(CURRENT_USER.id)<0?list.concat(CURRENT_USER.id):list}
 function nextSeq(list){return list.reduce(function(n,r){return Math.max(n,+r.seq||0)},0)+1}
@@ -1846,7 +1847,7 @@ function confirmBox(title,text,yesLabel,onYes){
 }
 function head(title,actions){return '<div class="w-head"><h1>'+esc(title)+'</h1><div class="actions">'+(actions||'')+'<button class="btn sm" data-cancellation-history>Cancellation history</button></div></div>'+(bannerMsg?'<div class="banner" id="banner">'+esc(bannerMsg)+'</div>':'<div id="banner"></div>')}
 function loadingHTML(){return '<div class="empty">Loading records…</div>'}
-/* Therapist and Front Desk work with Aesthetics access; Housekeeping only uses HR self-service (attendance, leave). */
+/* Front Desk works with Aesthetics access (Therapist too for the department, but isDoctor() narrows it to the doctor pages); Housekeeping only uses HR self-service (attendance, leave). */
 function aesRole(role){return role==='Aesthetics'||role==='Therapist'||role==='Front Desk'}
 function roleLabel(role){return role==='Admin'?'Super Admin':(role||'')}
 function optList(arr,sel){return arr.map(function(v){var val=Array.isArray(v)?v[0]:v,lab=Array.isArray(v)?v[1]:v;return '<option value="'+esc(val)+'"'+(String(val)===String(sel)?' selected':'')+'>'+esc(lab)+'</option>'}).join('')}
@@ -8081,7 +8082,7 @@ function roleKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return null;
   if(CURRENT_USER.role==='HR'||CURRENT_USER.role==='Housekeeping')return [];
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
-  if(CURRENT_USER.role==='Consultant/Doctor'){return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}))}
+  if(isDoctor()){return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}))}
   if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
