@@ -2012,13 +2012,14 @@ function barChart(days,vals,today){
 /* =========================================================
    CLIENTS
    ========================================================= */
-var clientQ='', clientShow=100, clientT=null, clientBr='';
+var clientQ='', clientShow=100, clientT=null, clientBr=null; /* null until first opened: then it starts on the branch chosen at the top right */
 /* a client's home branch: where they were added. Clients stay shared, so any branch can bill them. Older records without one belong to the main branch. */
 function clientBranchId(c){return (c&&c.homeBranchId)||'main'}
 function clientBranchName(c){var id=clientBranchId(c),b=BRANCHES.find(function(x){return x.id===id});return b?b.name:(id==='main'?'Main Branch':id)}
 function clientBranchOpts(cur){var o=BRANCHES.filter(function(b){return b.status!=='Inactive'||b.id===cur}).map(function(b){return [b.id,b.name]});if(cur&&!o.some(function(x){return x[0]===cur}))o.push([cur,clientBranchName({homeBranchId:cur})]);return o}
 SECTIONS.clients={
   mount:function(){
+    if(clientBr===null)clientBr=BRANCHES.length>1?ACTIVE_BRANCH:'';
     work.innerHTML=head('Clients',impBtn('clients')+'<button class="btn" id="c-export">Export CSV</button><button class="btn primary w" id="c-add">Add client</button>')+
       '<div class="toolbar"><div class="field grow"><label for="c-q">Search</label><input type="search" id="c-q" placeholder="Name, phone or email" value="'+esc(clientQ)+'"></div>'+(BRANCHES.length>1||clientBr?'<div class="field"><label for="c-br">Branch</label><select id="c-br">'+optList([['','All branches']].concat(clientBranchOpts(clientBr)),clientBr)+'</select></div>':'')+'</div><div id="body"></div>';
     $('#c-q').addEventListener('input',function(e){clientQ=e.target.value;clientShow=100;clearTimeout(clientT);clientT=setTimeout(function(){SECTIONS.clients.update();bindCommon()},250)});
@@ -2857,11 +2858,12 @@ function bindContactPhone(input){
   input.addEventListener('input',function(){input.value=input.value.replace(/[^0-9]/g,'').slice(0,10)});
 }
 function simpleMaster(cfg){
-  var q='',fv='';
+  var q='',fv='',fvDept=null;
   function refreshHRUsers(){if(cfg.kind!=='users'||curView!=='hr')return Promise.resolve();return ClinicHR.refreshUsers().then(function(){if(curView==='hr'&&current==='users')sec.update()}).catch(function(){toast('User saved, but HR list could not refresh. Reopen Users to retry.');});}
   function scopedRows(){var rows=S[cfg.kind];return cfg.kind==='users'&&dept==='hr'?rows.filter(function(r){return ClinicHR.userInReportScope(r.id)}):rows;}
   var sec={
     mount:function(){
+      if(cfg.filter&&cfg.filter.def&&fvDept!==dept){fv=cfg.filter.def();fvDept=dept}
       work.innerHTML=head(cfg.title,impBtn(cfg.kind)+'<button class="btn" id="sm-export">Export CSV</button><button class="btn primary w" id="sm-add">Add '+esc(cfg.singular)+'</button>')+
         '<div class="toolbar"><div class="field grow"><label for="sm-q">Search</label><input type="search" id="sm-q" placeholder="'+esc(cfg.searchPh)+'" value="'+esc(q)+'"></div>'+
         (cfg.filter?'<div class="field"><label for="sm-f">'+esc(cfg.filter.label)+'</label><select id="sm-f"></select></div>':'')+'</div><div id="body"></div>';
@@ -3056,6 +3058,8 @@ SECTIONS.users=simpleMaster({
     {id:'access',label:'Pages this doctor can see (Appointments and Consultations are always on)',type:'checks',showIf:{field:'role',value:'Consultant/Doctor'},options:function(){return DOC_VIEWS}}],
   cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return roleLabel(r.role)}},{h:'Branch',text:function(r){return branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
     {h:'Services performed',num:true,text:function(r){return String(userLineCount(r.id,'performedBy'))}},{h:'Referrals',num:true,text:function(r){return String(userLineCount(r.id,'referredBy'))}}],
+  /* starts on the branch chosen at the top right; "All branches" shows everyone. HR keeps its own branch scope, so it starts on all. */
+  filter:{label:'Branch',all:'All branches',def:function(){return dept==='hr'||BRANCHES.length<2?'':ACTIVE_BRANCH},options:function(){return BRANCHES.map(function(b){return [b.id,b.name+(b.status==='Inactive'?' (inactive)':'')]})},test:function(r,v){return (r.branchIds&&r.branchIds.length?r.branchIds:['main']).indexOf(v)>=0}},
   search:function(r){return r.name+' '+(r.userId||'')+' '+(r.email||'')+' '+roleLabel(r.role)+' '+(r.phone||'')},sort:function(a,b){return byText(a.name,b.name)},
   validate:function(o,id){
     if(!o.branchIds||o.branchIds.length!==1)return 'Select one branch.';

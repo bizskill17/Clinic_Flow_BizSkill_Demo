@@ -70,6 +70,19 @@ assert.match(await page.locator('#body').innerText(), /Browser User/);
  // The switch keeps the person on the page they were on, not the homepage.
  assert.equal(new URL(page.url()).pathname,'/aesthetics/users');
  assert.equal(await page.locator('#view-aes').isVisible(),true);
+ // Users and Clients start on the branch chosen at the top right; "All branches" still lists everyone.
+ await page.locator('#body tbody tr').first().waitFor();
+ assert.equal(await page.locator('#sm-f').inputValue(),'north');
+ assert.doesNotMatch(await page.locator('#body').innerText(),/Browser User/);
+ assert.match(await page.locator('#body').innerText(),/Multi/i);
+ await page.locator('#sm-f').selectOption('');
+ await page.locator('#body').getByRole('cell',{name:'Browser User',exact:true}).waitFor();
+ await page.locator('#nav-aes .mgroup').filter({hasText:'Masters'}).click();
+ await page.locator('#nav-aes [data-key="clients"]').click();
+ assert.equal(await page.locator('#c-br').inputValue(),'north');
+ assert.doesNotMatch(await page.locator('#body').innerText(),/Test Client/);
+ await page.locator('#c-br').selectOption('');
+ await page.locator('#body').getByRole('button',{name:'Test Client',exact:true}).waitFor();
  await page.locator('#back-home-aes').click();
  await page.locator('#btn-pha').click();
  await page.locator('#nav-pha .mgroup').filter({hasText:'Masters'}).click();
