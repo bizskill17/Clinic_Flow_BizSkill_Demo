@@ -8140,9 +8140,8 @@ function mountBranchSelectors(){
   document.querySelectorAll('.wrap > header').forEach(function(h){
     if(h.closest('#view-org,#view-home,#view-hr'))return;
     if(h.querySelector('[data-branch-control]'))return;
-    if(BRANCHES.length<2)return; /* only one branch to work in: nothing to choose, so no selector (PKJ, 17 Dec 2026) */
     var box=document.createElement('div');box.dataset.branchControl='';box.style.cssText='display:flex;align-items:center;flex:0 0 auto;margin-left:auto';
-    box.innerHTML='<label style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;margin:0">Branch <select data-branch-select aria-label="Active branch" style="width:auto;min-width:120px;height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"'+(BRANCHES.length===1?' disabled':'')+'>'+optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH)+'</select></label>';
+    box.innerHTML='<label style="display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;margin:0">Branch <select data-branch-select aria-label="Active branch" style="width:auto;min-width:120px;height:38px;margin:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)"'+(BRANCHES.length===1?' disabled title="You work in this branch only"':'')+'>'+optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH)+'</select></label>';
     h.insertBefore(box,h.querySelector('.back'));
     box.querySelector('select').onchange=function(){branchSelect(this.value)};
   });
