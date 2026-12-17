@@ -157,4 +157,9 @@ check(not {'frontdesk1','housekeeping1','pharmacy'}&northusers,'other branch non
 nu={u['id']:u for u in get(northaes,'spa_users',branch='north')}
 check(nu['doctor'].get('branchIds')==['main'] and nu['admin'].get('branchIds')==['main'],'other-branch staff keep their real branch, not the current one')
 put(a,'spa_users','badrole',{'name':'Bad Role','userId':'badrole','phone':'9876500001','role':'Gardener','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'},expected=400)
+# Branch dropdowns put the branch with the most clients first.
+check(api(a,{'action':'branch_context'})['branches'][0]['id']=='main','main has most clients, so it is listed first')
+for i in (1,2):put(a,'spa_clients','order'+str(i),{'name':'Order Client '+str(i),'phone':'900000010'+str(i),'homeBranchId':'north'})
+check([b['id'] for b in api(a,{'action':'branch_context'})['branches']][:2]==['north','main'],'branch with more clients comes first')
+for i in (1,2):api(a,{'collection':'spa_clients','id':'order'+str(i)},method='DELETE')
 print(f'PASS: {checks} branch API assertions',flush=True)
