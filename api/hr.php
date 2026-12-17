@@ -113,7 +113,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   respond(200,['today'=>$today,'now'=>$now,'attendanceApplicable'=>($emp['attendanceApplicable']??true),'eligible'=>($emp['attendanceApplicable']??true)&&!empty($emp)&&($emp['status']??'Active')==='Active'&&($emp['joining']??'9999-12-31')<=$today,'needsReview'=>count($open)>1,'activeBranch'=>$activeBranch,'record'=>['date'=>$r['date']??null,'inAt'=>$r['inAt']??null,'outAt'=>$r['outAt']??null,'branchId'=>$r?$recordBranch($r):null,'breaks'=>$breaks,'locationCaptured'=>!empty($r['inLocation'])]]);
  }
  if($op==='state'){
-  $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchRows($p),fn($r)=>$allReports||$r['id']===$activeBranch)));
+  $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchSortByClients($p,branchRows($p)),fn($r)=>$allReports||$r['id']===$activeBranch)));
   $scope=(string)($in['reportBranch']??($allReports?'all':$activeBranch));
   if($scope!==$activeBranch&&(!$allReports||($scope!=='all'&&!in_array($scope,array_column($branches,'id'),true))))throw new DomainException('You cannot view reports for this branch.');
   $data=[];foreach(['employees','shifts','types','holidays','attendance','leaves','audit','settings'] as $c)$data[$c]=$c==='employees'?hrEmployees($p,$bid):hrRows($p,$c,$bid);
