@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-/* Every CSV download is named Department-Page-Branch-date.csv; never "spa-..." while the Spa module is off (PKJ, 17 Dec 2026) */
+/* Every CSV download is named Department-Page-Branch.csv (no date); never "spa-..." while the Spa module is off (PKJ, 17 Dec 2026) */
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CF_CHROMIUM||chromium.executablePath(),headless:true,args:['--no-sandbox']});
  const errors=[];
@@ -12,7 +12,6 @@ const assert=require('node:assert/strict');
  await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await page.locator('#auth-overlay').waitFor({state:'detached'});
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
- const date='\\d{4}-\\d{2}-\\d{2}';
  async function name(path,btn){
   await page.goto('http://127.0.0.1:8099'+path);
   await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
@@ -21,16 +20,16 @@ const assert=require('node:assert/strict');
   return d.suggestedFilename();
  }
  const inv=await name('/aesthetics/invoices','#ai-export');
- const m=inv.match(new RegExp('^Aesthetics-Invoices-([A-Za-z0-9_-]+)-'+date+'\\.csv$'));
- assert.ok(m,'invoices gave '+inv);const branch=m[1];assert.notEqual(branch,'main','branch name, not its id');
+ const m=inv.match(new RegExp('^Aesthetics-Invoices-([A-Za-z0-9_-]+)\\.csv$'));
+ assert.ok(m&&!/\d{4}-\d{2}-\d{2}/.test(inv),'invoices gave '+inv);const branch=m[1];assert.notEqual(branch,'main','branch name, not its id');
  const cases=[
-  ['/aesthetics/clients','#c-export',new RegExp('^Aesthetics-Clients-(All-branches|'+branch+')-'+date+'\\.csv$')],
-  ['/aesthetics/users','#sm-export',new RegExp('^Aesthetics-Users-[A-Za-z0-9_-]+-'+date+'\\.csv$')],
-  ['/aesthetics/appointments','#ap-export',new RegExp('^Aesthetics-Appointments-'+branch+'-'+date+'\\.csv$')],
-  ['/pharmacy/suppliers','#sm-export',new RegExp('^Pharmacy-Suppliers-'+branch+'-'+date+'\\.csv$')],
-  ['/pharmacy/expenses','#ex-export',new RegExp('^Pharmacy-Expenses-'+branch+'-'+date+'\\.csv$')],
+  ['/aesthetics/clients','#c-export',new RegExp('^Aesthetics-Clients-(All-branches|'+branch+')\\.csv$')],
+  ['/aesthetics/users','#sm-export',new RegExp('^Aesthetics-Users-[A-Za-z0-9_-]+\\.csv$')],
+  ['/aesthetics/appointments','#ap-export',new RegExp('^Aesthetics-Appointments-'+branch+'\\.csv$')],
+  ['/pharmacy/suppliers','#sm-export',new RegExp('^Pharmacy-Suppliers-'+branch+'\\.csv$')],
+  ['/pharmacy/expenses','#ex-export',new RegExp('^Pharmacy-Expenses-'+branch+'\\.csv$')],
  ];
- for(const [path,btn,re] of cases){const n=await name(path,btn);assert.match(n,re,path+' gave '+n);assert.doesNotMatch(n,/^spa-/i)}
+ for(const [path,btn,re] of cases){const n=await name(path,btn);assert.match(n,re,path+' gave '+n);assert.doesNotMatch(n,/^spa-/i);assert.doesNotMatch(n,/\d{4}-\d{2}-\d{2}/,'no date in '+n)}
  const hr=await name('/hr/monthly-sheet','[data-hr="export"]');
  assert.match(hr,/^HR-Monthly-[A-Za-z0-9_-]+-\d{4}-\d{2}\.csv$/,'HR monthly gave '+hr);
  assert.doesNotMatch(hr,/-main-/,'HR uses the branch name, not its id');

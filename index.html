@@ -1854,13 +1854,13 @@ function roleLabel(role){return role==='Admin'?'Super Admin':(role||'')}
 function optList(arr,sel){return arr.map(function(v){var val=Array.isArray(v)?v[0]:v,lab=Array.isArray(v)?v[1]:v;return '<option value="'+esc(val)+'"'+(String(val)===String(sel)?' selected':'')+'>'+esc(lab)+'</option>'}).join('')}
 
 /* downloads */
-/* CSV names say what was exported: Department-Page-Branch-date.csv, e.g. Aesthetics-Invoices-Guwahati-2026-12-17.csv (PKJ, 17 Dec 2026).
-   o.dept overrides the department, o.branch the branch ('' leaves it out), o.date the date part. */
+/* CSV names say what was exported: Department-Page-Branch.csv, e.g. Aesthetics-Invoices-Guwahati.csv (PKJ, 17 Dec 2026: no date).
+   o.dept overrides the department, o.branch the branch ('' leaves it out); o.date adds a chosen period (Work Report). */
 function fileSafe(t){return String(t==null?'':t).replace(/[^\w]+/g,'-').replace(/^-+|-+$/g,'')}
 function exportName(page,o){o=o||{};
   var d=o.dept!=null?o.dept:({spa:'Spa',aes:'Aesthetics',pha:'Pharmacy',hr:'HR'}[dept]||'');
   var b=o.branch!=null?o.branch:(activeBranch().name||'');
-  return [d,page,b,o.date!=null?o.date:todayStr()].map(fileSafe).filter(Boolean).join('-')+'.csv'}
+  return [d,page,b,o.date||''].map(fileSafe).filter(Boolean).join('-')+'.csv'}
 function exportBranchLabel(id){if(!id)return 'All branches';var b=BRANCHES.find(function(x){return x.id===id});return b?b.name:id}
 var dlPromise=null;
 function getDownloads(){ if(!dlPromise) dlPromise=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(function(){return null}):Promise.resolve(null); return dlPromise; }
