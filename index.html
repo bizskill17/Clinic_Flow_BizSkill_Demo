@@ -2274,6 +2274,11 @@ function combo(host,cfg){
 function userOptions(selected){
   return S.users.filter(function(u){return (u.role==='Admin'||(u.branchIds||['main']).indexOf(ACTIVE_BRANCH)>=0)&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,u.role||'']});
 }
+/* Appointments: doctors and therapists of every branch (the server shares these users with all branches). */
+var DOCTOR_ROLES=['Consultant/Doctor','Therapist'];
+function doctorOptions(selected){
+  return S.users.filter(function(u){return DOCTOR_ROLES.indexOf(u.role)>=0&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,u.role||'']});
+}
 function userName(id){var u=findIn('users',id);return u?u.name:''}
 
 /* =========================================================
@@ -3889,7 +3894,7 @@ SECTIONS['ae-appointments']={
       '<div class="toolbar"><div class="field grow"><label for="ap-q">Search</label><input type="search" id="ap-q" placeholder="Client, phone, procedure or staff" value="'+esc(apF.q)+'"></div>'+
       '<div class="field"><label for="ap-type">Type</label><select id="ap-type">'+optList([['','All types'],'Consultation','Procedure'],apF.type)+'</select></div>'+
       '<div class="field"><label for="ap-status">Status</label><select id="ap-status">'+optList([['','All statuses']].concat(AP_STATUS),apF.status)+'</select></div>'+
-      '<div class="field"><label for="ap-staff">Staff</label><select id="ap-staff"></select></div></div><div id="body"></div>';
+      '<div class="field"><label for="ap-staff">Doctor</label><select id="ap-staff"></select></div></div><div id="body"></div>';
     var up=function(){SECTIONS['ae-appointments'].update();bindCommon()};
     $$('[data-apview]',work).forEach(function(b){b.onclick=function(){apF.view=b.dataset.apview;go(current)}});
     if(apF.view==='day'){
@@ -3903,16 +3908,16 @@ SECTIONS['ae-appointments']={
     $('#ap-status').onchange=function(e){apF.status=e.target.value;up()};
     $('#ap-staff').onchange=function(e){apF.staff=e.target.value;up()};
     $('#ap-new').onclick=function(){editAppt(null)};
-    $('#ap-export').onclick=function(){saveFile('appointments-'+todayStr()+'.csv',csv([['Number','Date','From (IST)','To (IST)','Client','Phone','Type','Procedure','Doctor / staff','Status']].concat(apList().map(function(a){return [a.no,a.date,apFrom(a),apTo(a),a.clientName,a.clientPhone||'',a.type,a.type==='Procedure'?apWhat(a):'',apStaffNames(a),a.cancelled?'Cancelled':a.status]}))))};
+    $('#ap-export').onclick=function(){saveFile('appointments-'+todayStr()+'.csv',csv([['Number','Date','From (IST)','To (IST)','Client','Phone','Type','Procedure','Doctor','Status']].concat(apList().map(function(a){return [a.no,a.date,apFrom(a),apTo(a),a.clientName,a.clientPhone||'',a.type,a.type==='Procedure'?apWhat(a):'',apStaffNames(a),a.cancelled?'Cancelled':a.status]}))))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
-    var sf=$('#ap-staff',work); if(sf) sf.innerHTML=optList([['','All staff']].concat(S.users.slice().sort(function(x,y){return byText(x.name,y.name)}).map(function(u){return [u.id,u.name]})),apF.staff);
+    var sf=$('#ap-staff',work); if(sf) sf.innerHTML=optList([['','All doctors']].concat((function(){var used={};(S.aeAppts||[]).forEach(function(a){apStaff(a).forEach(function(u){used[u]=1})});return S.users.filter(function(u){return DOCTOR_ROLES.indexOf(u.role)>=0||used[u.id]||u.id===apF.staff}).sort(function(x,y){return byText(x.name,y.name)}).map(function(u){return [u.id,u.name]})})()),apF.staff);
     if(!ready()){b.innerHTML=loadingHTML();return}
     var list=apList(), html='';
     if(!(S.aeAppts||[]).length){b.innerHTML=html+'<div class="empty"><strong>No appointments yet</strong>Book a consultation or a procedure with New appointment.</div>';return}
     if(!list.length){b.innerHTML=html+'<div class="empty"><strong>'+(apF.view==='day'?'No appointments on this day':apF.view==='all'?'No appointments':apF.view==='missed'?'No missed appointments':'No upcoming appointments')+'</strong>'+(apF.q||apF.type||apF.status||apF.staff?'Try clearing the filters.':'Use New appointment to book one.')+'</div>';return}
-    html+='<div class="tbl"><table class="ap-tbl"><thead><tr>'+(apF.view!=='day'?'<th>Date</th>':'')+'<th>Time (IST)</th><th>Client</th><th>Type</th><th>Doctor / staff</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
+    html+='<div class="tbl"><table class="ap-tbl"><thead><tr>'+(apF.view!=='day'?'<th>Date</th>':'')+'<th>Time (IST)</th><th>Client</th><th>Type</th><th>Doctor</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
       list.map(function(a){if(a.cancelled||a.status==='Cancelled')return cancelledListRow((apF.view!=='day'?[fmtDate(a.date)]:[]).concat([esc(fmtTime(apFrom(a)))+' – '+esc(fmtTime(apTo(a))),esc(a.clientName),esc(a.type),esc(apStaffNames(a)||'—'),phCancelledBadge()]),a,'aeAppts');return '<tr>'+(apF.view!=='day'?'<td class="nowrap">'+fmtDate(a.date)+'</td>':'')+'<td class="nowrap"><strong>'+esc(fmtTime(apFrom(a)))+'</strong><div class="sub">to '+esc(fmtTime(apTo(a)))+'</div></td>'+
         '<td><button class="link" style="color:inherit" data-client-view="'+esc(a.clientId)+'"><strong>'+esc(a.clientName)+'</strong></button><div class="sub">'+esc(a.clientPhone||'')+'</div></td>'+
         '<td><span class="pill '+(a.type==='Procedure'?'partial':'off')+'">'+esc(a.type)+'</span>'+(a.type==='Procedure'?'<div class="sub">'+esc(apWhat(a))+'</div>':'')+(a.quoteId?'<div class="sub">'+esc(apSessionLabel(a))+'</div>':'')+'</td>'+
@@ -3951,7 +3956,7 @@ function editAppt(id,preset){
     '<div class="field" id="apf-qt-wrap"><label for="apf-qt">Quotation no</label><select id="apf-qt"></select></div>'+
     '<div class="field"><label for="apf-type">Appointment type <span class="req">*</span></label><select id="apf-type">'+optList(['Consultation','Procedure'],a.type)+'</select></div>'+
     '<div class="field" id="apf-proc-wrap"><label for="apf-proc">Procedure <span class="req">*</span></label><div id="apf-proc-host"></div></div>'+
-    '<div class="field span2"><label for="apf-staff">Doctor / staff <span class="req">*</span></label><div class="chips" id="apf-chips"></div><div id="apf-staff-host"></div></div>'+
+    '<div class="field span2"><label for="apf-staff">Doctor <span class="req">*</span></label><div class="chips" id="apf-chips"></div><div id="apf-staff-host"></div></div>'+
     '<div class="field"><label for="apf-date">Date <span class="req">*</span></label><input type="date" id="apf-date" value="'+esc(a.date)+'"></div>'+
     '<div class="field"><label for="apf-from">From (IST) <span class="req">*</span></label><input type="time" id="apf-from" step="300" value="'+esc(st.from)+'"></div>'+
     '<div class="field"><label for="apf-to">To (IST) <span class="req">*</span></label><input type="time" id="apf-to" step="300" value="'+esc(st.to)+'"></div>'+
@@ -3995,8 +4000,8 @@ function editAppt(id,preset){
         }
         resolveLine();fillQt();
       };
-      var staffCombo=combo(q('#apf-staff-host'),{id:'apf-staff',label:'Add doctor or staff',placeholder:'Type to add a doctor or staff member',value:'',emptyText:'Add staff in Masters › Users',
-        options:function(){return userOptions('').filter(function(o){return st.staffIds.indexOf(o[0])<0})},missing:function(){return ''},
+      var staffCombo=combo(q('#apf-staff-host'),{id:'apf-staff',label:'Add doctor',placeholder:'Type to add a doctor or therapist',value:'',emptyText:'Add doctors and therapists in Masters › Users',
+        options:function(){return doctorOptions('').filter(function(o){return st.staffIds.indexOf(o[0])<0})},missing:function(){return ''},
         onChange:function(v){if(v&&st.staffIds.indexOf(v)<0)st.staffIds.push(v);staffCombo.set('');renderChips();renderSlots()}});
       if(preset&&preset.quoteId){
         $$('#apf-client-host input,#apf-client-host button,#apf-proc-host input,#apf-proc-host button,#apf-type,#apf-qt',m).forEach(function(x){x.disabled=true});
@@ -4009,7 +4014,7 @@ function editAppt(id,preset){
       }
       function renderSlots(){
         var box=q('#apf-slots'), d=q('#apf-date').value;
-        if(!st.staffIds.length){box.innerHTML='<p class="hint" style="margin:0">Choose a doctor or staff member to see their free slots.</p>';return}
+        if(!st.staffIds.length){box.innerHTML='<p class="hint" style="margin:0">Choose a doctor to see their free slots.</p>';return}
         if(!d){box.innerHTML='<p class="hint" style="margin:0">Choose the date to see free slots.</p>';return}
         var busy=apBusy(d,st.staffIds,id), f=st.from?toMin(st.from):null, t=st.to?toMin(st.to):null, html='';
         var today=todayStr(), nowM=(function(){var n=nowIST();return n.getHours()*60+n.getMinutes()})();
@@ -4053,7 +4058,7 @@ function editAppt(id,preset){
           var others=it.st.appts.filter(function(x){return x.id!==id&&x.status!=='Cancelled'&&x.status!=='No-show'}).length;
           if(others>=(+it.l.sessions||0)) return show('All '+it.l.sessions+' sessions of '+it.l.name+' on '+it.q.no+' are already completed or booked.');
         }
-        if(!st.staffIds.length) return show('Choose at least one doctor or staff member.');
+        if(!st.staffIds.length) return show('Choose at least one doctor.');
         if(!d) return show('Choose the date.');
         if(!f||!t) return show('Choose the From and To times, or click the slots.');
         if(toMin(t)<=toMin(f)) return show('To time must be after From time.');
@@ -5985,7 +5990,7 @@ function viewQt(id,fallback){
     $$('[data-qbook]',m).forEach(function(b){b.onclick=function(){var i=+b.dataset.qbook,l=q.lines[i],st=qtLineStats(q,i);editAppt(null,{type:'Procedure',clientId:q.clientId,clientName:q.clientName,procedureId:l.procId,procedureName:l.name,quoteId:q.id,quoteLineId:st.key,staffIds:qtStaff(q,st.key)})}});
     $$('[data-qsess]',m).forEach(function(b){b.onclick=function(){var i=+b.dataset.qsess,st=qtLineStats(q,i),h=m.querySelector('#qv-hist');
       var ap=st.appts.slice().sort(function(x,y){return (x.date||'').localeCompare(y.date||'')||toMin(apFrom(x))-toMin(apFrom(y))});
-      h.innerHTML='<h3 class="sec-h">'+esc(q.lines[i].name)+' · appointments</h3><div class="tbl"><table><thead><tr><th>Appointment</th><th>Date</th><th>Time (IST)</th><th>Doctor / staff</th><th>Status</th></tr></thead><tbody>'+
+      h.innerHTML='<h3 class="sec-h">'+esc(q.lines[i].name)+' · appointments</h3><div class="tbl"><table><thead><tr><th>Appointment</th><th>Date</th><th>Time (IST)</th><th>Doctor</th><th>Status</th></tr></thead><tbody>'+
         ap.map(function(a){return '<tr><td>'+esc(a.no)+'</td><td class="nowrap">'+fmtDate(a.date)+'</td><td class="nowrap">'+esc(fmtTime(apFrom(a)))+' to '+esc(fmtTime(apTo(a)))+'</td><td>'+esc(apStaffNames(a)||'—')+'</td><td><span class="pill '+AP_PILL[apStatusShown(a.status)]+'">'+esc(apStatusShown(a.status))+'</span></td></tr>'}).join('')+'</tbody></table></div>';
       h.scrollIntoView({block:'nearest'});}});
   };
@@ -7104,7 +7109,7 @@ SECTIONS['ae-dashboard']={
       tile('--m6','Outstanding',money0(dueTot),pl(owers.length,'client'),function(){go('ae-outstanding')})+
       tile('--m3','Quotations in '+monthName,money0(sum(qtM)),started+' of '+qtM.length+' started',openList('ae-quotations',qtF,ym+'-01',function(){qtMode='list'}))+tile('--m6','Expenses in '+monthName,money0(expMonthTotal('aes')),'Aesthetics expenses',openList('expenses',expF,monthStart(),function(f){f.dept=DEPT_NAME['aes'];f.cat='';f.status='';expLastDept=dept}))+'</div>';
 
-    html+='<div class="panels"><div class="panel"><h3>Today’s appointments</h3>'+(apT.length?'<div class="tbl"><table><thead><tr><th>Time</th><th>Client</th><th>For</th><th>Doctor / staff</th><th>Status</th></tr></thead><tbody>'+
+    html+='<div class="panels"><div class="panel"><h3>Today’s appointments</h3>'+(apT.length?'<div class="tbl"><table><thead><tr><th>Time</th><th>Client</th><th>For</th><th>Doctor</th><th>Status</th></tr></thead><tbody>'+
         apT.map(function(a){return '<tr class="click-row" data-ad-appt="'+esc(a.id)+'"><td class="nowrap"><strong>'+esc(fmtTime(apFrom(a)))+'</strong></td><td><strong>'+esc(a.clientName)+'</strong></td><td>'+esc(apWhat(a))+'</td><td>'+esc(apStaffNames(a)||'—')+'</td><td><span class="pill '+(AP_PILL[apStatusShown(a.status)]||'off')+'">'+esc(apStatusShown(a.status))+'</span></td></tr>'}).join('')+'</tbody></table></div>':'<p class="hint">No appointments today.</p>')+'</div>'+
       '<div class="stack"><div class="panel"><h3>Collections in '+esc(monthName)+'</h3>'+(mk.length?mk.map(function(k){return hbar(k,money0(modes[k]),modes[k]/mmax,'--m5')}).join(''):'<p class="hint">No collections this month.</p>')+'</div>'+'</div></div>';
 
