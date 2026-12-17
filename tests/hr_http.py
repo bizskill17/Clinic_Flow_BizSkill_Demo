@@ -109,7 +109,9 @@ assert not call(ba,op='state')['canDeleteLeave']
 assert call(admin,op='state')['canDecideOwnLeave'] is True
 assert call(ba,op='state')['canDecideOwnLeave'] is False
 assert call(staff,op='state')['canDecideOwnLeave'] is False
-ba_leave=leave(ba,start+timedelta(days=8),typeId='')['record']
+ba_day=start+timedelta(days=8)
+if ba_day.weekday()==6:ba_day+=timedelta(days=1)  # Branch admin has the default Sunday weekly off.
+ba_leave=leave(ba,ba_day,typeId='')['record']
 call(ba,op='decision',id=ba_leave['id'],status='Approved',ok=False)
 call(ba,op='decision',id=ba_leave['id'],status='Rejected',remarks='Self rejection',ok=False)
 assert call(admin,op='decision',id=ba_leave['id'],status='Rejected',remarks='Not approved')['record']['status']=='Rejected'
