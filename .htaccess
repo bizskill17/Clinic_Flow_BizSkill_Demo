@@ -3,3 +3,10 @@ RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(?:login|(?:hr|aesthetics|pharmacy|spa|organization)(?:/[a-z0-9-]+)?)/?$ index.html [L]
+
+# Always check for a newer app page and scripts, so a deploy shows up on the next page load.
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|hr\.js|hr\.css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
