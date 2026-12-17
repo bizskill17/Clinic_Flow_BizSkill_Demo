@@ -122,10 +122,11 @@ assert.match(await page.locator('#body').innerText(), /Browser User/);
  const assigned=await login('browseruser',1440,'BrowserTest-Only-123');
  await assigned.page.locator('#view-home').waitFor();await assigned.page.locator('#btn-pha').click();
  await assigned.page.waitForFunction(()=>Object.keys(sessionStorage).some(k=>k.startsWith('clinicBranch:')&&sessionStorage.getItem(k)==='main'));
- assert.equal(await assigned.page.locator('[data-branch-select]').count(),0);
+ await assigned.page.waitForFunction(()=>document.querySelector('#view-pha [data-branch-select]')?.value==='main');
+ assert.equal(await assigned.page.locator('#view-pha [data-branch-select]').isDisabled(),true);
  const ba=await login('branchadmin');await ba.page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));assert.equal(await ba.page.locator('#btn-org').isVisible(),false);await ba.page.locator('#btn-aes').click();
- // One branch only: no top Branch selector, and the Users and Clients lists have no Branch filter.
- assert.equal(await ba.page.locator('[data-branch-select]').count(),0);
+ // One branch only: the top Branch selector shows that branch (locked), and the Users and Clients lists have no Branch filter.
+ assert.equal(await ba.page.locator('#view-aes [data-branch-select]').isDisabled(),true);
  assert.equal(await ba.page.locator('#nav-aes [data-key="branches"]').isVisible(),false);
  await ba.page.locator('#nav-aes .mgroup').filter({hasText:'Settings'}).click();
  await ba.page.locator('#nav-aes [data-key="users"]').click();await ba.page.locator('#sm-add').click();
