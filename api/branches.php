@@ -55,6 +55,8 @@ function branchUserVisible(array $actor, array $target, string $bid): bool {
     if (($actor['id'] ?? '') === ($target['id'] ?? '')) return true;
     if (admin($actor)) return true;
     if (admin($target)) return true;
+    /* Doctors and therapists of every branch can be booked in appointments. */
+    if (in_array($target['role'] ?? '',['Consultant/Doctor','Therapist'],true)) return true;
     $ids=branchUserIds($target);
     return in_array($bid,$ids,true);
 }

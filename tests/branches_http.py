@@ -150,5 +150,9 @@ api(hk,method='GET',query='?collection=ae_procedures',expected=403)
 api(hk,method='GET',query='?collection=exp_vendors',expected=403)
 put(hk,'exp_categories','hkcat',{'name':'Housekeeping cat'},expected=403)
 check(not any(c.startswith('exp_') for c in api(hk,{'action':'bootstrap'})['collections']),'housekeeping startup excludes expenses')
+# Appointments list doctors and therapists of every branch: a north-only user still sees main's.
+northusers={u['id'] for u in get(northaes,'spa_users',branch='north')}
+check({'doctor','therapist1'}<=northusers,'doctors and therapists of other branches are visible for appointments')
+check(not {'frontdesk1','housekeeping1','pharmacy'}&northusers,'other branch non-doctor staff stay hidden')
 put(a,'spa_users','badrole',{'name':'Bad Role','userId':'badrole','phone':'9876500001','role':'Gardener','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'},expected=400)
 print(f'PASS: {checks} branch API assertions',flush=True)
