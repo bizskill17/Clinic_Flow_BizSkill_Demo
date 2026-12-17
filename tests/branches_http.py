@@ -144,6 +144,12 @@ for uid,role in [('therapist1','Therapist'),('frontdesk1','Front Desk'),('housek
 for uid in ['therapist1','frontdesk1']:
  api(login(uid),method='GET',query='?collection=ae_procedures')
  api(login(uid),method='GET',query='?collection=ph_suppliers',expected=403)
+# Therapist has the same access as Consultant/Doctor; Front Desk keeps full Aesthetics access.
+th=login('therapist1');fd=login('frontdesk1')
+for who in [th,doc]:
+ api(who,method='GET',query='?collection=exp_vendors',expected=403)
+ put(who,'ae_invoices','thinv-'+str(id(who)),{'clientId':'client1','lines':[]},expected=403)
+api(fd,method='GET',query='?collection=exp_vendors')
 hk=login('housekeeping1')
 api(hk,method='GET',query='?collection=spa_clients',expected=403)
 api(hk,method='GET',query='?collection=ae_procedures',expected=403)
