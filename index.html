@@ -15,7 +15,7 @@ window.setCompanyTabBrand=function(name,src){
 </script>
 
 <script>document.documentElement.classList.add('booting');try{if(sessionStorage.getItem('resume-v1'))document.documentElement.className+=' resuming'}catch(e){}</script>
-<style>[hidden]{display:none!important}.booting .wrap{visibility:hidden!important}.booting body::before{content:'Loading…';position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui;color:#5d6d70;background:#f3f6f5;z-index:9000}.booting body:has(#auth-overlay)::before{display:none}.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-row.has-bank{grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto}.cheque-off{display:none!important}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}.split-row.has-bank>.field:nth-child(4){grid-column:1/3;grid-row:3}.split-row.has-bank>[data-sp-remove]{grid-row:1/4}}
+<style>[hidden]{display:none!important}.booting .wrap{visibility:hidden!important}.booting body::before{content:'Loading…';position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui;color:#5d6d70;background:#f3f6f5;z-index:9000}.booting body:has(#auth-overlay)::before{display:none}.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-row.has-bank{grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto}.cheque-off{display:none!important}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.emi-info{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,180px);gap:10px 12px;align-items:end;padding:10px 12px;border-radius:10px;background:var(--m5-soft);border:1px solid var(--line)}.split-row>.emi-info .hint{margin:0;grid-column:1/-1}.ro-in{font-weight:600;cursor:default}.emi-row{padding-top:4px}@media (max-width:640px){.split-row>.emi-info{grid-template-columns:1fr;grid-row:auto}}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}.split-row.has-bank>.field:nth-child(4){grid-column:1/3;grid-row:3}.split-row.has-bank>[data-sp-remove]{grid-row:1/4}}
 .branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-kpi-card{cursor:pointer;transition:box-shadow .15s,transform .15s}.branch-kpi-card:hover,.branch-kpi-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=24">
@@ -653,6 +653,9 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
             <li><button class="mi c6" data-key="ae-outstanding">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
               Outstanding</button></li>
+            <li><button class="mi c5" data-key="emi-finance">
+              <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19M6 15h4M15 15h3"/></svg></span>
+              EMI / Finance</button></li>
             <li><button class="mi c7" data-key="ae-inventory">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4v10l-9 4-9-4Z"/><path d="m3 7 9 4 9-4M12 11v10"/></svg></span>
               Inventory</button></li>
@@ -693,6 +696,12 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
             <li><button class="mi c13" data-key="vendors">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-5h6v5"/></svg></span>
               Vendors</button></li>
+            <li><button class="mi c5" data-key="emi-lenders">
+              <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18L12 4Z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span>
+              EMI Lenders</button></li>
+            <li><button class="mi c5" data-key="emi-plans">
+              <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+              EMI Plans</button></li>
           </ul></li>
         <li class="group"><button class="mi cg mgroup" aria-expanded="false" aria-controls="aes-settings-sub">
           <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
@@ -1019,7 +1028,7 @@ function receipt(J,ctx){
   var rows=[['Received from',r.clientName||'']];
   if(ctx.clientPhone) rows.push(['Phone',ctx.clientPhone]);
   rows.push(r.towards?['Towards',r.towards]:r.invoiceNo?['Against invoice',r.invoiceNo+(ctx.invDate?' dated '+fd(ctx.invDate):'')]:['Towards','Advance / on-account payment'],['Payment mode',r.mode||'']);
-  if(r.mode==='Cheque'){if(r.reference)rows.push(['Cheque no.',r.reference]);if(r.bank)rows.push(['Bank',r.bank])}else if(r.reference) rows.push(['Reference',r.reference]);
+  if(r.mode==='Cheque'){if(r.reference)rows.push(['Cheque no.',r.reference]);if(r.bank)rows.push(['Bank',r.bank])}else if(r.emi){rows.push(['Financed by',r.emi.lenderName||'']);if(r.reference)rows.push(['Loan no.',r.reference]);rows.push(['EMI plan',r.emi.gross+' months'+(r.emi.down>0?' · down payment '+inr(r.emi.down):'')])}else if(r.reference) rows.push(['Reference',r.reference]);
   rows.forEach(function(p){font(d,'normal',9.5,MUTED);d.text(p[0],L,y);font(d,'normal',9.5);d.text(String(p[1]),L+40,y);y+=6.2});
   y+=3;
   d.setFillColor.apply(d,FILL);d.rect(L,y-5,R-L,16,'F');
@@ -1463,15 +1472,49 @@ function chequeFields(m,modeId,refId,bank){
   sel.addEventListener('change',sync);sync();
 }
 function chequeBank(m,modeId,refId){var b=m.querySelector('#'+refId+'-bank');return b&&m.querySelector('#'+modeId).value==='Cheque'?b.value.trim():''}
+/* EMI / Finance (PKJ, 17 Dec 2026): a lender pays the clinic for the financed part of a bill.
+   The receipt settles the patient's bill; the financed amount is then due from the lender until a settlement
+   records what the lender paid. The plan's terms are copied onto the receipt, so later plan changes never touch it. */
+var EMI_MODE='EMI / Finance';
+var RCPT_MODES=MODES.concat([EMI_MODE]);
+function isEmi(r){return !!r&&r.mode===EMI_MODE}
+function emiLender(id){return findIn('emiLenders',id)}
+function emiPlanLive(p,date){var l=p&&emiLender(p.lenderId);date=date||todayStr();return !!l&&(l.status||'Active')==='Active'&&(p.status||'Active')==='Active'&&(!p.from||p.from<=date)&&(!p.to||p.to>=date)}
+/* plans active today that this bill amount qualifies for */
+function emiPlansFor(amount,date){
+  return (S.emiPlans||[]).filter(function(p){return emiPlanLive(p,date)&&(!(amount>0)||amount+0.004>=(+p.minAmt||0))})
+    .sort(function(a,b){return byText((emiLender(a.lenderId)||{}).name,(emiLender(b.lenderId)||{}).name)||(+a.gross||0)-(+b.gross||0)||(+a.downEmis||0)-(+b.downEmis||0)});
+}
+function emiAnyPlan(){return (S.emiPlans||[]).some(function(p){return emiPlanLive(p)})}
+function emiTenure(p){var g=+p.gross||0,n=+p.net||0;return g===n?g+' months':g+' months ('+n+' net)'}
+function emiPlanLabel(p){var l=emiLender(p.lenderId)||{name:p.lenderName||''};return l.name+' · '+emiTenure(p)+((+p.downEmis||0)>0?' · '+p.downEmis+' EMI down':' · no down payment')+' · '+(+p.subvPct||0)+'%'}
+/* the money split of one EMI sale; subvention is a % of the bill amount unless the lender says financed amount */
+function emiCalc(plan,txn){
+  txn=r2(txn);var l=emiLender(plan.lenderId)||{},gross=+plan.gross||0,down=gross>0?r2(txn*(+plan.downEmis||0)/gross):0,fin=r2(txn-down);
+  var base=l.subvOn==='Financed amount'?fin:txn,sub=r2(base*(+plan.subvPct||0)/100),gst=r2(sub*(+l.gstPct||0)/100);
+  return {txn:txn,down:down,financed:fin,subvention:sub,gstPct:+l.gstPct||0,gst:gst,net:r2(fin-sub-gst),subvOn:l.subvOn||'Bill amount'};
+}
+/* what is copied onto the receipt */
+function emiSnapshot(plan,txn){
+  var l=emiLender(plan.lenderId)||{},c=emiCalc(plan,txn);
+  return {lenderId:plan.lenderId,lenderName:l.name||'',planId:plan.id,plan:emiPlanLabel(plan),gross:+plan.gross||0,net:+plan.net||0,subvPct:+plan.subvPct||0,downEmis:+plan.downEmis||0,minAmt:+plan.minAmt||0,pfPct:+plan.pfPct||0,
+    subvOn:c.subvOn,gstPct:c.gstPct,txn:c.txn,down:c.down,financed:c.financed,subvention:c.subvention,gst:c.gst,expectedNet:c.net};
+}
+/* EMI receipts and their settlement */
+function emiSettleOf(rid){return activeVouchers('emiSettles').find(function(s){return (s.receiptIds||[]).indexOf(rid)>=0})||null}
+function emiPending(lenderId){return activeVouchers('receipts').filter(function(r){return isEmi(r)&&r.emi&&(!lenderId||r.emi.lenderId===lenderId)&&!emiSettleOf(r.id)}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||(+a.seq||0)-(+b.seq||0)})}
+function emiDueTotal(){return r2(emiPending().reduce(function(t,r){return t+(+r.amount||0)},0))}
+/* money actually received: EMI receipts are excluded until the lender pays */
+function cashRec(r){return !isEmi(r)}
 var GST_RATES=[0,3,5,12,18,28,40];
 var CATS=['Massage','Facial','Body treatment','Hair','Nails','Wellness','Package'];
 var INDIA_STATES=[['Andhra Pradesh','AP'],['Arunachal Pradesh','AR'],['Assam','AS'],['Bihar','BR'],['Chhattisgarh','CG'],['Goa','GA'],['Gujarat','GJ'],['Haryana','HR'],['Himachal Pradesh','HP'],['Jharkhand','JH'],['Karnataka','KA'],['Kerala','KL'],['Madhya Pradesh','MP'],['Maharashtra','MH'],['Manipur','MN'],['Meghalaya','ML'],['Mizoram','MZ'],['Nagaland','NL'],['Odisha','OD'],['Punjab','PB'],['Rajasthan','RJ'],['Sikkim','SK'],['Tamil Nadu','TN'],['Telangana','TS'],['Tripura','TR'],['Uttar Pradesh','UP'],['Uttarakhand','UK'],['West Bengal','WB'],['Andaman and Nicobar Islands','AN'],['Chandigarh','CH'],['Dadra and Nagar Haveli and Daman and Diu','DH'],['Delhi','DL'],['Jammu and Kashmir','JK'],['Ladakh','LA'],['Lakshadweep','LD'],['Puducherry','PY']];
-var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft']};
+var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft'],'emi-finance':['--m5','--m5-soft'],'emi-lenders':['--m5','--m5-soft'],'emi-plans':['--m5','--m5-soft']};
 
 /* ---------- store ---------- */
-var S={aeLineEv:[],clients:[],services:[],invoices:[],receipts:[],categories:[],cities:[],states:[],users:[],business:[],phItems:[],phCats:[],phSuppliers:[],phMoves:[],phReceipts:[],aeCats:[],aeProcs:[],aeAppts:[],aeCons:[],aeQuotes:[],aeSessions:[],aeInvoices:[],aeConsents:[],deptOpen:[],deptUsage:[],memPlans:[],members:[],redemptions:[],phPays:[],clubPlans:[],clubs:[],waLog:[],expCats:[],vendors:[],expenses:[],vpays:[],waInbox:[]};
+var S={aeLineEv:[],clients:[],services:[],invoices:[],receipts:[],categories:[],cities:[],states:[],users:[],business:[],phItems:[],phCats:[],phSuppliers:[],phMoves:[],phReceipts:[],aeCats:[],aeProcs:[],aeAppts:[],aeCons:[],aeQuotes:[],aeSessions:[],aeInvoices:[],aeConsents:[],deptOpen:[],deptUsage:[],memPlans:[],members:[],redemptions:[],phPays:[],clubPlans:[],clubs:[],waLog:[],expCats:[],vendors:[],expenses:[],vpays:[],waInbox:[],emiLenders:[],emiPlans:[],emiSettles:[]};
 var loaded={clients:false,services:false,invoices:false,receipts:false,categories:false,cities:false,states:false,users:false,business:false,phItems:false,phCats:false,phSuppliers:false,phMoves:false,phReceipts:false,aeCats:false,aeProcs:false,aeAppts:false,aeCons:false,aeQuotes:false,aeSessions:false,aeInvoices:false,aeConsents:false,deptOpen:false,deptUsage:false,memPlans:false,members:false,redemptions:false,phPays:false,clubPlans:false,clubs:false,waLog:false,expCats:false,vendors:false,expenses:false,vpays:false,waInbox:false};
-var COL={branches:'branches',refunds:'spa_refunds',clients:'spa_clients',services:'spa_services',invoices:'spa_invoices',receipts:'spa_receipts',categories:'spa_categories',cities:'spa_cities',states:'spa_states',users:'spa_users',business:'spa_business',phItems:'ph_items',phCats:'ph_item_categories',phSuppliers:'ph_suppliers',phMoves:'ph_moves',phReceipts:'ph_receipts',aeCats:'ae_proc_categories',aeProcs:'ae_procedures',aeAppts:'ae_appointments',aeCons:'ae_consultations',aeQuotes:'ae_quotations',aeSessions:'ae_sessions',aeInvoices:'ae_invoices',aeConsents:'ae_consents',aeLineEv:'ae_line_events',deptOpen:'dept_openings',deptUsage:'dept_usage',memPlans:'spa_mem_plans',members:'spa_memberships',redemptions:'spa_redemptions',phPays:'ph_supplier_payments',clubPlans:'spa_mship_plans',clubs:'spa_mships',waLog:'wa_log',expCats:'exp_categories',vendors:'exp_vendors',expenses:'exp_expenses',vpays:'exp_vendor_payments',waInbox:'wa_inbox'};
+var COL={branches:'branches',refunds:'spa_refunds',clients:'spa_clients',services:'spa_services',invoices:'spa_invoices',receipts:'spa_receipts',categories:'spa_categories',cities:'spa_cities',states:'spa_states',users:'spa_users',business:'spa_business',phItems:'ph_items',phCats:'ph_item_categories',phSuppliers:'ph_suppliers',phMoves:'ph_moves',phReceipts:'ph_receipts',aeCats:'ae_proc_categories',aeProcs:'ae_procedures',aeAppts:'ae_appointments',aeCons:'ae_consultations',aeQuotes:'ae_quotations',aeSessions:'ae_sessions',aeInvoices:'ae_invoices',aeConsents:'ae_consents',aeLineEv:'ae_line_events',deptOpen:'dept_openings',deptUsage:'dept_usage',memPlans:'spa_mem_plans',members:'spa_memberships',redemptions:'spa_redemptions',phPays:'ph_supplier_payments',clubPlans:'spa_mship_plans',clubs:'spa_mships',waLog:'wa_log',expCats:'exp_categories',vendors:'exp_vendors',expenses:'exp_expenses',vpays:'exp_vendor_payments',waInbox:'wa_inbox',emiLenders:'emi_lenders',emiPlans:'emi_plans',emiSettles:'emi_settlements'};
 var DB=null, storeMode='connecting', readOnly=false, bannerMsg='';
 var CURRENT_USER=null;
 function isAdmin(){return !!CURRENT_USER&&CURRENT_USER.role==='Admin'}
@@ -1513,7 +1556,7 @@ function authCall(action,data){
 }
 function permittedKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return Object.keys(COL).filter(function(k){return k!=='waInbox'});
-  var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds'];
+  var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds','emiLenders','emiPlans','emiSettles'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
   if(isDoctor())return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
   if(aesRole(CURRENT_USER.role))return common.concat(['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
@@ -1585,7 +1628,7 @@ function removeRaw(kind,id){
 }
 
 /* Transaction cancellation: retain source records; derive all balances from active records. */
-var VOUCHER_KINDS=['invoices','receipts','phReceipts','phMoves','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','deptUsage','members','redemptions','phPays','clubs','expenses','vpays','aeAppts'];
+var VOUCHER_KINDS=['invoices','receipts','phReceipts','phMoves','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','deptUsage','members','redemptions','phPays','clubs','expenses','vpays','aeAppts','emiSettles'];
 function activeVouchers(kind){return (S[kind]||[]).filter(function(x){return !x.cancelled})}
 function cancellationTargets(kind,doc){
   var targets=[{kind:kind,doc:doc}];
@@ -1593,10 +1636,13 @@ function cancellationTargets(kind,doc){
     var inv=doc.invoiceId&&findIn('invoices',doc.invoiceId);
     if(inv&&!inv.cancelled)targets.push({kind:'invoices',doc:inv});
   }
+  if(kind==='emiSettles'){var ex=doc.costExpenseId&&findIn('expenses',doc.costExpenseId);if(ex&&!ex.cancelled)targets.push({kind:'expenses',doc:ex})}
   return targets;
 }
 function cancellationBlock(kind,doc){
   if(!doc||doc.cancelled)return 'This voucher is already cancelled.';
+  if(kind==='receipts'&&isEmi(doc)){var es=emiSettleOf(doc.id);if(es)return 'The lender has settled this EMI payment in '+es.no+'. Cancel that settlement first.'}
+  if(kind==='expenses'&&doc.emiSettleId&&activeVouchers('emiSettles').some(function(x){return x.id===doc.emiSettleId}))return 'This finance cost belongs to an EMI settlement. Cancel the settlement in EMI / Finance instead.';
   if(kind==='invoices'&&((doc.memSaleId&&activeVouchers('members').some(function(m){return m.id===doc.memSaleId}))||(doc.clubSaleId&&activeVouchers('clubs').some(function(m){return m.id===doc.clubSaleId}))))return 'Cancel the linked package or membership first. Its invoice will be cancelled with it.';
   if(kind==='redemptions'&&doc.invoiceId&&activeVouchers('invoices').some(function(i){return i.id===doc.invoiceId}))return 'Cancel the linked tax invoice first.';
   if(kind==='aeCons'&&aiBilledMap().con[doc.id])return 'Cancel the invoice billing this consultation first.';
@@ -1643,13 +1689,13 @@ function cancelVoucher(kind,id){
   m.querySelector('[data-keep]').onclick=closeModal;
   m.querySelector('form').onsubmit=function(e){e.preventDefault();var btn=m.querySelector('[type=submit]'),err=m.querySelector('.err');btn.disabled=true;commitCancellation(kind,id,m.querySelector('textarea').value).then(function(){closeModal();toast((doc.no||'Voucher')+' cancelled')}).catch(function(e){btn.disabled=false;err.hidden=false;err.textContent=e.message||errText(e)})};
 }
-var KIND_LABEL={invoices:'Spa invoice',receipts:'Receipt',phReceipts:'Store receipt',phMoves:'Store entry',aeCons:'Consultation',aeQuotes:'Quotation',aeSessions:'Session',aeInvoices:'Invoice',aeConsents:'Consent',deptUsage:'Stock usage',members:'Package',redemptions:'Redemption',phPays:'Supplier payment',clubs:'Membership',expenses:'Expense',vpays:'Vendor payment',aeAppts:'Appointment'};
+var KIND_LABEL={invoices:'Spa invoice',receipts:'Receipt',phReceipts:'Store receipt',phMoves:'Store entry',aeCons:'Consultation',aeQuotes:'Quotation',aeSessions:'Session',aeInvoices:'Invoice',aeConsents:'Consent',deptUsage:'Stock usage',members:'Package',redemptions:'Redemption',phPays:'Supplier payment',clubs:'Membership',expenses:'Expense',vpays:'Vendor payment',aeAppts:'Appointment',emiSettles:'EMI settlement'};
 function showCancellationHistory(){
   var rows=[];VOUCHER_KINDS.forEach(function(k){(S[k]||[]).forEach(function(d){if(d.cancelled)rows.push({kind:k,doc:d})})});
   rows.sort(function(a,b){return (b.doc.cancelledAt||'').localeCompare(a.doc.cancelledAt||'')});
   // Follow the same expense visibility rules as the normal expense views.
   rows=rows.filter(function(x){return (x.kind!=='expenses'&&x.kind!=='vpays')||isAdmin()||!x.doc.adminOnly});
-  var m=openModal('<h2>Cancellation history</h2><div class="field cancel-search"><label for="cancel-search">Search</label><input type="text" autocomplete="off" id="cancel-search" placeholder="Voucher, client, reason or user"></div><div class="tbl cancel-tbl"><table><thead><tr><th>Voucher</th><th>Party</th><th class="num">Amount</th><th>Cancelled</th><th>Reason</th><th>Action</th></tr></thead><tbody>'+rows.map(function(x,i){var d=x.doc;return '<tr><td class="nowrap"><strong>'+esc(d.no||d.id)+'</strong><div class="sub">'+esc(d.type||KIND_LABEL[x.kind]||x.kind)+'</div></td><td>'+esc(d.clientName||d.supplierName||d.vendorName||'—')+'</td><td class="num nowrap">'+money(d.total||d.amount||d.worth||d.value||0)+'</td><td class="nowrap">'+esc(d.cancelledAt?istStamp(d.cancelledAt):'')+'<div class="sub">'+esc(d.cancelledBy||'')+'</div></td><td style="min-width:140px">'+esc(d.cancelReason||'')+'</td><td>'+(isAdmin()&&!readOnly&&DB?'<button type="button" class="btn sm" data-restore="'+i+'">Restore</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'+(!rows.length?'<p class="hint">No cancelled vouchers.</p>':''),'--m3',true);
+  var m=openModal('<h2>Cancellation history</h2><div class="field cancel-search"><label for="cancel-search">Search</label><input type="text" autocomplete="off" id="cancel-search" placeholder="Voucher, client, reason or user"></div><div class="tbl cancel-tbl"><table><thead><tr><th>Voucher</th><th>Party</th><th class="num">Amount</th><th>Cancelled</th><th>Reason</th><th>Action</th></tr></thead><tbody>'+rows.map(function(x,i){var d=x.doc;return '<tr><td class="nowrap"><strong>'+esc(d.no||d.id)+'</strong><div class="sub">'+esc(d.type||KIND_LABEL[x.kind]||x.kind)+'</div></td><td>'+esc(d.clientName||d.supplierName||d.vendorName||d.lenderName||'—')+'</td><td class="num nowrap">'+money(d.total||d.amount||d.received||d.worth||d.value||0)+'</td><td class="nowrap">'+esc(d.cancelledAt?istStamp(d.cancelledAt):'')+'<div class="sub">'+esc(d.cancelledBy||'')+'</div></td><td style="min-width:140px">'+esc(d.cancelReason||'')+'</td><td>'+(isAdmin()&&!readOnly&&DB?'<button type="button" class="btn sm" data-restore="'+i+'">Restore</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'+(!rows.length?'<p class="hint">No cancelled vouchers.</p>':''),'--m3',true);
   m.querySelector('#cancel-search').oninput=function(){var q=this.value.toLowerCase();m.querySelectorAll('tbody tr').forEach(function(r){r.hidden=r.textContent.toLowerCase().indexOf(q)<0})};
   m.querySelectorAll('[data-restore]').forEach(function(b){b.onclick=function(){var x=rows[+b.dataset.restore];if(x)restoreVoucher(x.kind,x.doc)}});
 }
@@ -1835,7 +1881,7 @@ function cancelledDetail(kind,id){
   if((kind==='expenses'||kind==='vpays')&&d.adminOnly&&!isAdmin())return;
   var amount=d.total??d.amount??d.worth??d.value??d.fee;
   var lines=d.lines||d.items||d.procs||[];
-  openModal('<h2>Cancelled '+esc(KIND_LABEL[kind]||kind)+' '+esc(d.no||'')+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(d.date||'')+'</dd><dt>Party</dt><dd>'+esc(d.clientName||d.supplierName||d.vendorName||'—')+'</dd><dt>Reference</dt><dd>'+esc(d.reference||d.invoiceNo||d.quoteNo||d.purchaseNo||'—')+'</dd><dt>Details</dt><dd>'+esc(lines.map(function(l){return (l.name||'')+(l.qty!=null?' × '+l.qty:'')}).join(', ')||d.note||d.procName||d.planName||'—')+'</dd>'+(amount==null?'':'<dt>Amount</dt><dd>'+cancelledMoney(amount)+'</dd>')+'</dl></div>'+phCancelledBadge()+cancelNote(Object.assign({},d,{cancelled:true})),'--m3',true);
+  openModal('<h2>Cancelled '+esc(KIND_LABEL[kind]||kind)+' '+esc(d.no||'')+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(d.date||'')+'</dd><dt>Party</dt><dd>'+esc(d.clientName||d.supplierName||d.vendorName||d.lenderName||'—')+'</dd><dt>Reference</dt><dd>'+esc(d.reference||d.invoiceNo||d.quoteNo||d.purchaseNo||'—')+'</dd><dt>Details</dt><dd>'+esc(lines.map(function(l){return (l.name||'')+(l.qty!=null?' × '+l.qty:'')}).join(', ')||d.note||d.procName||d.planName||'—')+'</dd>'+(amount==null?'':'<dt>Amount</dt><dd>'+cancelledMoney(amount)+'</dd>')+'</dl></div>'+phCancelledBadge()+cancelNote(Object.assign({},d,{cancelled:true})),'--m3',true);
 }
 document.addEventListener('click',function(e){var b=e.target.closest('[data-cancel-detail]');if(!b)return;var k=b.dataset.cancelDetail.split(':');cancelledDetail(k.shift(),k.join(':'))});
 function cancelNote(doc){return doc&&doc.cancelled?'<div class="cx-note"><strong>CANCELLED</strong> '+(doc.cancelledAt?'on '+esc(istStamp(doc.cancelledAt)):'')+(doc.cancelledBy?' by '+esc(doc.cancelledBy):'')+(doc.cancelReason?'<div>Reason: '+esc(doc.cancelReason)+'</div>':'')+'</div>':''}
@@ -1987,8 +2033,8 @@ SECTIONS.dashboard={
       return;
     }
     var t=todayStr(), ym=t.slice(0,7), pm=paidMap();
-    var invT=activeVouchers('invoices').filter(function(i){return i.date===t&&!i.cancelled}), recT=activeVouchers('receipts').filter(function(r){return r.date===t});
-    var invM=activeVouchers('invoices').filter(function(i){return (i.date||'').slice(0,7)===ym&&!i.cancelled}), recM=activeVouchers('receipts').filter(function(r){return (r.date||'').slice(0,7)===ym});
+    var invT=activeVouchers('invoices').filter(function(i){return i.date===t&&!i.cancelled}), recT=activeVouchers('receipts').filter(function(r){return r.date===t&&cashRec(r)});
+    var invM=activeVouchers('invoices').filter(function(i){return (i.date||'').slice(0,7)===ym&&!i.cancelled}), recM=activeVouchers('receipts').filter(function(r){return (r.date||'').slice(0,7)===ym&&cashRec(r)});
     var sum=function(a,f){return r2(a.reduce(function(s,x){return s+(+x[f]||0)},0))};
     var outAmt=0,outN=0,alx=allocate(); dueBills(alx).forEach(function(i){outAmt+=billInfo(i,alx).bal;outN++});
     var monthName=nowIST().toLocaleDateString('en-IN',{month:'long'});
@@ -2317,13 +2363,29 @@ function splitRows(d){
 }
 function splitTotal(d){return r2(splitRows(d).reduce(function(t,p){return t+r2(p.amount)},0))}
 function splitError(d,required){
-  var rows=splitRows(d),msg='';
+  var rows=splitRows(d),msg='',emiRows=rows.filter(function(p){return p.mode===EMI_MODE});
+  if(emiRows.length>1)return 'Use only one EMI / Finance payment at a time.';
   rows.some(function(p,i){
+    var which=' for payment '+(i+1);
+    if(p.mode===EMI_MODE){
+      var plan=findIn('emiPlans',p.planId);
+      if(!plan){msg='Choose the EMI plan'+which+'.';return true}
+      if(!emiPlanLive(plan)){msg='This EMI plan is not active today. Choose another plan'+which+'.';return true}
+      if(!(+p.emiTxn>0)){msg='Enter the bill amount on EMI'+which+'.';return true}
+      if(+p.emiTxn+0.004<(+plan.minAmt||0)){msg='This plan needs a bill amount of at least '+money(plan.minAmt)+'.';return true}
+      if(!(+p.amount>0)){msg='Nothing is left to finance'+which+'.';return true}
+      if(!String(p.reference||'').trim()){msg='Enter the loan / DO number'+which+'.';return true}
+      return false;
+    }
     var used=String(p.amount==null?'':p.amount).trim()!=='';
-    if((used&&(!Number.isFinite(+p.amount)||+p.amount<=0))||(!used&&String(p.reference||'').trim())){msg='Enter an amount greater than zero for payment '+(i+1)+'.';return true}
-    if(used&&MODES.indexOf(p.mode)<0){msg='Choose a payment mode for payment '+(i+1)+'.';return true}
-    var ce=used&&chequeError(p.mode,p.reference,p.bank,' for payment '+(i+1));if(ce){msg=ce;return true}
+    if((used&&(!Number.isFinite(+p.amount)||+p.amount<=0))||(!used&&String(p.reference||'').trim())){msg='Enter an amount greater than zero'+which+'.';return true}
+    if(used&&MODES.indexOf(p.mode)<0){msg='Choose a payment mode'+which+'.';return true}
+    var ce=used&&chequeError(p.mode,p.reference,p.bank,which);if(ce){msg=ce;return true}
   });
+  if(!msg&&emiRows.length){
+    var e=emiRows[0],plan=findIn('emiPlans',e.planId),c=plan&&emiCalc(plan,e.emiTxn),other=r2(rows.reduce(function(t,p){return t+(p.mode===EMI_MODE?0:(+p.amount||0))},0));
+    if(c&&c.down>0.004&&other+0.004<c.down)msg='Collect the down payment of '+money(c.down)+' in another mode, such as Cash, UPI or Card.';
+  }
   return msg||(required&&!(splitTotal(d)>0)?'Enter at least one payment greater than zero.':'');
 }
 function mountSplit(host,d,totalFn,opts){
@@ -2344,20 +2406,62 @@ function mountSplit(host,d,totalFn,opts){
       (advance>0?'<span>Advance <strong>'+money(advance)+'</strong></span>':'')+
       '<span class="pill '+(bal2<=0.004?'paid':(received>0||useAdv>0?'partial':'unpaid'))+'">'+(bal2<=0.004?(useAdv>0.004&&received<=0?'Paid from advance':'Paid'):(useAdv>0.004?'Part paid from advance':(received>0?'Partially paid':'Unpaid')))+'</span>';
   }
+  /* EMI row: amount = financed part; the down payment goes in its own row, Cash by default */
+  function emiSync(i){
+    var p=rows[i],plan=findIn('emiPlans',p.planId),dr=rows.filter(function(r){return r.emiDown})[0];
+    if(!plan||!(+p.emiTxn>0)){p.amount='';if(dr)rows.splice(rows.indexOf(dr),1);return null}
+    var c=emiCalc(plan,p.emiTxn);p.amount=c.financed>0?String(c.financed):'';
+    if(c.down>0.004){if(dr)dr.amount=String(c.down);else rows.splice(i+1,0,{amount:String(c.down),mode:'Cash',reference:'',emiDown:true})}
+    else if(dr)rows.splice(rows.indexOf(dr),1);
+    return c;
+  }
+  function emiInfo(p){
+    var plan=findIn('emiPlans',p.planId);
+    if(!plan)return emiPlansFor(+p.emiTxn).length?'Choose a plan. Only plans active today that this bill amount qualifies for are listed.':'No active EMI plan for this bill amount. Plans are set up in Masters › EMI Plans.';
+    if(!(+p.emiTxn>0))return 'Enter the bill amount on EMI.';
+    var c=emiCalc(plan,p.emiTxn);
+    return (c.down>0.004?'Down payment <strong>'+money(c.down)+'</strong> ('+(+plan.downEmis)+' EMI'+((+plan.downEmis)===1?'':'s')+') is collected now in another mode. ':'No down payment. ')+
+      'Financed by '+esc((emiLender(plan.lenderId)||{}).name||'the lender')+' <strong>'+money(c.financed)+'</strong>. Subvention '+(+plan.subvPct)+'% = '+money(c.subvention)+(c.gst>0?' + GST '+money(c.gst):'')+', so the lender should pay about <strong>'+money(c.net)+'</strong>.';
+  }
+  function rowHTML(p,i){
+    if(p.mode===EMI_MODE){
+      var plans=emiPlansFor(+p.emiTxn),cur=findIn('emiPlans',p.planId);if(cur&&plans.indexOf(cur)<0)plans=[cur].concat(plans);
+      return '<div class="split-row emi-row" data-split-row="'+i+'"><div class="field"><label>Financed (₹)</label><input aria-label="Payment '+(i+1)+' amount" data-sp-amount type="number" readonly tabindex="-1" class="ro-in" value="'+esc(p.amount)+'"></div><div class="field"><label>Payment mode</label><select aria-label="Payment '+(i+1)+' mode" data-sp-mode>'+optList(RCPT_MODES,p.mode)+'</select></div>'+
+        '<div class="field"><label>Loan / DO no. <span class="req">*</span></label><input type="text" autocomplete="off" maxlength="60" aria-label="Payment '+(i+1)+' loan number" data-sp-ref placeholder="From the lender" value="'+esc(p.reference)+'"></div>'+
+        '<button type="button" class="btn sm danger" data-sp-remove aria-label="Remove payment '+(i+1)+'">×</button>'+
+        '<div class="emi-info"><div class="field"><label>EMI plan <span class="req">*</span></label><select aria-label="Payment '+(i+1)+' EMI plan" data-sp-plan>'+optList([['','Select a plan']].concat(plans.map(function(x){return [x.id,emiPlanLabel(x)]})),p.planId||'')+'</select></div>'+
+        '<div class="field"><label>Bill amount on EMI (₹)</label><input aria-label="Payment '+(i+1)+' bill amount on EMI" data-sp-txn type="number" min="0" step="0.01" value="'+esc(p.emiTxn||'')+'"></div><p class="hint" data-emi-sum>'+emiInfo(p)+'</p></div></div>';
+    }
+    var chq=p.mode==='Cheque',modes=emiAnyPlan()?RCPT_MODES:MODES;
+    return '<div class="split-row'+(chq?' has-bank':'')+'" data-split-row="'+i+'"><div class="field"><label>'+(p.emiDown?'Down payment (₹)':'Amount (₹)')+'</label><input aria-label="Payment '+(i+1)+' amount" data-sp-amount type="number" min="0.01" step="0.01" placeholder="0.00" value="'+esc(p.amount)+'"></div><div class="field"><label>Payment mode</label><select aria-label="Payment '+(i+1)+' mode" data-sp-mode>'+optList(modes,p.mode)+'</select></div><div class="field"><label>'+(chq?'Cheque no. <span class="req">*</span>':'Reference')+'</label><input type="text" autocomplete="off" maxlength="60" aria-label="Payment '+(i+1)+(chq?' cheque number':' reference')+'" data-sp-ref placeholder="'+(chq?'Cheque number':'Optional')+'" value="'+esc(p.reference)+'"></div>'+(chq?'<div class="field"><label>Bank name <span class="req">*</span></label><input type="text" autocomplete="off" maxlength="60" aria-label="Payment '+(i+1)+' bank name" data-sp-bank placeholder="e.g. SBI, HDFC Bank" value="'+esc(p.bank||'')+'"></div>':'')+'<button type="button" class="btn sm danger" data-sp-remove aria-label="Remove payment '+(i+1)+'">×</button></div>';
+  }
   function draw(){
-    host.innerHTML='<div class="split-rows">'+rows.map(function(p,i){var chq=p.mode==='Cheque';return '<div class="split-row'+(chq?' has-bank':'')+'" data-split-row="'+i+'"><div class="field"><label>Amount (₹)</label><input aria-label="Payment '+(i+1)+' amount" data-sp-amount type="number" min="0.01" step="0.01" placeholder="0.00" value="'+esc(p.amount)+'"></div><div class="field"><label>Payment mode</label><select aria-label="Payment '+(i+1)+' mode" data-sp-mode>'+optList(MODES,p.mode)+'</select></div><div class="field"><label>'+(chq?'Cheque no. <span class="req">*</span>':'Reference')+'</label><input type="text" autocomplete="off" maxlength="60" aria-label="Payment '+(i+1)+(chq?' cheque number':' reference')+'" data-sp-ref placeholder="'+(chq?'Cheque number':'Optional')+'" value="'+esc(p.reference)+'"></div>'+(chq?'<div class="field"><label>Bank name <span class="req">*</span></label><input type="text" autocomplete="off" maxlength="60" aria-label="Payment '+(i+1)+' bank name" data-sp-bank placeholder="e.g. SBI, HDFC Bank" value="'+esc(p.bank||'')+'"></div>':'')+'<button type="button" class="btn sm danger" data-sp-remove aria-label="Remove payment '+(i+1)+'">×</button></div>'}).join('')+'</div><div class="split-actions"><button type="button" class="btn sm" data-sp-add>+ Add Payment</button><button type="button" class="btn sm" data-sp-full>Paid in full</button></div><div class="mem-sum" data-split-summary aria-live="polite"></div>';
+    host.innerHTML='<div class="split-rows">'+rows.map(rowHTML).join('')+'</div><div class="split-actions"><button type="button" class="btn sm" data-sp-add>+ Add Payment</button><button type="button" class="btn sm" data-sp-full>Paid in full</button></div><div class="mem-sum" data-split-summary aria-live="polite"></div>';
     host.querySelectorAll('[data-split-row]').forEach(function(row){
       var i=+row.dataset.splitRow;
       row.querySelector('[data-sp-amount]').oninput=function(e){rows[i].amount=e.target.value;summary()};
-      row.querySelector('[data-sp-mode]').onchange=function(e){var was=rows[i].mode==='Cheque';rows[i].mode=e.target.value;if(was!==(rows[i].mode==='Cheque')){draw();var s2=host.querySelectorAll('[data-sp-mode]')[i];if(s2)s2.focus()}else summary()};
+      row.querySelector('[data-sp-mode]').onchange=function(e){
+        var was=rows[i].mode,now=e.target.value;rows[i].mode=now;
+        if(was===EMI_MODE&&now!==EMI_MODE){delete rows[i].planId;delete rows[i].emiTxn;rows[i].amount='';for(var k=rows.length-1;k>=0;k--)if(rows[k].emiDown)rows.splice(k,1)}
+        if(now===EMI_MODE&&was!==EMI_MODE){rows[i].emiTxn=String(r2(Math.max(0,totalFn()))||'');rows[i].bank='';rows[i].amount='';delete rows[i].emiDown}
+        if((was==='Cheque')!==(now==='Cheque')||(was===EMI_MODE)!==(now===EMI_MODE)){draw();var s2=host.querySelectorAll('[data-sp-mode]')[i];if(s2)s2.focus()}else summary()};
       var bk=row.querySelector('[data-sp-bank]');if(bk)bk.oninput=function(e){rows[i].bank=e.target.value};
       row.querySelector('[data-sp-ref]').oninput=function(e){rows[i].reference=e.target.value};
-      row.querySelector('[data-sp-remove]').onclick=function(){rows.splice(i,1);if(!rows.length)rows.push({amount:'',mode:'Cash',reference:''});draw()};
+      var pl=row.querySelector('[data-sp-plan]');if(pl)pl.onchange=function(e){rows[i].planId=e.target.value;emiSync(i);draw();var s3=host.querySelectorAll('[data-sp-plan]')[0];if(s3)s3.focus()};
+      var tx=row.querySelector('[data-sp-txn]');if(tx){
+        tx.oninput=function(e){rows[i].emiTxn=e.target.value;var had=rows.some(function(r){return r.emiDown}),c=emiSync(i),has=rows.some(function(r){return r.emiDown});
+          if(had!==has)return;/* the row list changes on blur */
+          row.querySelector('[data-sp-amount]').value=rows[i].amount;var dIdx=rows.findIndex(function(r){return r.emiDown});if(dIdx>=0){var di=host.querySelector('[data-split-row="'+dIdx+'"] [data-sp-amount]');if(di)di.value=rows[dIdx].amount}
+          row.querySelector('[data-emi-sum]').innerHTML=emiInfo(rows[i]);summary()};
+        tx.onchange=function(){var plan=findIn('emiPlans',rows[i].planId);if(plan&&+rows[i].emiTxn+0.004<(+plan.minAmt||0)){rows[i].planId='';emiSync(i)}draw()};
+      }
+      row.querySelector('[data-sp-remove]').onclick=function(){var emi=rows[i].mode===EMI_MODE;rows.splice(i,1);if(emi)for(var k=rows.length-1;k>=0;k--)if(rows[k].emiDown)rows.splice(k,1);if(!rows.length)rows.push({amount:'',mode:'Cash',reference:''});draw()};
     });
     host.querySelector('[data-sp-add]').onclick=function(){rows.push({amount:'',mode:'Cash',reference:''});draw();var inputs=host.querySelectorAll('[data-sp-amount]');inputs[inputs.length-1].focus()};
     host.querySelector('[data-sp-full]').onclick=function(){
+      var last=rows[rows.length-1];if(last.mode===EMI_MODE){summary();return}
       var prior=rows.slice(0,-1).reduce(function(t,p){return t+(+p.amount||0)},0);
-      rows[rows.length-1].amount=String(r2(Math.max(0,totalFn()-prior)));if(+rows[rows.length-1].amount===0)rows[rows.length-1].amount='';draw();
+      last.amount=String(r2(Math.max(0,totalFn()-prior)));if(+last.amount===0)last.amount='';draw();
     };
     summary();
   }
@@ -2365,16 +2469,23 @@ function mountSplit(host,d,totalFn,opts){
   return {setAmount:function(amount){rows.splice(0,rows.length,{amount:amount||'',mode:'Cash',reference:''});draw()},refresh:summary};
 }
 function refreshSplit(id){var h=document.getElementById(id);if(h&&h._splitSummary)h._splitSummary()}
+/* one receipt per payment row; an EMI row carries a copy of the plan's terms, a down-payment row is marked */
+function splitRecord(base,p,seq){
+  var r=Object.assign({},base,{id:newId('r'),seq:seq,no:branchPreviewNo('RCT',seq),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim(),bank:p.mode==='Cheque'?String(p.bank||'').trim():''});
+  if(p.mode===EMI_MODE){var plan=findIn('emiPlans',p.planId);if(plan)r.emi=emiSnapshot(plan,p.emiTxn)}
+  else if(p.emiDown)r.emiDown=true;
+  return r;
+}
 function writeSplitReceipts(d,base){
   var msg=splitError(d,false);if(msg)return Promise.reject(new Error(msg));
   var payments=splitRows(d).filter(function(p){return +p.amount>0}),seq=nextReceiptNo().seq,created=[],chain=Promise.resolve();
   if(CURRENT_USER&&DB&&payments.length){
     if(payments.length>1000)return Promise.reject(new Error('A payment can have at most 1000 rows.'));
-    var records=payments.map(function(p,i){return Object.assign({},base,{id:newId('r'),seq:seq+i,no:branchPreviewNo('RCT',seq+i),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim(),bank:p.mode==='Cheque'?String(p.bank||'').trim():''})});
+    var records=payments.map(function(p,i){return splitRecord(base,p,seq+i)});
     return authCall('bulk',{collection:COL.receipts,records:records.map(function(r){var data=Object.assign({},r);delete data.id;return {id:r.id,data:data}})}).then(function(){records.forEach(function(r){S.receipts.push(r);waOnSaved('receipts',r)});scheduleRefresh()});
   }
   payments.forEach(function(p,i){chain=chain.then(function(){
-    var r=Object.assign({},base,{id:newId('r'),seq:seq+i,no:branchPreviewNo('RCT',seq+i),amount:r2(p.amount),mode:p.mode,reference:String(p.reference||'').trim(),bank:p.mode==='Cheque'?String(p.bank||'').trim():''});
+    var r=splitRecord(base,p,seq+i);
     return put('receipts',r).then(function(){created.push(r)});
   })});
   return chain.catch(function(e){
@@ -2735,7 +2846,7 @@ SECTIONS.receipts={
   mount:function(){
     work.innerHTML=head('Receipts','<button class="btn" id="r-export">Export CSV</button>'+(isMgr()&&!readOnly?'<button class="btn" id="r-refund">Refund</button>':'')+'<button class="btn primary w" id="r-new">Record payment</button>')+
       '<p class="hint" style="margin:-6px 0 14px">One receipts list for Spa, Pharmacy and Aesthetics. A payment can go towards any unpaid bill, or on account.</p>'+
-      '<div class="toolbar"><div class="field grow"><label for="r-q">Search</label><input type="search" id="r-q" placeholder="Receipt, bill or client" value="'+esc(recF.q)+'"></div><div class="field"><label for="r-mode">Mode</label><select id="r-mode">'+optList([['','All modes']].concat(MODES),recF.mode)+'</select></div><div class="field"><label for="r-status">Status</label><select id="r-status">'+optList([['','All'],['cancelled','Cancelled']],recF.status||'')+'</select></div>'+dateFilters('r',recF)+'</div><div id="body"></div>';
+      '<div class="toolbar"><div class="field grow"><label for="r-q">Search</label><input type="search" id="r-q" placeholder="Receipt, bill or client" value="'+esc(recF.q)+'"></div><div class="field"><label for="r-mode">Mode</label><select id="r-mode">'+optList([['','All modes']].concat(RCPT_MODES),recF.mode)+'</select></div><div class="field"><label for="r-status">Status</label><select id="r-status">'+optList([['','All'],['cancelled','Cancelled']],recF.status||'')+'</select></div>'+dateFilters('r',recF)+'</div><div id="body"></div>';
     var up=function(){SECTIONS.receipts.update();bindCommon()};
     $('#r-q').oninput=function(e){recF.q=e.target.value;up()};
     $('#r-mode').onchange=function(e){recF.mode=e.target.value;up()};
@@ -2854,7 +2965,7 @@ SECTIONS.outstanding={
     var payTotal=r2(sups.reduce(function(t,x){return t+Math.max(0,x.p.net)},0));
     if(outView==='supplier'&&!withSup) outView='bill';
     var ov=function(v,old){return function(){outView=v;outOld=!!old;SECTIONS.outstanding.update();bindCommon()}};
-    var html='<div class="tiles">'+tile('--m6','Due from clients',money0(total),clients.length+' client'+(clients.length===1?'':'s')+' owing',ov('client'))+tile('--m3','Due over 30 days',money0(over30),'Needs follow-up',ov('bill',true))+tile('--m5','Client advances',money0(advTotal),advs.length+' client'+(advs.length===1?'':'s')+' in credit',ov('advance'))+
+    var html='<div class="tiles">'+tile('--m6','Due from clients',money0(total),clients.length+' client'+(clients.length===1?'':'s')+' owing',ov('client'))+tile('--m3','Due over 30 days',money0(over30),'Needs follow-up',ov('bill',true))+tile('--m5','Client advances',money0(advTotal),advs.length+' client'+(advs.length===1?'':'s')+' in credit',ov('advance'))+(dept==='aes'&&emiDueTotal()>0.004?tile('--m4','Due from EMI lenders',money0(emiDueTotal()),'Not part of client dues',function(){go('emi-finance')}):'')+
       (withSup?tile('--m13','Payable to suppliers',money0(payTotal),sups.length+' supplier'+(sups.length===1?'':'s'),ov('supplier')):tile('--m4','Unpaid bills',String(list.length),'All departments',ov('bill')))+'</div>'+
       '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(outView==='bill'?' primary':'')+'" data-view="bill">Dues by bill</button><button class="btn'+(outView==='client'?' primary':'')+'" data-view="client">Dues by client</button><button class="btn'+(outView==='advance'?' primary':'')+'" data-view="advance">Advances</button>'+(withSup?'<button class="btn'+(outView==='supplier'?' primary':'')+'" data-view="supplier">Supplier payables</button>':'')+'</div></div>';
     if(outView!=='bill') outOld=false;
@@ -2959,6 +3070,7 @@ function simpleMaster(cfg){
         if(f.type==='branchSelect'){var ids=Array.isArray(r[f.id])?r[f.id]:(id?['main']:[]);return fc+lab+'<select id="mf-'+f.id+'" required>'+optList([['','Select a branch']].concat(f.options()),ids.length===1?ids[0]:'')+'</select></div>';}
         if(f.type==='select'){var options=f.options();if(cfg.kind==='users'&&f.id==='role'&&id&&r.role==='Manager'&&isAdmin())options=options.concat([['Manager','Manager (existing role)']]);return fc+lab+'<select id="mf-'+f.id+'">'+optList((f.noBlank?[]:[['',f.placeholder()]]).concat(options),r[f.id]||f.def||'')+'</select></div>';}
         if(f.type==='static') return '<div class="field"><label>'+esc(f.label)+'</label><div class="ro-field" id="mf-'+f.id+'" aria-live="polite">'+esc(f.compute(r[f.from])||'—')+'</div></div>';
+        if(f.type==='date') return fc+lab+'<input type="date" id="mf-'+f.id+'" value="'+esc(v)+'">'+(f.hint?'<span class="hint">'+esc(f.hint)+'</span>':'')+'</div>';
         if(f.type==='textarea') return fc+lab+'<textarea id="mf-'+f.id+'" rows="3">'+esc(v)+'</textarea></div>';
         if(f.type==='rich') return '<div class="field span2"><label>'+esc(f.label)+'</label>'+(f.hint?'<p class="hint" style="margin:0 0 6px">'+f.hint+'</p>':'')+'<div id="mf-'+f.id+'"></div></div>';
         if(f.type==='consumables') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
@@ -6106,7 +6218,7 @@ SECTIONS['ph-dashboard']={
     var isT=function(m){return m.date===t}, isM=function(m){return (m.date||'').slice(0,7)===ym};
     var salesT=of('Sale',isT), salesM=of('Sale',isM), retM=of('Return',isM), purM=of('Purchase',isM), lossM=activeVouchers('phMoves').filter(function(m){return (m.type==='Expiry'||m.type==='Damage')&&isM(m)});
     var phRec=function(r){return r.module==='pha'||!!r.saleId||r.src==='phReceipts'};
-    var recT=allReceipts().filter(function(r){return phRec(r)&&r.date===t});
+    var recT=allReceipts().filter(function(r){return phRec(r)&&r.date===t&&cashRec(r)});
     /* stock */
     var rows=phInvRows(true), stockVal=0, low=[], out=0;
     rows.forEach(function(r){stockVal+=Math.max(0,r.value);if(r.isOut)out++;else if(r.low&&r.qty>0)low.push(r)});
@@ -7099,7 +7211,9 @@ SECTIONS['ae-dashboard']={
     var apLive=apT.filter(function(a){return a.status!=='Cancelled'&&a.status!=='No-show'}), apDone=apT.filter(function(a){return a.status==='Completed'}).length;
     var sesT=activeVouchers('aeSessions').filter(isT), conT=activeVouchers('aeCons').filter(isT);
     /* money */
-    var recs=allReceipts().filter(aeRecpt), recT=recs.filter(isT), recM=recs.filter(isM);
+    var recAll=allReceipts().filter(aeRecpt), recs=recAll.filter(cashRec), recT=recs.filter(isT), recM=recs.filter(isM);
+    /* EMI: the financed part is not cash yet; it is counted when the lender settles */
+    var emiM=recAll.filter(function(r){return isEmi(r)&&isM(r)}), emiDue=emiDueTotal(), emiN=emiPending().length, stlM=activeVouchers('emiSettles').filter(isM);
     var aeLive=activeVouchers('aeInvoices').filter(function(v){return !v.cancelled}), invT=aeLive.filter(isT), invM=aeLive.filter(isM);
     var al=allocate(), dues=dueBills(al).filter(function(x){return x.kind==='ae'}), dueTot=0, owe={};
     dues.forEach(function(x){var bal=billInfo(x,al).bal;dueTot+=bal;var o=owe[x.clientId]=owe[x.clientId]||{id:x.clientId,name:x.clientName,phone:x.clientPhone,n:0,bal:0};o.n++;o.bal=r2(o.bal+bal)});
@@ -7120,6 +7234,7 @@ SECTIONS['ae-dashboard']={
     var stk=deptStock('aes'), low=Object.keys(stk).map(function(k){return stk[k]}).filter(function(r){return r.bal<secQty(phItem(r.itemId))}).sort(function(a,c){return a.bal-c.bal});
     /* modes */
     var modes={}; recM.forEach(function(r){var k=r.mode||'Other';modes[k]=r2((modes[k]||0)+(+r.amount||0))});
+    if(stlM.length)modes['EMI lender settlements']=sum(stlM,'received');
     var mk=Object.keys(modes).sort(function(a,c){return modes[c]-modes[a]}), mmax=mk.length?modes[mk[0]]||1:1;
 
     var html='<div class="tiles">'+
@@ -7129,8 +7244,8 @@ SECTIONS['ae-dashboard']={
       tile('--m5','Collected today',money0(sum(recT,'amount')),pl(recT.length,'receipt'),openList('ae-receipts',recF,t,function(f){f.mode=''}))+'</div>'+
       '<div class="tiles">'+
       tile('--m4','Billed in '+monthName,money0(sum(invM)),pl(invM.length,'invoice'),openList('ae-invoices',aiF,ym+'-01',function(f){f.status='';aiMode='list'}))+
-      tile('--m5','Collected in '+monthName,money0(sum(recM,'amount')),pl(recM.length,'receipt'),openList('ae-receipts',recF,ym+'-01',function(f){f.mode=''}))+
-      tile('--m6','Outstanding',money0(dueTot),pl(owers.length,'client'),function(){go('ae-outstanding')})+
+      tile('--m5','Collected in '+monthName,money0(sum(recM,'amount')),pl(recM.length,'receipt')+(emiM.length?' · '+money0(sum(emiM,'amount'))+' on EMI':''),openList('ae-receipts',recF,ym+'-01',function(f){f.mode=''}))+
+      tile('--m6','Outstanding',money0(dueTot),pl(owers.length,'client'),function(){go('ae-outstanding')})+(emiDue>0.004||(S.emiPlans||[]).length?tile('--m5','Due from EMI lenders',money0(emiDue),pl(emiN,'EMI payment')+' not settled',function(){go('emi-finance')}):'')+
       tile('--m3','Quotations in '+monthName,money0(sum(qtM)),started+' of '+qtM.length+' started',openList('ae-quotations',qtF,ym+'-01',function(){qtMode='list'}))+tile('--m6','Expenses in '+monthName,money0(expMonthTotal('aes')),'Aesthetics expenses',openList('expenses',expF,monthStart(),function(f){f.dept=DEPT_NAME['aes'];f.cat='';f.status='';expLastDept=dept}))+'</div>';
 
     html+='<div class="panels"><div class="panel"><h3>Today’s appointments</h3>'+(apT.length?'<div class="tbl"><table><thead><tr><th>Time</th><th>Client</th><th>For</th><th>Doctor</th><th>Status</th></tr></thead><tbody>'+
@@ -7518,6 +7633,157 @@ SECTIONS.vendors=simpleMaster({
   validate:function(o,id){if(o.gstin&&!/^[0-9A-Z]{15}$/.test(o.gstin))return 'GSTIN should be 15 letters and numbers.';o.openingBal=o.openingBal===''?0:r2(o.openingBal);return dupName('vendors',o,id)?'A vendor with this name already exists.':''},
   usage:function(r){var n=activeVouchers('expenses').filter(function(e){return e.vendorId===r.id}).length+activeVouchers('vpays').filter(function(p){return p.vendorId===r.id}).length;return n?r.name+' has expenses or payments, so it can’t be deleted. Set it to Inactive instead.':''}
 });
+
+/* ---------- EMI / Finance masters (PKJ, 17 Dec 2026) ---------- */
+SECTIONS['emi-lenders']=simpleMaster({
+  kind:'emiLenders',prefix:'el',title:'EMI Lenders',singular:'lender',singularCap:'Lender',color:'--m5',searchPh:'Lender name or GSTIN',
+  emptyText:'Add the finance companies that give your clients EMI, for example Bajaj Finance. Then add their plans in Masters › EMI Plans.',
+  fields:[{id:'name',label:'Lender name',req:true,max:80,span2:true},{id:'gstin',label:'GSTIN',max:15,upper:true},{id:'phone',label:'Phone',max:20},
+    {id:'subvOn',label:'Subvention is charged on',type:'select',noBlank:true,def:'Bill amount',options:function(){return ['Bill amount','Financed amount']}},
+    {id:'gstPct',label:'GST the lender adds on subvention',type:'select',noBlank:true,def:'0',options:function(){return [['0','None'],['18','18%']]}},
+    {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}}],
+  cols:[{h:'Lender',text:function(r){return r.name}},{h:'Plans active today',num:true,text:function(r){return String((S.emiPlans||[]).filter(function(p){return p.lenderId===r.id&&emiPlanLive(p)}).length)}},
+    {h:'Subvention on',text:function(r){return r.subvOn||'Bill amount'}},{h:'GST on subvention',text:function(r){return (+r.gstPct||0)?r.gstPct+'%':'None'}},
+    {h:'Due from lender',num:true,text:function(r){return money(emiPending(r.id).reduce(function(t,x){return t+(+x.amount||0)},0))}},{h:'Status',text:function(r){return r.status||'Active'}}],
+  search:function(r){return r.name+' '+(r.gstin||'')},sort:function(a,b){return byText(a.name,b.name)},
+  validate:function(o,id){if(o.gstin&&!/^[0-9A-Z]{15}$/.test(o.gstin))return 'GSTIN should be 15 letters and numbers.';o.gstPct=+o.gstPct||0;return dupName('emiLenders',o,id)?'This lender already exists.':''},
+  usage:function(r){var n=(S.emiPlans||[]).filter(function(p){return p.lenderId===r.id}).length+(S.receipts||[]).filter(function(x){return x.emi&&x.emi.lenderId===r.id}).length;return n?r.name+' has plans or EMI payments, so it can’t be deleted. Set it to Inactive instead.':''},
+  afterSave:function(o,old){if(old.id&&old.name!==o.name)(S.emiPlans||[]).filter(function(p){return p.lenderId===o.id}).forEach(function(p){put('emiPlans',Object.assign({},p,{name:emiPlanLabel(p),updatedAt:new Date().toISOString()})).catch(function(){})})}
+});
+/* PKJ's Full Subvention rate card: gross, net, subvention %, down EMIs, minimum bill */
+var EMI_CARD=[[3,3,4.2,0,8000],[6,6,7.2,0,15000],[9,9,10.05,0,23000],[12,12,12.8,0,30000],[6,5,5.2,1,15000],[9,8,8.1,1,23000],[10,8,7.3,2,25000],[12,10,9.2,2,30000]];
+SECTIONS['emi-plans']=simpleMaster({
+  kind:'emiPlans',prefix:'ep',title:'EMI Plans',singular:'plan',singularCap:'Plan',color:'--m5',searchPh:'Lender or tenure',
+  emptyText:'Add each plan from the lender’s rate card. Record payment shows only plans active today that the bill amount qualifies for.',
+  quick:{label:'Add the Full Subvention rate card (8 plans)',run:function(){
+    var ls=S.emiLenders.filter(function(l){return (l.status||'Active')==='Active'});
+    if(ls.length!==1){toast(ls.length?'Add these plans one by one: there is more than one lender.':'Add the lender first in Masters › EMI Lenders.');go(current);return}
+    var now=new Date().toISOString(),list=EMI_CARD.map(function(c){var o={id:newId('ep'),lenderId:ls[0].id,gross:c[0],net:c[1],subvPct:c[2],downEmis:c[3],minAmt:c[4],pfPct:0,from:todayStr(),to:'',status:'Active',createdAt:now,updatedAt:now};o.name=emiPlanLabel(o);return o});
+    Promise.all(list.map(function(o){return put('emiPlans',o)})).then(function(){toast(list.length+' plans added for '+ls[0].name)}).catch(function(e){toast(errText(e))})}},
+  fields:[{id:'lenderId',label:'Lender',type:'select',req:true,span2:true,placeholder:function(){return 'Select a lender'},options:function(){return S.emiLenders.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(l){return [l.id,l.name+((l.status||'Active')==='Active'?'':' (inactive)')]})}},
+    {id:'gross',label:'Gross tenure (months)',type:'number',step:'1',req:true},{id:'net',label:'Net tenure (months)',type:'number',step:'1',req:true},
+    {id:'subvPct',label:'Subvention %',type:'number',req:true,hint:'The lender keeps this % as its charge'},{id:'downEmis',label:'Down payment (EMIs)',type:'number',step:'1',def:'0',hint:'Paid by the client at the clinic'},
+    {id:'minAmt',label:'Minimum bill amount (₹)',type:'number',def:'0'},{id:'pfPct',label:'Processing fee %',type:'number',def:'0',hint:'For reference only'},
+    {id:'from',label:'Valid from',type:'date'},{id:'to',label:'Valid to',type:'date',hint:'Leave blank if it has no end date'},
+    {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}}],
+  cols:[{h:'Lender',text:function(r){return (emiLender(r.lenderId)||{}).name||''}},{h:'Tenure',text:function(r){return emiTenure(r)}},{h:'Subvention',num:true,text:function(r){return (+r.subvPct||0)+'%'}},
+    {h:'Down EMIs',num:true,text:function(r){return String(+r.downEmis||0)}},{h:'Min. bill',num:true,text:function(r){return money0(+r.minAmt||0)}},{h:'Proc. fee',num:true,text:function(r){return (+r.pfPct||0)+'%'}},
+    {h:'Valid',text:function(r){return (r.from?fmtDate(r.from):'Any time')+' – '+(r.to?fmtDate(r.to):'no end')}},{h:'Status',text:function(r){return (r.status||'Active')==='Active'?(emiPlanLive(r)?'Active':'Not active today'):'Inactive'}}],
+  filter:{label:'Lender',all:'All lenders',options:function(){return S.emiLenders.map(function(l){return [l.id,l.name]})},test:function(r,v){return r.lenderId===v}},
+  search:function(r){return ((emiLender(r.lenderId)||{}).name||'')+' '+emiTenure(r)},
+  sort:function(a,b){return byText((emiLender(a.lenderId)||{}).name||'',(emiLender(b.lenderId)||{}).name||'')||(+a.downEmis||0)-(+b.downEmis||0)||(+a.gross||0)-(+b.gross||0)},
+  validate:function(o,id){
+    var g=+o.gross,n=+o.net;if(!(g>=1))return 'Gross tenure must be at least 1 month.';if(!(n>=1)||n>g)return 'Net tenure must be between 1 and the gross tenure.';
+    if(o.downEmis==='')o.downEmis=g-n;o.downEmis=+o.downEmis||0;if(o.downEmis>=g)return 'Down payment EMIs must be fewer than the gross tenure.';
+    if(!(+o.subvPct>=0&&+o.subvPct<100))return 'Subvention % must be between 0 and 100.';o.subvPct=+o.subvPct;
+    o.minAmt=+o.minAmt||0;o.pfPct=+o.pfPct||0;if(o.from&&o.to&&o.to<o.from)return 'Valid to must be on or after Valid from.';
+    o.name=emiPlanLabel(o);return '';
+  },
+  usage:function(r){var n=(S.receipts||[]).filter(function(x){return x.emi&&x.emi.planId===r.id}).length;return n?'This plan has '+n+' EMI payment'+(n===1?'':'s')+', so it can’t be deleted. Set an end date or make it Inactive instead.':''}
+});
+
+/* ---------- EMI / Finance: money due from lenders and their settlements ---------- */
+var emiF={lender:''};
+var EMI_COST_CAT='EMI subvention (finance cost)';
+function emiClientCell(r){return '<button class="link" style="color:inherit" data-client-view="'+esc(r.clientId)+'">'+esc(r.clientName||'')+'</button>'}
+SECTIONS['emi-finance']={
+  mount:function(){
+    var canSettle=isMgr()&&!readOnly;
+    work.innerHTML=head('EMI / Finance','<button class="btn" id="emi-export">Export CSV</button>'+(canSettle?'<button class="btn primary w" id="emi-settle">Record settlement</button>':''))+
+      '<p class="hint" style="margin:-6px 0 14px">EMI payments close the client’s bill. The financed amount is due from the lender until you record what the lender paid. The difference is booked as an expense under “'+esc(EMI_COST_CAT)+'”.</p>'+
+      '<div class="toolbar"><div class="field"><label for="emi-l">Lender</label><select id="emi-l"></select></div></div><div id="body"></div>';
+    $('#emi-l').onchange=function(e){emiF.lender=e.target.value;SECTIONS['emi-finance'].update();bindCommon()};
+    var sb=$('#emi-settle');if(sb)sb.onclick=function(){emiSettleDialog(emiF.lender)};
+    $('#emi-export').onclick=function(){saveFile(exportName('EMI due from lenders'),csv([['Receipt','Date','Client','Bill','Lender','Plan','Loan no.','Bill amount on EMI','Down payment','Financed','Subvention','GST on subvention','Expected from lender','Days']].concat(emiPending(emiF.lender).map(function(r){var e=r.emi||{};return [r.no,r.date,r.clientName,r.aeInvNo||r.invoiceNo||r.saleNo||'On account',e.lenderName,e.plan,r.reference,e.txn,e.down,r.amount,e.subvention,e.gst,e.expectedNet,daysSince(r.date)]}))))};
+  },
+  update:function(){
+    var b=$('#body',work);if(!b)return;
+    var ls=$('#emi-l',work);if(ls)ls.innerHTML=optList([['','All lenders']].concat(S.emiLenders.slice().sort(function(a,c){return byText(a.name,c.name)}).map(function(l){return [l.id,l.name]})),emiF.lender);
+    if(!ready()){b.innerHTML=loadingHTML();return}
+    var due=emiPending(emiF.lender),ym=todayStr().slice(0,7),sum=function(a,f){return r2(a.reduce(function(t,x){return t+(+(f(x))||0)},0))};
+    var st=activeVouchers('emiSettles').filter(function(s){return !emiF.lender||s.lenderId===emiF.lender}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')||(+c.seq||0)-(+a.seq||0)}),stM=st.filter(function(s){return (s.date||'').slice(0,7)===ym});
+    var monthName=nowIST().toLocaleDateString('en-IN',{month:'long'});
+    var html='<div class="tiles">'+tile('--m6','Due from lenders',money0(sum(due,function(r){return r.amount})),due.length+' EMI payment'+(due.length===1?'':'s')+' not settled')+
+      tile('--m5','Expected from lenders',money0(sum(due,function(r){return (r.emi||{}).expectedNet})),'After subvention'+(sum(due,function(r){return (r.emi||{}).gst})>0?' and GST':''))+
+      tile('--m4','Received in '+monthName,money0(sum(stM,function(s){return s.received})),stM.length+' settlement'+(stM.length===1?'':'s'))+
+      tile('--m3','Finance cost in '+monthName,money0(sum(stM,function(s){return s.cost})),'Subvention kept by lenders')+'</div>';
+    html+='<h3 class="sec-h">Due from lenders</h3>'+(due.length?'<div class="tbl"><table><thead><tr><th>Receipt</th><th>Client · bill</th><th>Lender · plan</th><th>Loan no.</th><th class="num">Bill amount</th><th class="num">Down payment</th><th class="num">Financed</th><th class="num">Expected</th><th>Age</th></tr></thead><tbody>'+
+      due.map(function(r){var e=r.emi||{};return '<tr><td class="nowrap"><strong>'+esc(r.no)+'</strong><div class="sub">'+fmtDate(r.date)+'</div></td><td>'+emiClientCell(r)+'<div class="sub">'+towardsCell(r)+'</div></td><td>'+esc(e.lenderName||'')+'<div class="sub">'+esc(emiTenure(e))+' · '+(+e.subvPct||0)+'%</div></td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(e.txn)+'</td><td class="num">'+money(e.down)+'</td><td class="num"><strong>'+money(r.amount)+'</strong></td><td class="num">'+money(e.expectedNet)+'</td><td class="nowrap">'+agePill(daysSince(r.date))+'</td></tr>'}).join('')+
+      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(sum(due,function(r){return r.amount}))+'</td><td class="num">'+money(sum(due,function(r){return (r.emi||{}).expectedNet}))+'</td><td></td></tr></tfoot></table></div>':'<div class="empty"><strong>Nothing due from lenders</strong>EMI payments appear here until the lender pays.</div>');
+    html+='<h3 class="sec-h" style="margin-top:22px">Settlements</h3>'+(st.length?'<div class="tbl"><table><thead><tr><th>Settlement</th><th>Lender</th><th class="num">EMI payments</th><th class="num">Financed</th><th class="num">Received</th><th class="num">Finance cost</th><th>Paid by</th><th>Action</th></tr></thead><tbody>'+
+      st.map(function(s){return '<tr><td class="nowrap"><strong>'+esc(s.no)+'</strong><div class="sub">'+fmtDate(s.date)+'</div></td><td>'+esc(s.lenderName)+'</td><td class="num">'+(s.receiptIds||[]).length+'</td><td class="num">'+money(s.financed)+'</td><td class="num">'+money(s.received)+'</td><td class="num">'+money(s.cost)+(s.costGst>0?'<div class="sub">incl. GST '+money(s.costGst)+'</div>':'')+'</td><td>'+esc(s.mode||'')+(payRef(s)?'<div class="sub">'+esc(payRef(s))+'</div>':'')+'</td><td><div class="row-acts"><button class="btn sm" data-emi-view="'+esc(s.id)+'">'+EYE+' View</button>'+(canCancel()&&!readOnly?'<button class="btn sm danger w" data-emi-cancel="'+esc(s.id)+'">Cancel</button>':'')+'</div></td></tr>'}).join('')+'</tbody></table></div>':'<p class="hint">No settlements yet.</p>');
+    b.innerHTML=html;
+    $$('[data-emi-view]',b).forEach(function(x){x.onclick=function(){emiSettleView(x.dataset.emiView)}});
+    $$('[data-emi-cancel]',b).forEach(function(x){x.onclick=function(){cancelVoucher('emiSettles',x.dataset.emiCancel)}});
+  }
+};
+function emiSettleView(id){
+  var s=findIn('emiSettles',id);if(!s)return;
+  var rs=(s.receiptIds||[]).map(function(rid){return findIn('receipts',rid)}).filter(Boolean);
+  openModal('<h2>Settlement '+esc(s.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(s.date)+'</dd><dt>Lender</dt><dd><strong>'+esc(s.lenderName)+'</strong></dd><dt>Paid by</dt><dd>'+esc(s.mode||'')+(payRef(s)?' · '+esc(payRef(s)):'')+'</dd>'+(s.note?'<dt>Note</dt><dd>'+esc(s.note)+'</dd>':'')+(s.createdBy?'<dt>Entered by</dt><dd>'+esc(s.createdBy)+'</dd>':'')+'</dl>'+
+    '<div style="text-align:right"><div class="sub">Received</div><div class="big">'+money(s.received)+'</div><div class="sub">Financed '+money(s.financed)+' · finance cost '+money(s.cost)+'</div></div></div>'+
+    '<div class="tbl"><table><thead><tr><th>Receipt</th><th>Date</th><th>Client</th><th>Loan no.</th><th class="num">Financed</th><th class="num">Expected</th></tr></thead><tbody>'+rs.map(function(r){return '<tr><td>'+esc(r.no)+'</td><td class="nowrap">'+fmtDate(r.date)+'</td><td>'+esc(r.clientName)+'</td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(r.amount)+'</td><td class="num">'+money((r.emi||{}).expectedNet)+'</td></tr>'}).join('')+'</tbody></table></div>'+
+    (s.costExpenseId?'<p class="hint">Finance cost booked as expense '+esc((findIn('expenses',s.costExpenseId)||{}).no||'')+' ('+esc(EMI_COST_CAT)+').</p>':'')+
+    '<div class="m-actions"><button class="btn" data-x>Close</button></div>','--m5',true,function(m){m.querySelector('[data-x]').onclick=closeModal});
+}
+function emiCostCat(){
+  var c=S.expCats.find(function(x){return norm(x.name)===norm(EMI_COST_CAT)});if(c)return Promise.resolve(c);
+  var now=new Date().toISOString();c={id:newId('xc'),name:EMI_COST_CAT,adminOnly:false,status:'Active',createdAt:now,updatedAt:now};
+  return put('expCats',c).then(function(){return c});
+}
+function emiSettleDialog(lenderId){
+  if(readOnly||!isMgr()){toast('Only Admin or Manager can record lender settlements.');return}
+  var lenders=S.emiLenders.filter(function(l){return emiPending(l.id).length}).sort(function(a,b){return byText(a.name,b.name)});
+  if(!lenders.length){toast('Nothing is due from any lender.');return}
+  if(!lenders.some(function(l){return l.id===lenderId}))lenderId=lenders[0].id;
+  var st={lender:lenderId,picked:{}};
+  openModal('<h2>Record lender settlement</h2><form id="esf" novalidate><div class="f-grid">'+
+    '<div class="field"><label for="es-l">Lender <span class="req">*</span></label><select id="es-l">'+optList(lenders.map(function(l){return [l.id,l.name]}),lenderId)+'</select></div>'+
+    '<div class="field"><label for="es-date">Date received</label><input type="date" id="es-date" value="'+todayStr()+'"></div>'+
+    '<div class="field span2"><label>EMI payments in this settlement</label><div id="es-list"></div></div>'+
+    '<div class="field"><label for="es-amt">Amount received (₹) <span class="req">*</span></label><input type="number" id="es-amt" min="0" step="0.01"></div>'+
+    '<div class="field"><label for="es-mode">Received by</label><select id="es-mode">'+optList(MODES,'Bank transfer')+'</select></div>'+
+    '<div class="field"><label for="es-ref">Reference</label><input type="text" id="es-ref" maxlength="60" autocomplete="off" placeholder="UTR / cheque no."></div>'+
+    '<div class="field"><label for="es-note">Note</label><input type="text" id="es-note" maxlength="160" autocomplete="off"></div>'+
+    '<div class="field span2"><div class="mem-sum" id="es-sum" aria-live="polite"></div></div>'+
+    '</div><p class="err" id="es-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save settlement</button></div></form>','--m5',true,function(m){
+      var amt=m.querySelector('#es-amt');
+      function chosen(){return emiPending(st.lender).filter(function(r){return st.picked[r.id]})}
+      function totals(){var rs=chosen(),fin=0,exp=0;rs.forEach(function(r){fin+=+r.amount||0;exp+=+(r.emi||{}).expectedNet||0});return {rs:rs,fin:r2(fin),exp:r2(exp)}}
+      function sumUp(){
+        var t=totals(),rec=r2(amt.value||0),cost=r2(t.fin-rec),l=emiLender(st.lender)||{},g=+l.gstPct||0,gst=g?r2(cost*g/(100+g)):0;
+        m.querySelector('#es-sum').innerHTML='<span>Financed <strong>'+money(t.fin)+'</strong></span><span>Expected after subvention <strong>'+money(t.exp)+'</strong></span><span>Received <strong>'+money(rec)+'</strong></span><span>Finance cost <strong>'+money(cost)+'</strong>'+(gst>0?' (incl. GST '+money(gst)+')':'')+'</span>'+(Math.abs(rec-t.exp)>0.5&&rec>0?'<span class="pill partial">'+money(Math.abs(rec-t.exp))+(rec<t.exp?' less':' more')+' than expected</span>':'');
+      }
+      function list(){
+        var rs=emiPending(st.lender);st.picked={};rs.forEach(function(r){st.picked[r.id]=true});
+        m.querySelector('#es-list').innerHTML='<div class="tbl"><table><thead><tr><th></th><th>Receipt</th><th>Date</th><th>Client</th><th>Loan no.</th><th class="num">Financed</th><th class="num">Expected</th></tr></thead><tbody>'+rs.map(function(r){return '<tr><td><input type="checkbox" data-es-r="'+esc(r.id)+'" checked aria-label="Include '+esc(r.no)+'"></td><td class="nowrap">'+esc(r.no)+'</td><td class="nowrap">'+fmtDate(r.date)+'</td><td>'+esc(r.clientName)+'</td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(r.amount)+'</td><td class="num">'+money((r.emi||{}).expectedNet)+'</td></tr>'}).join('')+'</tbody></table></div>';
+        $$('[data-es-r]',m).forEach(function(x){x.onchange=function(){st.picked[x.dataset.esR]=x.checked;amt.value=totals().exp||'';sumUp()}});
+        amt.value=totals().exp||'';sumUp();
+      }
+      m.querySelector('#es-l').onchange=function(e){st.lender=e.target.value;list()};
+      amt.oninput=sumUp;list();
+      chequeFields(m,'es-mode','es-ref');
+      m.querySelector('[data-x]').onclick=closeModal;
+      m.querySelector('#esf').onsubmit=function(ev){
+        ev.preventDefault();
+        var err=m.querySelector('#es-err'),t=totals(),rec=r2(amt.value||0),d=m.querySelector('#es-date').value,l=emiLender(st.lender),msg='';
+        if(!l)msg='Choose the lender.';else if(!t.rs.length)msg='Tick at least one EMI payment.';else if(!d)msg='Choose the date.';else if(!(rec>0))msg='Enter the amount received.';else if(rec>t.fin+0.004)msg='The amount received can’t be more than the financed amount ('+money(t.fin)+').';
+        else msg=chequeError(m.querySelector('#es-mode').value,m.querySelector('#es-ref').value,chequeBank(m,'es-mode','es-ref'));
+        if(msg){err.textContent=msg;err.hidden=false;return}
+        var btn=m.querySelector('[type=submit]');btn.disabled=true;
+        var now=new Date().toISOString(),cost=r2(t.fin-rec),g=+l.gstPct||0,gst=g?r2(cost*g/(100+g)):0,seq=seqAfter('emiSettles'),exId=cost>0.004?newId('ex'):'';
+        var obj={id:newId('es'),seq:seq,no:branchPreviewNo('EMS',seq),date:d,lenderId:l.id,lenderName:l.name,receiptIds:t.rs.map(function(r){return r.id}),receiptNos:t.rs.map(function(r){return r.no}),
+          financed:t.fin,expectedNet:t.exp,received:rec,cost:cost,costGst:gst,gstPct:g,mode:m.querySelector('#es-mode').value,reference:m.querySelector('#es-ref').value.trim(),bank:chequeBank(m,'es-mode','es-ref'),
+          note:m.querySelector('#es-note').value.trim(),costExpenseId:exId,createdAt:now,updatedAt:now,createdBy:CURRENT_USER?CURRENT_USER.name:''};
+        put('emiSettles',obj).then(function(){
+          if(!exId)return;
+          return emiCostCat().then(function(c){var es=seqAfter('expenses');return put('expenses',{id:exId,seq:es,no:branchPreviewNo('EXP',es),date:d,dept:myDeptName()||DEPT_NAME[dept]||'Common',catId:c.id,catName:c.name,adminOnly:!!c.adminOnly,vendorId:'',vendorName:'',payee:l.name,billNo:obj.no,
+            amount:r2(cost-gst),gst:g,tax:gst,total:cost,paidNow:true,mode:'Other',reference:'Kept by '+l.name,bank:'',billFile:null,note:'EMI subvention kept by '+l.name+' in settlement '+obj.no,emiSettleId:obj.id,createdAt:now,updatedAt:now,createdBy:obj.createdBy})})
+            .catch(function(e2){toast('Settlement saved, but the finance cost expense could not be saved: '+errText(e2))});
+        }).then(function(){closeModal();toast(obj.no+' saved · '+money(rec)+' received from '+l.name)}).catch(function(e2){btn.disabled=false;err.textContent=errText(e2);err.hidden=false});
+      };
+    });
+}
 
 /* bill-wise balances for one vendor (credit expenses + opening balance; payments settle the linked bill first, then the oldest) */
 function vendorAlloc(vid){
@@ -8093,7 +8359,7 @@ function roleKeys(){
   if(CURRENT_USER.role==='HR'||CURRENT_USER.role==='Housekeeping')return [];
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(isDoctor()){return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}))}
-  if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
+  if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','emi-finance','ae-inventory','ae-work-report'];
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
 function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((aesRole(CURRENT_USER.role)||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
@@ -8212,7 +8478,7 @@ function branchProjection(c,d,id){
   var o=Object.assign({},d),fs={ph_items:['openingQty','openingRate'],spa_clients:['openingBal','obType'],ph_suppliers:['openingBal'],exp_vendors:['openingBal']}[c]||[];
   fs.forEach(function(f){var m=d.branchOpenings&&d.branchOpenings[id];o[f]=m&&m[f]!=null?m[f]:(id==='main'?(d[f]||0):(f==='obType'?'Receivable':0))});delete o.branchOpenings;return o;
 }
-function branchIsScoped(c){return ['spa_invoices','spa_receipts','ph_moves','ph_receipts','ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices','ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships','spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses','exp_vendor_payments','spa_refunds','wa_log','wa_inbox'].indexOf(c)>=0}
+function branchIsScoped(c){return ['spa_invoices','spa_receipts','ph_moves','ph_receipts','ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices','ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships','spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses','exp_vendor_payments','spa_refunds','wa_log','wa_inbox','emi_settlements'].indexOf(c)>=0}
 function loadBranchDashboard(){
   var el=document.getElementById('branch-dash-body');if(!el)return;document.getElementById('branch-kpi').innerHTML='';el.innerHTML=loadingHTML();
   BRANCH_DASH_LOADING=true;
@@ -8227,14 +8493,14 @@ function branchDashboardMetrics(branch,from,to,want){
     if(to)Object.keys(COL).forEach(function(k){if(branchIsScoped(COL[k]))S[k]=S[k].filter(function(d){return !d.date||d.date<=to})});
     var bills=allBills().filter(function(b){return !b.opening&&within(b)}),al=allocate();
     if(want)return branchDashRows(want,{within:within,to:to,bills:bills,al:al});
-    return {billing:sum(bills,'total')+sum(activeVouchers('phMoves').filter(function(m){return m.type==='Sale'&&!m.clientId&&within(m)}),'total'),collected:sum(allReceipts().filter(within),'amount'),outstanding:sum(allBills().filter(function(b){return (!to||(b.date||'')<=to)}).map(function(b){return {due:Math.max(0,b.total-(al.paid[b.id]||0))}}),'due'),expenses:sum(activeVouchers('expenses').filter(within),'total'),appointments:activeVouchers('aeAppts').filter(within).length,sessions:activeVouchers('aeSessions').filter(within).length,pending:pendingNow,low:low};
+    return {billing:sum(bills,'total')+sum(activeVouchers('phMoves').filter(function(m){return m.type==='Sale'&&!m.clientId&&within(m)}),'total'),collected:r2(sum(allReceipts().filter(function(r){return within(r)&&cashRec(r)}),'amount')+sum(activeVouchers('emiSettles').filter(within),'received')),outstanding:sum(allBills().filter(function(b){return (!to||(b.date||'')<=to)}).map(function(b){return {due:Math.max(0,b.total-(al.paid[b.id]||0))}}),'due'),expenses:sum(activeVouchers('expenses').filter(within),'total'),appointments:activeVouchers('aeAppts').filter(within).length,sessions:activeVouchers('aeSessions').filter(within).length,pending:pendingNow,low:low};
   }finally{Object.keys(original).forEach(function(k){S[k]=original[k]});CLI_IX=null;}
 }
 /* Organization cards open the records behind each number (PKJ, 17 Dec 2026). Runs while S holds one branch's data. */
 function branchDashRows(key,x){
   var cname=function(r){var c=clientById(r.clientId);return (c&&c.name)||r.clientName||''},nm=function(kind,id){var o=id&&(S[kind]||[]).find(function(y){return y.id===id});return o?o.name:''};
   if(key==='billing')return x.bills.map(function(b){return {date:b.date,no:b.no,name:cname(b),info:b.module,amt:b.total}}).concat(activeVouchers('phMoves').filter(function(m){return m.type==='Sale'&&!m.clientId&&!m.cancelled&&x.within(m)}).map(function(m){return {date:m.date,no:m.no,name:m.clientName||'Walk-in',info:'Pharmacy',amt:+m.total||0}}));
-  if(key==='collected')return allReceipts().filter(x.within).map(function(r){return {date:r.date,no:r.no,name:cname(r),info:r.mode||'',amt:+r.amount||0}});
+  if(key==='collected')return allReceipts().filter(function(r){return x.within(r)&&cashRec(r)}).map(function(r){return {date:r.date,no:r.no,name:cname(r),info:r.mode||'',amt:+r.amount||0}}).concat(activeVouchers('emiSettles').filter(x.within).map(function(e){return {date:e.date,no:e.no,name:e.lenderName,info:'EMI settlement',amt:+e.received||0}}));
   if(key==='outstanding')return allBills().filter(function(b){return !x.to||(b.date||'')<=x.to}).map(function(b){return {date:b.date,no:b.no,name:cname(b)||'Opening balance',info:b.module,amt:r2(Math.max(0,b.total-(x.al.paid[b.id]||0)))}}).filter(function(r){return r.amt>0});
   if(key==='expenses')return activeVouchers('expenses').filter(x.within).map(function(e){return {date:e.date,no:e.no,name:nm('vendors',e.vendorId)||e.payee||'',info:nm('expCats',e.catId),amt:+e.total||0}});
   if(key==='appointments')return activeVouchers('aeAppts').filter(x.within).map(function(a){return {date:a.date,no:a.no,name:cname(a),info:(a.status||'')+(a.time?' · '+a.time:'')}});

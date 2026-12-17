@@ -8,7 +8,7 @@ function branchScoped(string $c): bool {
         'ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices',
         'ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships',
         'spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses',
-        'exp_vendor_payments','spa_refunds','wa_log','wa_inbox'], true);
+        'exp_vendor_payments','spa_refunds','wa_log','wa_inbox','emi_settlements'], true);
 }
 function branchOf(array $d): string { return (string)($d['branchId'] ?? DEFAULT_BRANCH); }
 function branchAdmin(array $u): bool { return ($u['role'] ?? '') === 'Branch Admin'; }
@@ -163,7 +163,7 @@ function branchNumberType(string $c, array $d): string {
     return ['spa_invoices'=>'SPA-INV','ae_invoices'=>'INV','spa_receipts'=>'RCT','ph_receipts'=>'RCT',
         'ae_appointments'=>'APT','ae_consultations'=>'CON','ae_quotations'=>'QTN','ae_sessions'=>'SES',
         'ae_consents'=>'CNS','spa_memberships'=>'MEM','spa_redemptions'=>'RED','ph_supplier_payments'=>'SPY',
-        'spa_mships'=>'MSP','exp_expenses'=>'EXP','exp_vendor_payments'=>'VPY','spa_refunds'=>'RFD'][$c] ?? '';
+        'spa_mships'=>'MSP','exp_expenses'=>'EXP','exp_vendor_payments'=>'VPY','spa_refunds'=>'RFD','emi_settlements'=>'EMS'][$c] ?? '';
 }
 function branchAllocateNumber(PDO $p, string $c, array &$d, string $bid): void {
     $type=branchNumberType($c,$d); if ($type==='') return;
