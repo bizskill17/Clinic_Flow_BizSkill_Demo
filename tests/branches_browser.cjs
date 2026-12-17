@@ -135,6 +135,7 @@ assert.match(await page.locator('#body').innerText(), /Browser User/);
  await ba.page.reload();await ba.page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  await ba.page.locator('#body tbody tr').first().waitFor();
  assert.equal(await ba.page.locator('#sm-f').count(),0);
+ { const m=(await ba.page.locator('#body .hint').innerText()).match(/(\d+) of (\d+)/); assert.equal(m[1],m[2]); } // count covers this branch only
  await ba.page.locator('#nav-aes .mgroup').filter({hasText:'Masters'}).click();
  await ba.page.locator('#nav-aes [data-key="clients"]').click();
  await ba.page.locator('#c-q').waitFor();

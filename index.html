@@ -2052,7 +2052,8 @@ SECTIONS.clients={
       list.slice(0,clientShow).map(function(c){var s=st[c.id];return '<tr><td><button class="link" data-client-view="'+esc(c.id)+'">'+esc(c.name)+'</button>'+(dept==='spa'&&c.email?'<div class="sub">'+esc(c.email)+'</div>':'')+'</td><td class="nowrap">'+esc(c.phone)+'</td><td>'+(function(){var l=cityLabel(c.cityId);return l.city?esc(l.city)+(l.state?'<div class="sub">'+esc(l.state)+'</div>':''):'<span class="sub">—</span>'})()+'</td><td>'+esc(clientBranchName(c))+'</td>'+(dept==='spa'?'<td class="nowrap">'+(s.last?fmtDate(s.last):'<span class="sub">None</span>')+'</td><td class="num">'+s.n+'</td><td class="num">'+money(s.billed)+'</td><td class="num">'+money(s.received)+'</td><td class="num">'+balanceCell(s.acct)+'</td>':'<td>'+(c.email?esc(c.email):'<span class="sub">—</span>')+'</td>')+'<td><div class="row-acts w"><button class="btn sm" data-edit="'+esc(c.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(c.id)+'">Delete</button></div></td></tr>'}).join('')+
       '</tbody></table></div>'+(list.length>clientShow?'<div class="form-actions" style="justify-content:center"><button type="button" class="btn" id="c-more">Show more ('+Math.min(500,list.length-clientShow)+' of '+(list.length-clientShow).toLocaleString('en-IN')+' remaining)</button></div>':'');
     var cm=$('#c-more',b);if(cm)cm.onclick=function(){clientShow+=500;SECTIONS.clients.update();bindCommon()};
-    b.insertAdjacentHTML('afterbegin','<div class="count-line"><span>Total clients <strong>'+S.clients.length.toLocaleString('en-IN')+'</strong></span>'+(q||clientBr?'<span>'+(clientBr?esc(clientBranchName({homeBranchId:clientBr})):'Matching')+(q?' “'+esc(clientQ)+'”':'')+' <strong>'+list.length.toLocaleString('en-IN')+'</strong></span>':'')+'</div>');
+    var oneBr=BRANCHES.length<2, totalC=oneBr?S.clients.filter(function(c){return clientBranchId(c)===clientBr}).length:S.clients.length; /* one-branch users see their branch's total only */
+    b.insertAdjacentHTML('afterbegin','<div class="count-line"><span>Total clients <strong>'+totalC.toLocaleString('en-IN')+'</strong></span>'+(q||(clientBr&&!oneBr)?'<span>'+(clientBr?esc(clientBranchName({homeBranchId:clientBr})):'Matching')+(q?' “'+esc(clientQ)+'”':'')+' <strong>'+list.length.toLocaleString('en-IN')+'</strong></span>':'')+'</div>');
     $$('[data-edit]',b).forEach(function(x){x.onclick=function(){editClient(x.dataset.edit)}});
     $$('[data-del]',b).forEach(function(x){x.onclick=function(){deleteClient(x.dataset.del)}});
   }
@@ -2163,7 +2164,7 @@ function viewClient(id){
 function exportClients(){
   var st=clientStats();
   saveFile('spa-clients-'+todayStr()+'.csv',csv([['Name','Phone','Branch','Email','Gender','Date of birth','Anniversary','Address','City','State','Opening balance','Opening type','Visits','Billed','Received','Balance due','Advance']].concat(
-    S.clients.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(c){var s=st[c.id];return [c.name,c.phone,clientBranchName(c),c.email,c.gender,c.dob,c.anniv||'',c.address,cityLabel(c.cityId).city,cityLabel(c.cityId).state,+c.openingBal||0,(+c.openingBal||0)>0?(c.obType||'Receivable'):'',s.n,s.billed,s.received,s.due,s.advance]}))));
+    S.clients.filter(function(c){return BRANCHES.length>1||clientBranchId(c)===ACTIVE_BRANCH}).sort(function(a,b){return byText(a.name,b.name)}).map(function(c){var s=st[c.id];return [c.name,c.phone,clientBranchName(c),c.email,c.gender,c.dob,c.anniv||'',c.address,cityLabel(c.cityId).city,cityLabel(c.cityId).state,+c.openingBal||0,(+c.openingBal||0)>0?(c.obType||'Receivable'):'',s.n,s.billed,s.received,s.due,s.advance]}))));
 }
 
 /* =========================================================
@@ -2881,7 +2882,9 @@ function bindContactPhone(input){
 function simpleMaster(cfg){
   var q='',fv='',fvDept=null;
   function refreshHRUsers(){if(cfg.kind!=='users'||curView!=='hr')return Promise.resolve();return ClinicHR.refreshUsers().then(function(){if(curView==='hr'&&current==='users')sec.update()}).catch(function(){toast('User saved, but HR list could not refresh. Reopen Users to retry.');});}
-  function scopedRows(){var rows=S[cfg.kind];return cfg.kind==='users'&&dept==='hr'?rows.filter(function(r){return ClinicHR.userInReportScope(r.id)}):rows;}
+  function scopedRows(){var rows=S[cfg.kind];rows=cfg.kind==='users'&&dept==='hr'?rows.filter(function(r){return ClinicHR.userInReportScope(r.id)}):rows;
+    /* filter hidden (one branch only): the list, its count and the export keep to that branch */
+    if(cfg.filter&&cfg.filter.hide&&cfg.filter.hide()&&fv)rows=rows.filter(function(r){return cfg.filter.test(r,fv)});return rows;}
   var sec={
     mount:function(){
       if(cfg.filter&&cfg.filter.def&&(fvDept!==dept||(cfg.filter.hide&&cfg.filter.hide()))){fv=cfg.filter.def();fvDept=dept}
