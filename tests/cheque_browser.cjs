@@ -20,7 +20,7 @@ const assert=require('node:assert/strict');
  await newReceipt();
  const row=page.locator('#pf-split [data-split-row="0"]');
  await row.locator('[data-sp-amount]').fill('150');
- assert.deepEqual(await row.locator('[data-sp-mode] option').allTextContents(),['Cash','UPI','Card','Cheque','Bank transfer','Other']);
+ assert.deepEqual(await row.locator('[data-sp-mode] option').allTextContents(),['Cash','UPI','Card','Cheque','Bank transfer']);
  assert.equal(await row.locator('[data-sp-bank]').count(),0);
  await row.locator('[data-sp-mode]').selectOption('Cheque');
  await row.locator('[data-sp-bank]').waitFor();
