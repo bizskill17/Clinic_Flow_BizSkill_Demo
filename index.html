@@ -16,7 +16,7 @@ window.setCompanyTabBrand=function(name,src){
 
 <script>document.documentElement.classList.add('booting');try{if(sessionStorage.getItem('resume-v1'))document.documentElement.className+=' resuming'}catch(e){}</script>
 <style>[hidden]{display:none!important}.booting .wrap{visibility:hidden!important}.booting body::before{content:'Loading…';position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui;color:#5d6d70;background:#f3f6f5;z-index:9000}.booting body:has(#auth-overlay)::before{display:none}.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-row.has-bank{grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto}.cheque-off{display:none!important}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.emi-info{grid-column:1/-1;display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 12px;align-items:end;padding:10px 12px;border-radius:10px;background:var(--m5-soft);border:1px solid var(--line)}.split-row>.emi-info .hint{margin:0;grid-column:1/-1}.emi-plan-f{grid-column:1/-1;order:2}.split-row>.emi-info .hint{order:3}.emi-plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.emi-lender{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--muted,#5d6d70);margin-top:2px}.emi-card{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer}.emi-card strong{font-size:13px}.emi-card span{font-size:12px;color:var(--muted,#5d6d70)}.emi-card:hover{border-color:var(--m5)}.emi-card.on{border-color:var(--m5);box-shadow:0 0 0 2px var(--m5);background:var(--m5-soft)}.ro-in{font-weight:600;cursor:default}.emi-row{padding-top:4px}@media (max-width:640px){.split-row>.emi-info{grid-template-columns:1fr;grid-row:auto}}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}.split-row.has-bank>.field:nth-child(4){grid-column:1/3;grid-row:3}.split-row.has-bank>[data-sp-remove]{grid-row:1/4}}
-.branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-kpi-card{cursor:pointer;transition:box-shadow .15s,transform .15s}.branch-kpi-card:hover,.branch-kpi-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.dr .dr-sub{margin:-8px 0 14px}.dr .dr-panel{margin:0 0 14px;padding:16px 18px;min-width:0}.dr .dr-panel h3{margin:0 0 10px}.dr .dr-panel .tbl table{min-width:0}.dr .dr-panel .hint{margin:8px 0 0}.dr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dr-grid .dr-panel{margin:0}@media(max-width:1100px){.dr-grid{grid-template-columns:1fr}}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
+.branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-kpi-card{cursor:pointer;transition:box-shadow .15s,transform .15s}.branch-kpi-card:hover,.branch-kpi-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.dr{--dr-c1:#257de0;--dr-c2:#f47230;--dr-c3:#00b894;--dr-c4:#f2a600;--dr-c5:#ee7fac;--dr-c6:#008a17;--dr-c7:#8a969b}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dr{--dr-c1:#338ced;--dr-c2:#e76624;--dr-c3:#00a888;--dr-c4:#d28e05;--dr-c5:#e24d8b;--dr-c6:#0aac23;--dr-c7:#7d8a8f}}:root[data-theme="dark"] .dr{--dr-c1:#338ced;--dr-c2:#e76624;--dr-c3:#00a888;--dr-c4:#d28e05;--dr-c5:#e24d8b;--dr-c6:#0aac23;--dr-c7:#7d8a8f}.dr .dr-sub{margin:-8px 0 14px}.dr-ic{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--cs);color:var(--c)}.dr-ic.sm{width:28px;height:28px;border-radius:8px}.dr-ic.sm svg{width:16px;height:16px}.dr-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}.dr-card{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,var(--cs) 0%,var(--surface) 70%);cursor:pointer;min-width:0;transition:box-shadow .15s,transform .15s}.dr-card:hover,.dr-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.dr-card>div{min-width:0}.dr-ck{display:block;font-size:13px;color:var(--muted)}.dr-card strong{display:block;font-size:22px;margin:2px 0 4px;color:var(--ink);white-space:nowrap}.dr-trend{display:block;font-size:12px;color:var(--muted)}.dr-trend.good{color:var(--m5)}.dr-trend.bad{color:var(--m6)}.dr-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}.dr-chart{margin:0;padding:16px 18px;min-width:0}.dr-chart h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}.dr-bars{display:grid;gap:8px}.dr-bar{display:grid;grid-template-columns:minmax(70px,38%) 1fr auto;gap:10px;align-items:center;font-size:12px}.dr-bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dr-bar-t{height:12px;background:var(--surface-2,#f2f3f5);border-radius:4px;overflow:hidden}.dr-bar-t i{display:block;height:100%;border-radius:0 4px 4px 0}.dr-bar-v{font-weight:600;white-space:nowrap}.dr-donut{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dr-dn-k{font-size:9px;fill:var(--muted)}.dr-dn-v{font-size:12px;font-weight:700;fill:var(--ink)}.dr-legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;flex:1;min-width:140px;font-size:12px}.dr-legend li{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center}.dr-legend i{width:10px;height:10px;border-radius:3px}.dr-legend em{font-style:normal;color:var(--muted);min-width:34px;text-align:right}.dr .dr-panel{margin:0 0 14px;padding:0;min-width:0;overflow:hidden}.dr-panel>summary{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;list-style:none;user-select:none}.dr-panel>summary::-webkit-details-marker{display:none}.dr-h{font-weight:600;font-size:16px}.dr-tot{margin-left:auto;font-weight:700;font-size:16px;white-space:nowrap}.dr-chev{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 6px;transition:transform .15s}.dr-panel:not([open]) .dr-chev{transform:rotate(-45deg);margin-bottom:0}.dr-sbody{padding:0 18px 16px}.dr .dr-panel .tbl table{min-width:0}.dr-tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 22%,transparent)}.dr-tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}.dr-neg{color:var(--m6)}.dr-empty{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:14px}.dr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dr-two .dr-panel{margin-bottom:14px}@media(max-width:1100px){.dr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-charts,.dr-two{grid-template-columns:1fr}}@media(max-width:520px){.dr-cards{grid-template-columns:1fr}}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=25">
 <script src="hr.js?v=80"></script>
@@ -8888,58 +8888,115 @@ function drBranch(branch,from,to,R){
       if(o)drAdd(R.treat,'__other','Other charges',E(v.date,v.no,cname(v),v.otherDesc||'Other charges',o),function(g){g.net=(g.net||0)+(+v.other||0);g.tax=(g.tax||0)+(+v.otherTax||0);g.total=(g.total||0)+o})});
   }finally{Object.keys(original).forEach(function(k){S[k]=original[k]});CLI_IX=null;}
 }
-function drCompute(){
-  var bid=document.getElementById('dr-branch').value,from=document.getElementById('dr-from').value,to=document.getElementById('dr-to').value;
+function drCompute(bid,from,to){
+  if(bid===undefined){bid=document.getElementById('dr-branch').value;from=document.getElementById('dr-from').value;to=document.getElementById('dr-to').value}
   var R={bid:bid,from:from,to:to,sum:{billed:{v:0,entries:[]},collected:{v:0,entries:[]},due:{v:0,entries:[]},expenses:{v:0,entries:[]}},med:{},cons:{},treat:{},modes:{},exp:{},cash:{inn:0,out:0,entries:[]}};
   BRANCH_DASH.branches.filter(function(b){return !bid||b.id===bid}).forEach(function(b){drBranch(b,from,to,R)});
   return R;
 }
+/* the period just before this one, same length: yesterday for a one-day report */
+function drPrevRange(from,to){
+  if(!from||!to)return null;
+  var d=function(s){return new Date(s+'T00:00:00Z')},iso=function(x){return x.toISOString().slice(0,10)},days=Math.round((d(to)-d(from))/864e5)+1;
+  var pt=new Date(d(from).getTime()-864e5),pf=new Date(pt.getTime()-(days-1)*864e5);
+  return {from:iso(pf),to:iso(pt),label:days===1?'yesterday':'previous '+days+' days'};
+}
 function drList(map,by){return Object.keys(map).map(function(k){return map[k]}).sort(by||function(a,b){return (b.total||b.amt||0)-(a.total||a.amt||0)||byText(a.name,b.name)})}
 function drPeriod(R){return !R.from&&!R.to?'All dates':R.from===R.to?fmtDate(R.from):(R.from?fmtDate(R.from):'Start')+' to '+(R.to?fmtDate(R.to):'today')}
 function drBranchName(R){return R.bid?((BRANCH_DASH.branches.find(function(b){return b.id===R.bid})||{}).name||''):'All branches'}
-function drMoney(v){return v<0?'− '+money(-v):money(v)}
+function drMoney(v){return v<0?'<span class="dr-neg">− '+money(-v)+'</span>':money(v)}
 function drNum(n){n=r2(n);return String(n%1?n:Math.round(n))}
-/* the tables, as rows of plain values, shared by the page, Print and Export */
+/* the tables, as rows of plain values, shared by the page and Export */
 function drTables(R){
   var med=drList(R.med),cons=drList(R.cons,function(a,b){return b.n-a.n||byText(a.name,b.name)}),tr=drList(R.treat,function(a,b){return (b.total||0)-(a.total||0)||(b.ses||0)-(a.ses||0)||byText(a.name,b.name)}),
       modes=drList(R.modes,function(a,b){return b.amt-a.amt}),exp=drList(R.exp,function(a,b){return b.amt-a.amt});
   var tsum=function(a,f){return r2(a.reduce(function(n,x){return n+(+x[f]||0)},0))};
   return [
-    {id:'med',title:'Pharmacy sales, medicine-wise',empty:'No medicines sold.',hint:'Returns from clients are taken off.',cols:['Medicine','Qty','Before GST','GST','Amount'],money:[2,3,4],groups:med,
+    {id:'med',short:'Pharmacy',icon:'pill',color:'--m11',title:'Pharmacy sales, medicine-wise',empty:'No medicines sold',cols:['Medicine','Qty','Before GST','GST','Amount'],money:[2,3,4],groups:med,
       rows:med.map(function(g){return [g.name,drNum(g.qty),g.net,g.tax,g.total]}),foot:['Total',drNum(tsum(med,'qty')),tsum(med,'net'),tsum(med,'tax'),tsum(med,'total')]},
-    {id:'cons',title:'Consultations, doctor-wise',empty:'No consultations.',hint:'Fee is what was billed for these consultations.',cols:['Doctor','Consultations','Not billed yet','Fee billed'],money:[3],groups:cons,
-      rows:cons.map(function(g){return [g.name,g.n,g.unbilled||0,g.fee]}),foot:['Total',tsum(cons,'n'),tsum(cons,'unbilled'),tsum(cons,'fee')]},
-    {id:'treat',title:'Treatments, treatment-wise',empty:'No treatments done or billed.',hint:'Sessions done in the period, and treatments billed on invoices in the period.',cols:['Treatment','Sessions done','Qty billed','Before GST','GST','Amount billed'],money:[3,4,5],groups:tr,
+    {id:'cons',short:'Consultations',icon:'steth',color:'--m10',title:'Consultations, doctor-wise',empty:'No consultations',cols:['Doctor','Consultations','Not billed yet','Fee billed'],money:[3],groups:cons,
+      rows:cons.map(function(g){return [g.name,g.n,g.unbilled||0,g.fee]}),foot:['Total',tsum(cons,'n'),tsum(cons,'unbilled'),tsum(cons,'fee')],count:tsum(cons,'n')},
+    {id:'treat',short:'Treatments',icon:'spark',color:'--m2',title:'Treatments, treatment-wise',empty:'No treatments done or billed',cols:['Treatment','Sessions done','Qty billed','Before GST','GST','Amount billed'],money:[3,4,5],groups:tr,
       rows:tr.map(function(g){return [g.name,g.ses||0,drNum(g.qty||0),g.net||0,g.tax||0,g.total||0]}),foot:['Total',tsum(tr,'ses'),drNum(tsum(tr,'qty')),tsum(tr,'net'),tsum(tr,'tax'),tsum(tr,'total')]},
-    {id:'modes',title:'Collection by mode',empty:'Nothing collected.',hint:'EMI payments count when the lender settles.',cols:['Mode','Receipts','Amount'],money:[2],groups:modes,
+    {id:'modes',short:'Collection',icon:'wallet',color:'--m5',title:'Collection by mode',empty:'Nothing collected',cols:['Mode','Receipts','Amount'],money:[2],groups:modes,
       rows:modes.map(function(g){return [g.name,g.n,g.amt]}),foot:['Total',tsum(modes,'n'),tsum(modes,'amt')]},
-    {id:'exp',title:'Expenses, category-wise',empty:'No expenses.',hint:'',cols:['Category','Entries','Amount'],money:[2],groups:exp,
+    {id:'exp',short:'Expenses',icon:'receipt',color:'--m3',title:'Expenses, category-wise',empty:'No expenses',cols:['Category','Entries','Amount'],money:[2],groups:exp,
       rows:exp.map(function(g){return [g.name,g.n,g.amt]}),foot:['Total',tsum(exp,'n'),tsum(exp,'amt')]}
   ];
 }
-function drTableHTML(t,click){
+var DR_ICONS={
+  billed:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  collected:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  due:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  expenses:'<path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  pill:'<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M10 8.5l4 7"/>',
+  steth:'<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v3a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/>',
+  spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h4"/>',
+  cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>'
+};
+function drIcon(k){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+DR_ICONS[k]+'</svg>'}
+/* each payment mode keeps its own colour, whatever its rank (validated categorical slots) */
+var DR_MODE_SLOT={'Cash':1,'UPI':2,'Card':3,'Cheque':4,'Bank transfer':5,'EMI lender settlement':6};
+function drModeColor(name){return 'var(--dr-c'+(DR_MODE_SLOT[name]||7)+')'}
+function drEmptyHTML(t,R){var today=R.from===R.to&&R.to===todayStr();return '<div class="dr-empty">'+drIcon(t.icon)+'<span>'+esc(t.empty)+(today?' today':R.from===R.to?' on this day':' in this period')+'</span></div>'}
+function drTableHTML(t,R){
   var cell=function(v,i){return i===0?'<td><strong>'+esc(v)+'</strong></td>':'<td class="num">'+(t.money.indexOf(i)>=0?drMoney(v):esc(v))+'</td>'};
-  return '<div class="panel dr-panel" data-dr-sec="'+t.id+'"><h3>'+esc(t.title)+'</h3>'+(t.rows.length?'<div class="tbl"><table><thead><tr>'+t.cols.map(function(c,i){return '<th'+(i?' class="num"':'')+'>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+
-    t.rows.map(function(r,ri){return '<tr'+(click?' class="tr-click" data-dr-row="'+t.id+':'+ri+'" title="Click to see the bills"':'')+'>'+r.map(cell).join('')+'</tr>'}).join('')+
-    '</tbody><tfoot><tr>'+t.foot.map(function(v,i){return i===0?'<td>'+esc(v)+'</td>':'<td class="num">'+(t.money.indexOf(i)>=0?drMoney(v):esc(v))+'</td>'}).join('')+'</tr></tfoot></table></div>':'<p class="hint">'+esc(t.empty)+'</p>')+(t.hint&&t.rows.length?'<p class="hint">'+esc(t.hint)+'</p>':'')+'</div>';
+  return t.rows.length?'<div class="tbl"><table class="dr-tbl"><thead><tr>'+t.cols.map(function(c,i){return '<th'+(i?' class="num"':'')+'>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+
+    t.rows.map(function(r,ri){return '<tr class="tr-click" data-dr-row="'+t.id+':'+ri+'" title="Click to see the bills">'+r.map(cell).join('')+'</tr>'}).join('')+
+    '</tbody><tfoot><tr>'+t.foot.map(function(v,i){return i===0?'<td>'+esc(v)+'</td>':'<td class="num">'+(t.money.indexOf(i)>=0?drMoney(v):esc(v))+'</td>'}).join('')+'</tr></tfoot></table></div>':drEmptyHTML(t,R);
+}
+/* a collapsible section: icon, name and its total in the header */
+function drSection(t,R,extra){
+  var tot=t.money.length?drMoney(t.foot[t.money[t.money.length-1]]):'',cnt=t.count!=null?t.count+' consultation'+(t.count===1?'':'s')+' · ':'';
+  return '<details class="panel dr-panel" data-dr-sec="'+t.id+'" open><summary><span class="dr-ic" style="--c:var('+t.color+');--cs:var('+t.color+'-soft)">'+drIcon(t.icon)+'</span><span class="dr-h">'+esc(t.short)+'</span><span class="dr-tot">'+cnt+tot+'</span><span class="dr-chev" aria-hidden="true"></span></summary>'+
+    '<div class="dr-sbody">'+(extra||'')+drTableHTML(t,R)+'</div></details>';
 }
 function drCashHTML(R){
-  return '<div class="panel dr-panel" data-dr-sec="cash"><h3>Cash in hand</h3><div class="tbl"><table><tbody>'+
+  var net=r2(R.cash.inn-R.cash.out);
+  return '<details class="panel dr-panel" data-dr-sec="cash" open><summary><span class="dr-ic" style="--c:var(--m12);--cs:var(--m12-soft)">'+drIcon('cash')+'</span><span class="dr-h">Cash in hand</span><span class="dr-tot">'+drMoney(net)+'</span><span class="dr-chev" aria-hidden="true"></span></summary><div class="dr-sbody"><div class="tbl"><table class="dr-tbl"><tbody>'+
     '<tr class="tr-click" data-dr-cash="in"><td>Cash received</td><td class="num">'+money(R.cash.inn)+'</td></tr>'+
-    '<tr class="tr-click" data-dr-cash="out"><td>Cash paid out <div class="sub">Expenses, vendor and supplier payments, refunds</div></td><td class="num">− '+money(R.cash.out)+'</td></tr>'+
-    '</tbody><tfoot><tr><td>Cash in hand from this period</td><td class="num">'+money(r2(R.cash.inn-R.cash.out))+'</td></tr></tfoot></table></div><p class="hint">Cash only. It does not include the cash that was already in the drawer before this period.</p></div>';
+    '<tr class="tr-click" data-dr-cash="out"><td>Cash paid out <div class="sub">Expenses, vendor and supplier payments, refunds</div></td><td class="num">'+(R.cash.out?'<span class="dr-neg">− '+money(R.cash.out)+'</span>':money(0))+'</td></tr>'+
+    '</tbody><tfoot><tr><td>Cash in hand from this period</td><td class="num">'+drMoney(net)+'</td></tr></tfoot></table></div></div></details>';
+}
+/* top 5 by amount: one hue, bars from zero, value labels, hover title */
+function drBars(title,icon,color,groups,field,R,empty){
+  var top=groups.filter(function(g){return (g[field]||0)>0}).slice(0,5),max=Math.max.apply(null,[1].concat(top.map(function(g){return g[field]})));
+  return '<div class="panel dr-chart"><h3><span class="dr-ic sm" style="--c:var('+color+');--cs:var('+color+'-soft)">'+drIcon(icon)+'</span>'+esc(title)+'</h3>'+
+    (top.length?'<div class="dr-bars" role="list">'+top.map(function(g){return '<div class="dr-bar" role="listitem" title="'+esc(g.name+': '+money(g[field]))+'"><span class="dr-bar-l">'+esc(g.name)+'</span><span class="dr-bar-t"><i style="width:'+Math.max(2,g[field]/max*100)+'%;background:var('+color+')"></i></span><span class="dr-bar-v">'+money0(g[field])+'</span></div>'}).join('')+'</div>'
+      :drEmptyHTML({icon:icon,empty:empty},R))+'</div>';
+}
+/* collection split by mode: donut with a 2px surface gap between segments, legend with values */
+function drDonut(groups,R){
+  var tot=groups.reduce(function(n,g){return n+Math.max(0,g.amt)},0);
+  var head='<h3><span class="dr-ic sm" style="--c:var(--m5);--cs:var(--m5-soft)">'+drIcon('wallet')+'</span>Payment modes</h3>';
+  if(!(tot>0))return '<div class="panel dr-chart">'+head+drEmptyHTML({icon:'wallet',empty:'Nothing collected'},R)+'</div>';
+  var r=40,C=2*Math.PI*r,off=0,gap=groups.length>1?2:0;
+  var segs=groups.filter(function(g){return g.amt>0}).map(function(g){var len=g.amt/tot*C,s='<circle r="'+r+'" cx="60" cy="60" fill="none" stroke="'+drModeColor(g.name)+'" stroke-width="18" stroke-dasharray="'+Math.max(0.5,len-gap)+' '+(C-Math.max(0.5,len-gap))+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 60 60)"><title>'+esc(g.name+': '+money(g.amt)+' ('+Math.round(g.amt/tot*100)+'%)')+'</title></circle>';off+=len;return s}).join('');
+  return '<div class="panel dr-chart">'+head+'<div class="dr-donut"><svg viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Collection by payment mode">'+segs+'<text x="60" y="57" text-anchor="middle" class="dr-dn-k">Collected</text><text x="60" y="73" text-anchor="middle" class="dr-dn-v">'+esc(money0(tot))+'</text></svg>'+
+    '<ul class="dr-legend">'+groups.filter(function(g){return g.amt>0}).map(function(g){return '<li><i style="background:'+drModeColor(g.name)+'"></i><span>'+esc(g.name)+'</span><strong>'+money0(g.amt)+'</strong><em>'+Math.round(g.amt/tot*100)+'%</em></li>'}).join('')+'</ul></div></div>';
 }
 function drawDailyReport(){
   var el=document.getElementById('dr-body');if(!el)return;
   if(!BRANCH_DASH){el.innerHTML=loadingHTML();return}
   var from=document.getElementById('dr-from').value,to=document.getElementById('dr-to').value;
   if(from&&to&&from>to){DR.rep=null;el.innerHTML='<p class="hint">From date must be before To date.</p>';return}
-  var R=drCompute(),T=drTables(R);DR.rep={R:R,T:T};
-  var cards=[['billed','Billed','#7953b6','All bills in the period'],['collected','Collected','#27844e','Money received'],['due','Due','#c3444b','Still unpaid on these bills'],['expenses','Expenses','#b47b16','Spent in the period']];
+  var R=drCompute(),T=drTables(R),pr=drPrevRange(from,to),P=pr?drCompute(R.bid,pr.from,pr.to):null;DR.rep={R:R,T:T};
+  /* up is good for Billed and Collected, bad for Due and Expenses */
+  var cards=[['billed','Billed','--m4',1],['collected','Collected','--m5',1],['due','Due','--m6',-1],['expenses','Expenses','--m3',-1]];
+  var trend=function(k,good){
+    if(!P)return '<span class="dr-trend">'+esc(drPeriod(R))+'</span>';
+    var a=r2(R.sum[k].v),b=r2(P.sum[k].v),lbl=' vs '+pr.label;
+    if(a===b)return '<span class="dr-trend">Same as '+esc(pr.label)+'</span>';
+    if(!b)return '<span class="dr-trend">▲ '+esc(money0(a))+' more'+esc(lbl)+'</span>';
+    var pct=Math.round((a-b)/b*100),up=a>b,cls=(up?1:-1)*good>0?'good':'bad';
+    return '<span class="dr-trend '+cls+'" title="'+esc(pr.label.charAt(0).toUpperCase()+pr.label.slice(1)+': '+money(b))+'">'+(up?'▲':'▼')+' '+Math.abs(pct)+'%'+esc(lbl)+'</span>'};
   el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(drPeriod(R))+'</p>'+
-    '<div class="branch-metrics">'+cards.map(function(c){return '<div class="panel branch-kpi-card" role="button" tabindex="0" title="Click to see the details" data-dr-kpi="'+c[0]+'" style="--metric-color:'+c[2]+'"><span class="sub">'+c[1]+'</span><strong>'+money(R.sum[c[0]].v)+'</strong><p class="hint">'+c[3]+'</p></div>'}).join('')+'</div>'+
-    drTableHTML(T[0],true)+drTableHTML(T[1],true)+drTableHTML(T[2],true)+
-    '<div class="dr-grid">'+drTableHTML(T[3],true)+drTableHTML(T[4],true)+drCashHTML(R)+'</div>';
+    '<div class="dr-cards">'+cards.map(function(c){return '<div class="dr-card" role="button" tabindex="0" title="Click to see the details" data-dr-kpi="'+c[0]+'" style="--c:var('+c[2]+');--cs:var('+c[2]+'-soft)"><span class="dr-ic">'+drIcon(c[0])+'</span><div><span class="dr-ck">'+c[1]+'</span><strong>'+money(R.sum[c[0]].v)+'</strong>'+trend(c[0],c[3])+'</div></div>'}).join('')+'</div>'+
+    '<div class="dr-charts">'+drBars('Top medicines','pill','--m11',T[0].groups,'total',R,'No medicines sold')+drBars('Top treatments','spark','--m2',T[2].groups,'total',R,'No treatments billed')+drDonut(T[3].groups,R)+'</div>'+
+    drSection(T[0],R)+drSection(T[1],R)+drSection(T[2],R)+
+    '<div class="dr-two">'+drSection(T[3],R)+drCashHTML(R)+'</div>'+drSection(T[4],R);
   el.querySelectorAll('[data-dr-kpi]').forEach(function(c){var k=c.dataset.drKpi,go=function(){drOpen(cards.find(function(x){return x[0]===k})[1],R.sum[k].entries,R)};c.onclick=go;c.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
   el.querySelectorAll('[data-dr-row]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.drRow.split(':'),t=T.find(function(x){return x.id===p[0]}),g=t.groups[+p[1]];drOpen(g.name,g.entries,R)}});
   el.querySelectorAll('[data-dr-cash]').forEach(function(tr){tr.onclick=function(){var inn=tr.dataset.drCash==='in';drOpen(inn?'Cash received':'Cash paid out',R.cash.entries.filter(function(e){return inn?e.amt>=0:e.amt<0}).map(function(e){return Object.assign({},e,{amt:Math.abs(e.amt)})}),R)}});
