@@ -3999,8 +3999,8 @@ function trNew(){
   var here=TR.ctx.branch||{}, d={to:'',date:todayStr(),lines:[{itemId:'',name:'',qty:1,rate:0,mrp:0,gst:0}],note:''}, combos=[];
   var dest=function(){return dests.find(function(b){return b.id===d.to})||null}, isInv=function(){var x=dest();return !!x&&!x.same};
   var md=openModal('<h2>New stock transfer</h2><form id="trf" novalidate><div class="f-grid">'+
-    '<div class="field"><label>From</label><div class="ro-field">'+esc(here.name||activeBranch().name||'')+'</div></div>'+
-    '<div class="field"><label for="trf-to">To branch <span class="req">*</span></label><select id="trf-to">'+optList([['','Choose a branch']].concat(dests.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
+    '<div class="field"><label>From</label><div class="ro-field">'+esc(here.name||activeBranch().name||'')+(here.gstin?'&nbsp;<span class="sub" style="font-weight:400">'+esc(here.gstin)+'</span>':'')+'</div></div>'+
+    '<div class="field"><label for="trf-to">To branch <span class="req">*</span></label><div id="trf-to-host"></div></div>'+
     '<div class="field"><label for="trf-date">Date</label><input type="date" id="trf-date" value="'+esc(d.date)+'"'+(isAdmin()?'':' readonly')+'></div>'+
     '<div class="field span2"><div class="banner" id="trf-kind" style="margin:0">Choose the branch to see whether this is a transfer note or a tax invoice.</div></div></div>'+
     '<div class="trf-sec"><div id="trf-lines"></div><button type="button" class="btn sm" id="trf-add">'+PLUS+' Add item</button></div>'+
@@ -4044,7 +4044,9 @@ function trNew(){
       row.querySelector('.trl-del').onclick=function(){d.lines.splice(i,1);lines();totals()};
     });
   }
-  md.querySelector('#trf-to').onchange=function(e){d.to=e.target.value;kind();lines();totals()};
+  combo(md.querySelector('#trf-to-host'),{id:'trf-to',label:'To branch',placeholder:'Type to search branches',value:'',
+    options:function(){return dests.map(function(b){return [b.id,b.name,b.gstin||'']})},
+    onChange:function(v){d.to=v;kind();lines();totals()}});
   md.querySelector('#trf-add').onclick=function(){d.lines.push({itemId:'',name:'',qty:1,rate:0,mrp:0,gst:0});lines();var n=md.querySelector('#trl-item-'+(d.lines.length-1));if(n)n.focus()};
   md.querySelector('[data-x]').onclick=closeModal;
   md.querySelector('form').onsubmit=function(e){

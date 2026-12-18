@@ -40,7 +40,10 @@ const BASE='http://127.0.0.1:8099';
  assert.equal(before,51);
  await page.locator('#tr-new').click();
  await shot('0-new-transfer-empty');
- await page.locator('#trf-to').selectOption('east');
+ await page.locator('#trf-to').click();await page.locator('#trf-to-host li[data-i]').first().waitFor();
+ assert.match(await page.locator('#trf-to-host').textContent(),/Kolkata Branch 19AABCI1234A1Z3/);
+ await shot('0b-branch-list');
+ await page.locator('#trf-to').fill('Dibru');await page.locator('#trf-to-host li[data-i]',{hasText:'Dibru Branch'}).first().dispatchEvent('mousedown');
  assert.match(await page.locator('#trf-kind').textContent(),/Stock transfer note, no GST/);
  await page.locator('#trl-item-0').fill('Transfer');await page.locator('li[data-i]',{hasText:'Transfer Cream'}).first().dispatchEvent('mousedown');
  assert.equal(await page.locator('#trl-rate-0').inputValue(),'40');
@@ -54,7 +57,7 @@ const BASE='http://127.0.0.1:8099';
 
  // 2. other state: tax invoice with IGST
  await page.locator('#tr-new').click();
- await page.locator('#trf-to').selectOption('west');
+ await page.locator('#trf-to').fill('Kolkata');await page.locator('#trf-to-host li[data-i]',{hasText:'Kolkata Branch'}).first().dispatchEvent('mousedown');
  assert.match(await page.locator('#trf-kind').textContent(),/Tax invoice with IGST/);
  await page.locator('#trl-item-0').fill('Transfer');await page.locator('li[data-i]',{hasText:'Transfer Cream'}).first().dispatchEvent('mousedown');
  await page.locator('#trl-qty-0').fill('10');
@@ -64,7 +67,7 @@ const BASE='http://127.0.0.1:8099';
  await page.locator('#trf [type=submit]').click();await page.locator('#trf').waitFor({state:'detached'});
  // 3. same state, different GSTIN: CGST + SGST
  await page.locator('#tr-new').click();
- await page.locator('#trf-to').selectOption('south');
+ await page.locator('#trf-to').fill('Tezpur');await page.locator('#trf-to-host li[data-i]',{hasText:'Tezpur Branch'}).first().dispatchEvent('mousedown');
  assert.match(await page.locator('#trf-kind').textContent(),/Tax invoice with CGST \+ SGST/);
  await page.locator('#trl-item-0').fill('Transfer');await page.locator('li[data-i]',{hasText:'Transfer Cream'}).first().dispatchEvent('mousedown');
  await page.locator('#trl-qty-0').fill('2');
