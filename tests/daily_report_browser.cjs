@@ -64,7 +64,7 @@ const D='2025-03-10';
  assert.equal(await page.locator('#branch-overview').isHidden(),true);
  await page.locator('#dr-from').fill(D);await page.locator('#dr-from').dispatchEvent('change');
  await page.locator('#dr-to').fill(D);await page.locator('#dr-to').dispatchEvent('change');
- await page.locator('#dr-body .branch-metrics').waitFor();
+ await page.locator('#dr-body .dr-cards').waitFor();
  const card=async k=>(await page.locator('[data-dr-kpi="'+k+'"] strong').textContent()).trim();
  // billed: walk-in 657.20 + client sale 100.80 + invoice 6,110 = 6,868
  assert.equal(await card('billed'),'₹6,868.00');
@@ -83,7 +83,7 @@ const D='2025-03-10';
  assert.deepEqual(await rowOf('modes','UPI'),['UPI','1','₹657.20']);
  assert.deepEqual(await rowOf('exp','Repairs'),['Repairs','1','₹1,000.00']);
  assert.match(await page.locator('[data-dr-sec="cash"] tfoot').textContent(),/₹4,700\.00/);
- if(SHOTS)await page.screenshot({path:SHOTS+'/1-daily-report.png'});
+ if(SHOTS)await page.screenshot({path:SHOTS+'/1-daily-report.png',fullPage:true});
  // a row opens the bills behind it
  await page.locator('[data-dr-sec="med"] tbody tr',{hasText:'Dolo 650'}).click();
  const modal=page.locator('.modal').last();await modal.waitFor();
@@ -94,13 +94,27 @@ const D='2025-03-10';
  await page.locator('[data-dr-kpi="due"]').click();
  assert.match(await page.locator('.modal').last().textContent(),/INV-\d+[\s\S]*Daily Client[\s\S]*₹1,110\.00/);
  await page.locator('.modal').last().locator('[data-x]').click();
+ // look: cards compare with yesterday, top-5 charts, mode donut, sections show their total
+ assert.match(await page.locator('[data-dr-kpi="billed"] .dr-trend').textContent(),/vs yesterday/);
+ assert.equal(await page.locator('.dr-chart .dr-bar').count(),3);
+ assert.equal(await page.locator('.dr-donut circle').count(),2);
+ assert.match(await page.locator('[data-dr-sec="med"] summary .dr-tot').textContent(),/₹724\.40/);
+ await page.locator('[data-dr-sec="med"] summary').click();
+ assert.equal(await page.locator('[data-dr-sec="med"] table').isVisible(),false,'a section closes');
+ await page.locator('[data-dr-sec="med"] summary').click();
  // CSV export
  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#dr-export').click()]);
  assert.match(dl.suggestedFilename(),/^Organization-Daily-Report-[A-Za-z0-9_-]+\.csv$/);
  const txt=require('fs').readFileSync(await dl.path(),'utf8');
  assert.match(txt,/Dolo 650,4,120,14\.4,134\.4/);assert.match(txt,/Cash in hand from this period,4700/);
+ // a day with nothing shows soft empty notes, and the cards compare with the day before
+ await page.locator('#dr-from').fill('2025-03-11');await page.locator('#dr-from').dispatchEvent('change');
+ await page.locator('#dr-to').fill('2025-03-11');await page.locator('#dr-to').dispatchEvent('change');
+ assert.match(await page.locator('[data-dr-sec="med"] .dr-empty').textContent(),/No medicines sold on this day/);
+ assert.match(await page.locator('[data-dr-kpi="billed"] .dr-trend').textContent(),/▼ 100% vs yesterday/);
  // plain Branch list, no Print button (PKJ)
  assert.equal(await page.locator('#dr-print').count(),0);
+ assert.equal(await page.locator('#dr-body .dr-panel > p.hint').count(),0,'no grey notes under the sections (PKJ)');
  assert.equal(await page.locator('#dr-today').count(),0,'no Today button, dates start on today (PKJ)');
  assert.equal(await page.locator('#dr-branch ~ input.ss-in').count(),0);
  assert.equal(await page.locator('#dr-branch').isVisible(),true);
