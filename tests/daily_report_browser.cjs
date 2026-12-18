@@ -101,6 +101,7 @@ const D='2025-03-10';
  assert.match(txt,/Dolo 650,4,120,14\.4,134\.4/);assert.match(txt,/Cash in hand from this period,4700/);
  // plain Branch list, no Print button (PKJ)
  assert.equal(await page.locator('#dr-print').count(),0);
+ assert.equal(await page.locator('#dr-today').count(),0,'no Today button, dates start on today (PKJ)');
  assert.equal(await page.locator('#dr-branch ~ input.ss-in').count(),0);
  assert.equal(await page.locator('#dr-branch').isVisible(),true);
  assert.deepEqual(errors,[]);
