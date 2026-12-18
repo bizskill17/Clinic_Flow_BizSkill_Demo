@@ -99,11 +99,10 @@ const D='2025-03-10';
  assert.match(dl.suggestedFilename(),/^Organization-Daily-Report-[A-Za-z0-9_-]+\.csv$/);
  const txt=require('fs').readFileSync(await dl.path(),'utf8');
  assert.match(txt,/Dolo 650,4,120,14\.4,134\.4/);assert.match(txt,/Cash in hand from this period,4700/);
- // print opens a printable page
- const [pop]=await Promise.all([page.waitForEvent('popup'),page.locator('#dr-print').click()]);
- await pop.waitForLoadState();assert.match(await pop.textContent('body'),/Daily Report[\s\S]*Dolo 650[\s\S]*Cash in hand/);
- if(SHOTS){await pop.setViewportSize({width:900,height:1200});await pop.screenshot({path:SHOTS+'/3-print.png',fullPage:true})}
- await pop.close();
+ // plain Branch list, no Print button (PKJ)
+ assert.equal(await page.locator('#dr-print').count(),0);
+ assert.equal(await page.locator('#dr-branch ~ input.ss-in').count(),0);
+ assert.equal(await page.locator('#dr-branch').isVisible(),true);
  assert.deepEqual(errors,[]);
  await browser.close();
  console.log('daily report ok');
