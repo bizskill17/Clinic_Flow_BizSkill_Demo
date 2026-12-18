@@ -1,7 +1,7 @@
 /* Every plain <select> works like the Client picker: you type straight into the field and the list below narrows.
    The real <select> stays in the page, invisible, under a text box of the same size and look. It keeps the value,
    the options and the change events, so page code reading or setting select.value works as before.
-   Skipped: <select multiple>, list boxes (size > 1) and selects marked data-native. */
+   Skipped: <select multiple>, list boxes (size > 1), selects marked data-native and the short fixed lists in PLAIN. */
 (function(){
   'use strict';
   if(window.__selSearch)return; window.__selSearch=true;
@@ -28,7 +28,27 @@
   var list=null, cur=null, shown=[], act=-1, quiet=false;
   function norm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function eligible(sel){return sel.tagName==='SELECT'&&!sel.multiple&&!(sel.size>1)&&!sel.hasAttribute('data-native')&&!sel.__ss}
+  /* Short fixed lists stay plain dropdowns (PKJ, 18 Dec 2026): one click beats typing when there are only a few options.
+     Branch selectors and filters, GST rate, payment mode, status / show / type filters, gender, marital status, WhatsApp,
+     balance type, dose, food, appointment type, validity, billed, unit, department, role, EMI lender, cancel reason and
+     settings. Long or growing lists (clients, items, staff, categories, cities, states, plans, bill pickers) stay searchable. */
+  var PLAIN=[
+    '[data-branch-select]','select[name=reportBranch]','#branch-dash-filter','#c-br','#branch-dialog #branch','#cf-branch','#mf-branchIds','#branch-status',
+    '#sf-gst','.it-gst','.pl-gst','#af-ogst','.al-gst','#qf-ogst','.ql-gst','#ex-gst','#mf-gst','#mf-gstPct',
+    '[data-sp-mode]','#rf-mode','#ms-mode','#cb-mode','#sp-mode','#es-mode','#ex-mode','#vp-mode','#r-mode',
+    '#i-status','#i-red-status','#mm-red-status','#r-status','#tr-st','#ap-status','.ap-st','#cf-status','#ai-st','#mm-st','#cb-st','#wl-st','#ex-fs','#mf-status',
+    '#pi-show','#ss-show','#ls-show','#pt','#ap-type','#apf-type',
+    '#cf-gender','#cf-marital','#cf-wa','#cf-obtype','.cm-dose','.sm-dose','.cm-food','.sm-food',
+    '#mf-validityUnit','#mf-billing','#mf-unit','#mf-role','#mf-visible','#mf-subvOn',
+    '#ex-dept','#ex-fd','#er-d','#emi-l','#es-l','#mf-lenderId','#rs-sel','#wa-ttpl',
+    '#hr-field-theme','#hr-field-locationProvider','#hr-field-attendanceApplicable'
+  ].join(',');
+  function plain(sel){
+    if(sel.matches(PLAIN))return true;
+    if(sel.id==='sm-f'){var l=document.querySelector('label[for=sm-f]');return !!l&&/^\s*(branch|lender)\s*$/i.test(l.textContent)}
+    return false;
+  }
+  function eligible(sel){return sel.tagName==='SELECT'&&!sel.multiple&&!(sel.size>1)&&!sel.hasAttribute('data-native')&&!sel.__ss&&!plain(sel)}
   function textOf(sel){var o=sel.options[sel.selectedIndex];return o?o.text:''}
 
   /* ---------- wrap one select ---------- */
