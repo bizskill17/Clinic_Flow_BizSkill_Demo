@@ -8825,11 +8825,10 @@ function drMount(host){
   sec.innerHTML='<div class="w-head"><h1>Daily Report</h1></div>'+
     '<div class="toolbar branch-toolbar"><div class="field"><label for="dr-branch">Branch</label><select id="dr-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
     '<div class="field"><label for="dr-from">From</label><input type="date" id="dr-from" value="'+t+'"></div><div class="field"><label for="dr-to">To</label><input type="date" id="dr-to" value="'+t+'"></div>'+
-    '<div class="actions"><button class="btn" id="dr-back">← Dashboard</button><button class="btn" id="dr-today">Today</button><button class="btn" id="dr-export">Export CSV</button></div></div>'+
+    '<div class="actions"><button class="btn" id="dr-back">← Dashboard</button><button class="btn" id="dr-export">Export CSV</button></div></div>'+
     '<div id="dr-body" aria-live="polite">'+loadingHTML()+'</div>';
   host.appendChild(sec);
   ['dr-branch','dr-from','dr-to'].forEach(function(id){document.getElementById(id).onchange=drawDailyReport});
-  document.getElementById('dr-today').onclick=function(){var d=todayStr();document.getElementById('dr-from').value=d;document.getElementById('dr-to').value=d;drawDailyReport()};
   document.getElementById('dr-back').onclick=function(){show('org')};
   document.getElementById('dr-export').onclick=drExport;
   if(BRANCH_DASH)drawDailyReport();
