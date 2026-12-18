@@ -36,14 +36,12 @@ const SHOTS=process.env.CF_SHOTS||'';
  await row.locator('[data-sp-mode]').selectOption('EMI / Finance');
  await row.locator('[data-sp-plan]').waitFor();
  assert.equal(await row.locator('[data-sp-txn]').inputValue(),'30000');
- assert.equal(await row.locator('[data-sp-plan] option').count(),9,'all 8 plans qualify for 30,000');
+ assert.equal(await row.locator('[data-sp-plan] [data-plan]').count(),8,'all 8 plans qualify for 30,000');
  // a 20,000 bill only qualifies for the 3- and 6-month plans
  await row.locator('[data-sp-txn]').fill('20000');await row.locator('[data-sp-txn]').dispatchEvent('change');
- assert.equal(await page.locator('#pf-split [data-split-row="0"] [data-sp-plan] option').count(),4);
+ assert.equal(await page.locator('#pf-split [data-split-row="0"] [data-sp-plan] [data-plan]').count(),3);
  await page.locator('#pf-split [data-split-row="0"] [data-sp-txn]').fill('30000');await page.locator('#pf-split [data-split-row="0"] [data-sp-txn]').dispatchEvent('change');
- const plan=page.locator('#pf-split [data-split-row="0"] [data-sp-plan]');
- const label=(await plan.locator('option').allTextContents()).find(t=>/12 months \(10 net\)/.test(t));
- await plan.selectOption({label});
+ await page.locator('#pf-split [data-split-row="0"] [data-plan]',{hasText:'12 months (10 net)'}).click();
  await page.locator('#pf-split [data-split-row="1"]').waitFor();
  assert.equal(await page.locator('#pf-split [data-split-row="0"] [data-sp-amount]').inputValue(),'25000');
  assert.equal(await page.locator('#pf-split [data-split-row="1"] [data-sp-amount]').inputValue(),'5000');
