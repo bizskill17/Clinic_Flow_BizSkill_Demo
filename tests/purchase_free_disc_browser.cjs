@@ -78,6 +78,17 @@ const assert=require('node:assert/strict');
  await page.locator('[data-type="Expiry"]').click();
  await pick('pl-item-0','Test Medicine');
  assert.match(await page.locator('.line-nums .ro-box').first().textContent(),/81\.82/);
+ // Item Issue lines (Sale, Expiry, Damage, Aesthetics Issue) also have Batch no before HSN code
+ const il=await page.locator('.line-top label').allTextContents();
+ assert.ok(il.indexOf('Batch no')>=0&&il.indexOf('Batch no')<il.indexOf('HSN code'),'Batch no before HSN on issue');
+ assert.equal(await page.locator('#pl-hsn-0').inputValue(),'3004');
+ await page.locator('#pl-bno-0').fill('EX-9');
+ if(process.env.CF_SHOTS){await page.locator('#pe-form').screenshot({path:process.env.CF_SHOTS+'/5-expiry-entry.png'})}
+ await page.locator('#pe-form [type=submit]').click();
+ await page.locator('.modal h2',{hasText:'Expiry'}).waitFor();
+ const ex=(await list('ph_moves')).find(m=>m.type==='Expiry'&&(m.lines||[]).some(x=>x.batchNo==='EX-9'));
+ assert.ok(ex,'expiry saved with batch no');assert.equal(ex.lines[0].hsn,'3004');
+ for(const ty of ['Sale','Damage','Aesthetics Issue']){await newEntry('item-issue');await page.locator('[data-type="'+ty+'"]').click();await pick('pl-item-0','Test Medicine');assert.equal(await page.locator('#pl-bno-0').count(),1,ty);assert.equal(await page.locator('#pl-hsn-0').inputValue(),'3004',ty);if(ty==='Sale'&&process.env.CF_SHOTS){await page.locator('#pe-form').screenshot({path:process.env.CF_SHOTS+'/6-sale-entry.png'})}}
  // sales return form has Batch no before HSN code too
  await newEntry('item-in');
  await page.locator('[data-type="Return"]').click();
