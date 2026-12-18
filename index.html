@@ -704,6 +704,9 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
             <li><button class="mi c11" data-key="ae-proc-master">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3Z"/><path d="M18 15l.8 2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2Z"/></svg></span>
               Procedures</button></li>
+            <li><button class="mi c11" data-key="ae-con-fees">
+              <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 8h12M14.5 21 7 13h2.5a4.5 4.5 0 0 0 0-9"/></svg></span>
+              Consultation Fees</button></li>
             <li><button class="mi c6" data-key="exp-cats">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
               Expense Categories</button></li>
@@ -1559,7 +1562,7 @@ function emiViewer(){return isMgr()||!!(CURRENT_USER&&CURRENT_USER.role==='Front
 var GST_RATES=[0,3,5,12,18,28,40];
 var CATS=['Massage','Facial','Body treatment','Hair','Nails','Wellness','Package'];
 var INDIA_STATES=[['Andhra Pradesh','AP'],['Arunachal Pradesh','AR'],['Assam','AS'],['Bihar','BR'],['Chhattisgarh','CG'],['Goa','GA'],['Gujarat','GJ'],['Haryana','HR'],['Himachal Pradesh','HP'],['Jharkhand','JH'],['Karnataka','KA'],['Kerala','KL'],['Madhya Pradesh','MP'],['Maharashtra','MH'],['Manipur','MN'],['Meghalaya','ML'],['Mizoram','MZ'],['Nagaland','NL'],['Odisha','OD'],['Punjab','PB'],['Rajasthan','RJ'],['Sikkim','SK'],['Tamil Nadu','TN'],['Telangana','TS'],['Tripura','TR'],['Uttar Pradesh','UP'],['Uttarakhand','UK'],['West Bengal','WB'],['Andaman and Nicobar Islands','AN'],['Chandigarh','CH'],['Dadra and Nagar Haveli and Daman and Diu','DH'],['Delhi','DL'],['Jammu and Kashmir','JK'],['Ladakh','LA'],['Lakshadweep','LD'],['Puducherry','PY']];
-var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-transfers':['--m11','--m11-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft'],'emi-finance':['--m5','--m5-soft'],'emi-lenders':['--m5','--m5-soft'],'emi-plans':['--m5','--m5-soft']};
+var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-con-fees':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-transfers':['--m11','--m11-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft'],'emi-finance':['--m5','--m5-soft'],'emi-lenders':['--m5','--m5-soft'],'emi-plans':['--m5','--m5-soft']};
 
 /* ---------- store ---------- */
 var S={aeLineEv:[],clients:[],services:[],invoices:[],receipts:[],categories:[],cities:[],states:[],users:[],business:[],phItems:[],phCats:[],phSuppliers:[],phMoves:[],phReceipts:[],aeCats:[],aeProcs:[],aeAppts:[],aeCons:[],aeQuotes:[],aeSessions:[],aeInvoices:[],aeConsents:[],deptOpen:[],deptUsage:[],memPlans:[],members:[],redemptions:[],phPays:[],clubPlans:[],clubs:[],waLog:[],expCats:[],vendors:[],expenses:[],vpays:[],waInbox:[],emiLenders:[],emiPlans:[],emiSettles:[]};
@@ -4312,6 +4315,49 @@ function apList(){
     return true;
   }).sort(function(a,b){var d=(a.date||'').localeCompare(b.date||'')||toMin(apFrom(a))-toMin(apFrom(b));return apF.view==='all'||apF.view==='missed'?-d:d});
 }
+/* =========================================================
+   AESTHETICS: Consultation Fees (one fee per doctor, used in every branch)
+   Stored as conFee on the doctor's user record. Blank = the "Consultation" procedure's price.
+   ========================================================= */
+var cfF={q:''};
+function cfDoctors(){return S.users.filter(function(u){return DOCTOR_ROLES.indexOf(u.role)>=0}).sort(function(a,b){return byText(a.name,b.name)})}
+SECTIONS['ae-con-fees']={
+  mount:function(){
+    work.innerHTML=head('Consultation Fees',canEdit()?'<button class="btn primary w" id="cf-save">Save fees</button>':'')+
+      '<div class="toolbar"><div class="field grow"><label for="cf-q">Search</label><input type="search" id="cf-q" placeholder="Doctor name" value="'+esc(cfF.q)+'"></div></div><div id="body"></div>';
+    $('#cf-q').oninput=function(e){cfF.q=e.target.value;SECTIONS['ae-con-fees'].update()};
+    var sv=$('#cf-save');if(sv)sv.onclick=cfSave;
+    this.update();
+  },
+  update:function(){
+    var b=$('#body',work); if(!b) return;
+    if(!ready()){b.innerHTML=loadingHTML();return}
+    var p=conFeeProc(),std=p?(+p.price||0):0,q=norm(cfF.q);
+    var list=cfDoctors().filter(function(u){return !q||norm(u.name).indexOf(q)>=0});
+    if(!cfDoctors().length){b.innerHTML='<div class="empty"><strong>No doctors yet</strong>Add users with the Consultant/Doctor or Therapist role in Users.</div>';return}
+    b.innerHTML='<p class="sub" style="margin:0 0 10px">Fee before GST, same in every branch. Leave blank to use the standard Consultation price'+(p?' ('+money(std)+' from Procedures)':'')+'.</p>'+
+      '<div class="tbl"><table id="cf-tbl"><thead><tr><th>Doctor</th><th>Role</th><th>Branch</th><th class="num">Consultation fee (₹)</th></tr></thead><tbody>'+
+      list.map(function(u){var f=docFee(u),lock=!canEdit()||u.assignmentReadOnly;return '<tr><td>'+esc(u.name)+(u.status==='Inactive'?' <span class="sub">(inactive)</span>':'')+'</td><td>'+esc(roleLabel(u.role))+'</td><td>'+esc(branchNames(u.branchIds))+'</td><td class="num">'+
+        (lock?(f==null?'<span class="sub">Standard</span>':money(f)):'<input type="number" min="0" step="0.01" data-cf="'+esc(u.id)+'" value="'+(f==null?'':esc(String(f)))+'" placeholder="'+esc(String(std))+'" aria-label="Consultation fee for '+esc(u.name)+'" style="width:130px;text-align:right">')+'</td></tr>'}).join('')+
+      (list.length?'':'<tr><td colspan="4" class="sub">No doctor matches the search.</td></tr>')+
+      '</tbody></table></div>';
+  }
+};
+function cfSave(){
+  var btn=$('#cf-save'),bad='',jobs=[];
+  $$('input[data-cf]',work).forEach(function(i){
+    var u=findIn('users',i.dataset.cf);if(!u)return;
+    var v=i.value.trim();if(v!==''&&(isNaN(+v)||+v<0)){bad=bad||'Fee for '+u.name+' must be 0 or more.';return}
+    var nv=v===''?'':r2(+v),ov=docFee(u);if((nv===''?null:nv)===ov)return;
+    jobs.push(Object.assign({},u,{conFee:nv,branchIds:u.branchIds&&u.branchIds.length?u.branchIds:['main'],updatedAt:new Date().toISOString()})); /* old records without a branch belong to main, as in the user form */
+  });
+  if(bad){toast(bad);return}
+  if(!jobs.length){toast('No changes to save');return}
+  btn.disabled=true;
+  jobs.reduce(function(pr,o){return pr.then(function(){return put('users',o)})},Promise.resolve()).then(function(){
+    toast(jobs.length===1?'1 fee saved':jobs.length+' fees saved');btn.disabled=false;SECTIONS['ae-con-fees'].update();
+  }).catch(function(e){btn.disabled=false;toast(errText(e))});
+}
 SECTIONS['ae-appointments']={
   mount:function(){
     if(!apF.date) apF.date=todayStr();
@@ -5454,7 +5500,11 @@ function sesBilling(s,bm){
   return pos>=0&&pos<pre?{billed:true,how:'Billed upfront'}:{billed:false};
 }
 function conFeeProc(){return S.aeProcs.find(function(p){return /consultation/i.test(p.name||'')&&p.status!=='Inactive'})||S.aeProcs.find(function(p){return /consultation/i.test(p.name||'')})||null}
-function aiConLine(c){var p=conFeeProc();return {lid:newId('al'),src:'con',srcId:c.id,ref:c.no+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:''),procId:p?p.id:'',name:p?p.name:'Consultation fee',sac:p?(p.sac||''):'',qty:1,rate:p?(+p.price||0):0,discPct:0,gst:p?(+p.gst||0):0}}
+/* a doctor's own consultation fee (before GST, same in every branch; set in Aesthetics › Consultation Fees), or null when none is set */
+function docFee(u){var v=u&&u.conFee;return v===''||v==null||isNaN(+v)?null:+v}
+/* the fee for a consultation: the highest fee among its doctors; when none of them has one, the "Consultation" procedure's price */
+function conFee(c){var p=conFeeProc(),fs=(c.staffIds||[]).map(function(id){return docFee(findIn('users',id))}).filter(function(v){return v!=null});return fs.length?Math.max.apply(null,fs):(p?(+p.price||0):0)}
+function aiConLine(c){var p=conFeeProc();return {lid:newId('al'),src:'con',srcId:c.id,ref:c.no+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:''),procId:p?p.id:'',name:p?p.name:'Consultation fee',sac:p?(p.sac||''):'',qty:1,rate:conFee(c),discPct:0,gst:p?(+p.gst||0):0}}
 function aiSesLine(s){
   var q=findIn('aeQuotes',s.quoteId), ln=sesLine(q,s.quoteLineId), l=ln?ln.l:{};
   if(qlPU(l)||s.unitName!=null){var sb=sesBilling(s),uu=sb.units!=null?sb.units:(+s.units||0),un=s.unitName||qlUnit(l);
@@ -8591,7 +8641,7 @@ var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#vi
 var curView='home',routeReplacing=false;
 var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organization'};
 var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
-var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
+var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-con-fees':'consultation-fees','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
 function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/'+(ORG_PAGE==='daily'?'daily-report':'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
 function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
