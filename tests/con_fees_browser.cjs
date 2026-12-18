@@ -37,9 +37,19 @@ const assert=require('node:assert/strict');
  assert.equal(await box.inputValue(),'');
  const base=await rate();assert.equal(base.v,std,'no fee set: standard price');await go('consultation-fees');await page.locator('#cf-tbl').waitFor();
  await box.fill('750');
+ // a typed fee survives changing the search before saving
+ await page.locator('#cf-q').fill('zzz');await page.locator('#cf-tbl',{hasText:'No doctor matches'}).waitFor();
+ await page.locator('#cf-q').fill('');
+ assert.equal(await box.inputValue(),'750');
+ await page.locator('#cf-q').fill('zzz');
  await page.locator('#cf-save').click();
  await page.locator('#toast',{hasText:'1 fee saved'}).waitFor();
  assert.equal((await list('spa_users')).find(u=>u.id==='doctor').conFee,750,'fee saved on the doctor');
+ await page.locator('#cf-q').fill('');
+ // saving the user elsewhere (Users form, import) without the fee keeps it
+ const du=(await list('spa_users')).find(u=>u.id==='doctor');delete du.id;delete du.conFee;
+ assert.match(await api('spa_users','doctor',du),/^200/);
+ assert.equal((await list('spa_users')).find(u=>u.id==='doctor').conFee,750,'fee kept when another save leaves it out');
  await page.screenshot({path:(process.env.CF_SHOT||'/tmp')+'/1-consultation-fees.png'});
  assert.deepEqual(await rate(),{v:750,g:base.g},'doctor fee used on the bill line, GST from the Consultation procedure');
  await page.screenshot({path:(process.env.CF_SHOT||'/tmp')+'/2-invoice-line.png'});
