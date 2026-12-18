@@ -85,6 +85,7 @@ if($action==='branch_dashboard'){
  respond(200,['branches'=>branchSortByClients($pdo,branchRows($pdo)),'collections'=>$all]);
 }
 branchActionGuard($pdo,$action);
+if($action==='ph_transfer'){require_once __DIR__.'/transfers.php';trHandle($pdo,me($pdo),$in);}
 if($action==='pay_page'&&isset($_GET['qr'])){$qi=(string)(waDoc($pdo,'pay_qr','main')['img']??'');if(!preg_match('#^data:image/(png|jpeg|webp);base64,(.+)$#',$qi,$m)){http_response_code(404);header('Content-Type: text/plain');echo 'No QR image.';exit;}
   $ext=$m[1]==='jpeg'?'jpg':$m[1];header('Content-Type: image/'.$m[1]);header('Content-Disposition: attachment; filename="Veda-QR.'.$ext.'"');header('X-Robots-Tag: noindex');echo base64_decode($m[2]);exit;}
 if($action==='pay_page'){header('Content-Type: text/html; charset=utf-8');header('X-Robots-Tag: noindex');payPage($pdo);exit;}
@@ -393,13 +394,14 @@ if($action==='cancel_voucher'){
   $refs=['ae_appointments'=>['apptId'],'ae_consultations'=>['conId'],'ae_quotations'=>['quoteId'],'ae_sessions'=>['sesId'],'ae_consents'=>['consentId'],'spa_redemptions'=>['redId','redemptionId']];
   foreach(($refs[$c]??[]) as $ref)foreach($voucherCols as $col)foreach($active($col) as $key=>$r){if($col===$c&&(string)$key===$id)continue;$linked=($r[$ref]??'')===$id;foreach(array_merge($r['items']??[],$r['lines']??[]) as $it)$linked=$linked||($it[$ref]??'')===$id;if($linked)throw new RuntimeException('Cancel linked voucher '.($r['no']??$key).' first.');}
   if($c==='ae_consents')foreach($active('ae_sessions') as $r)if(($r['quoteId']??'')===($doc['quoteId']??'')&&($r['quoteLineId']??'')===($doc['quoteLineId']??''))throw new RuntimeException('Cancel related sessions first.');
+  if($c==='ph_moves'&&($doc['type']??'')==='Transfer Out'&&($doc['status']??'')==='Accepted')throw new RuntimeException(($doc['toBranchName']??'The other branch').' has received this transfer as '.($doc['receivedNo']??'an entry').'. Cancel that entry there first.');
   if($c==='ph_moves'){
    if(($doc['type']??'')==='Sale')foreach($active('ph_moves') as $r)if(($r['type']??'')==='Return'&&($r['saleId']??'')===$id)throw new RuntimeException('Cancel linked sales returns first.');
    $stock=static function(?string $exclude)use(&$all,$active):array{
     $b=['ph'=>[],'spa'=>[],'aes'=>[]];$add=static function(string $d,string $it,float $q)use(&$b):void{$b[$d][$it]=($b[$d][$it]??0)+$q;};
     foreach(($all['ph_items']??[]) as $it=>$r)$add('ph',(string)$it,(float)($r['openingQty']??0));
     foreach(($all['dept_openings']??[]) as $r)if(in_array(($r['dept']??''),['spa','aes'],true))$add($r['dept'],(string)($r['itemId']??''),(float)($r['qty']??0));
-    foreach($active('ph_moves') as $key=>$r){if((string)$key===$exclude)continue;$type=$r['type']??'';foreach(($r['lines']??[]) as $l){$it=(string)($l['itemId']??'');$qty=(float)($l['qty']??0);$add('ph',$it,in_array($type,['Purchase','Return'],true)?$qty:-$qty);$dept=['Spa Issue'=>'spa','Aesthetics Issue'=>'aes'][$type]??'';if($dept!=='')$add($dept,$it,$qty*max(1,round((float)($all['ph_items'][$it]['secQty']??1))));}}
+    foreach($active('ph_moves') as $key=>$r){if((string)$key===$exclude)continue;$type=$r['type']??'';foreach(($r['lines']??[]) as $l){$it=(string)($l['itemId']??'');$qty=(float)($l['qty']??0);$add('ph',$it,in_array($type,['Purchase','Return','Transfer In'],true)?$qty:-$qty);$dept=['Spa Issue'=>'spa','Aesthetics Issue'=>'aes'][$type]??'';if($dept!=='')$add($dept,$it,$qty*max(1,round((float)($all['ph_items'][$it]['secQty']??1))));}}
     foreach($active('dept_usage') as $r)if(in_array(($r['dept']??''),['spa','aes'],true))foreach(($r['lines']??[]) as $l)$add($r['dept'],(string)($l['itemId']??''),-(float)($l['qty']??0));
     foreach(['ae_sessions','ae_consultations'] as $col)foreach($active($col) as $r)foreach(($r['consumables']??[]) as $l)$add('aes',(string)($l['itemId']??''),-(float)($l['qty']??0));
     foreach(['spa_invoices','spa_redemptions'] as $col)foreach($active($col) as $r)foreach(($r['items']??[]) as $it)foreach(($it['consumables']??[]) as $l)$add('spa',(string)($l['itemId']??''),-(float)($l['qty']??0));
@@ -412,6 +414,7 @@ if($action==='cancel_voucher'){
   if($c==='emi_settlements'&&!empty($doc['costExpenseId'])){$eid=(string)$doc['costExpenseId'];if(isset($all['exp_expenses'][$eid])&&empty($all['exp_expenses'][$eid]['cancelled']))$targets[]=['exp_expenses',$eid];}
   if(in_array($c,['spa_memberships','spa_mships'],true)&&!empty($doc['invoiceId'])){$iid=(string)$doc['invoiceId'];if(isset($all['spa_invoices'][$iid])&&empty($all['spa_invoices'][$iid]['cancelled']))$targets[]=['spa_invoices',$iid];}
   $stamp=gmdate('Y-m-d\TH:i:s.000\Z');$records=[];
+  if($c==='ph_moves'&&!empty($doc['transferId'])){require_once __DIR__.'/transfers.php';trReopen($pdo,$doc,$stamp);}
   foreach($targets as [$col,$key]){$d=$all[$col][$key];$d['cancelled']=true;$d['cancelReason']=$reason;$d['cancelledAt']=$stamp;$d['cancelledBy']=$actor['name']??'';$d['updatedAt']=$stamp;save($pdo,$col,$key,$d,true);$d['id']=$key;$records[]=['collection'=>$col,'record'=>$d];}
   $pdo->commit();respond(200,['ok'=>true,'records'=>$records]);
  }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();respond(409,['error'=>$e->getMessage()]);}
@@ -432,6 +435,7 @@ if($action==='restore_voucher'){
   $active=static function(string $col)use(&$all):array{return array_filter($all[$col]??[],static fn($r)=>empty($r['cancelled']));};
   $doc=$all[$c][$id]??null;if(!$doc||empty($doc['cancelled']))throw new RuntimeException('This voucher is not cancelled.');
   if($c==='emi_settlements'||($c==='exp_expenses'&&!empty($doc['emiSettleId'])))throw new RuntimeException('An EMI settlement can’t be restored. Record the settlement again in EMI / Finance.');
+  if($c==='ph_moves'&&(($doc['type']??'')==='Transfer Out'||!empty($doc['transferId'])))throw new RuntimeException('A stock transfer can’t be restored. Send the stock again from Stock Transfers.');
   if(in_array($c,['exp_expenses','exp_vendor_payments'],true)&&!expVisible($actor,$doc))throw new RuntimeException('Voucher is not available to your account.');
   $no=(string)($doc['no']??'');
   if($no!=='')foreach($active($c) as $k=>$r)if((string)$k!==$id&&(string)($r['no']??'')===$no)throw new RuntimeException($no.' is now used by another entry. Enter it again as a new entry instead.');
