@@ -7,7 +7,7 @@ SITE=$(mktemp -d)
 export CF_TEST_UPLOADS="$SITE/uploads"
 mkdir -p "$SITE/api" "$SITE/sessions" "$CF_TEST_UPLOADS"
 cp api/*.php "$SITE/api/"
-cp index.html hr.js hr.css "$SITE/"
+cp index.html hr.js hr.css select-search.js "$SITE/"
 cat > "$SITE/router.php" <<'PHP'
 <?php
 $path=parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -56,3 +56,4 @@ node tests/emi_browser.cjs
 node tests/transfers_browser.cjs
 node tests/purchase_free_disc_browser.cjs
 node tests/row_clear_browser.cjs
+node tests/select_search_browser.cjs
