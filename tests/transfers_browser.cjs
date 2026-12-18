@@ -47,6 +47,19 @@ const BASE='http://127.0.0.1:8099';
  assert.match(await page.locator('#trf-kind').textContent(),/Stock transfer note, no GST/);
  await page.locator('#trl-item-0').fill('Transfer');await page.locator('li[data-i]',{hasText:'Transfer Cream'}).first().dispatchEvent('mousedown');
  assert.equal(await page.locator('#trl-rate-0').inputValue(),'40');
+ await page.locator('#trl-qty-0').fill('99');
+ assert.equal(await page.locator('#trl-qty-0.trl-over').count(),1,'over-stock quantity is flagged');
+ await page.locator('#trf [type=submit]').click();
+ assert.match(await page.locator('#trf-err').textContent(),/Only 51 of Transfer Cream is in stock here/);await shot('0c-over-stock');
+ // the × on the only line clears it
+ await page.locator('.trl-del').click();
+ assert.equal(await page.locator('#trl-item-0').inputValue(),'');
+ await page.locator('#trl-item-0').fill('Transfer');await page.locator('li[data-i]',{hasText:'Transfer Cream'}).first().dispatchEvent('mousedown');
+ // the × on one of two lines removes it
+ await page.locator('#trf-add').click();
+ assert.equal(await page.locator('.trf-row[data-i]').count(),2);
+ await page.locator('.trf-row[data-i="1"] .trl-del').click();
+ assert.equal(await page.locator('.trf-row[data-i]').count(),1);
  await page.locator('#trl-qty-0').fill('5');
  assert.match(await page.locator('#trf-tot').textContent(),/Value at cost₹200\.00/);
  assert.doesNotMatch(await page.locator('#trf-tot').textContent(),/GST/);
