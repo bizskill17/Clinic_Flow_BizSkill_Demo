@@ -150,6 +150,10 @@ for who in [th,doc]:
  api(who,method='GET',query='?collection=exp_vendors',expected=403)
  put(who,'ae_invoices','thinv-'+str(id(who)),{'clientId':'client1','lines':[]},expected=403)
 api(fd,method='GET',query='?collection=exp_vendors')
+# Front Desk reads receipts (EMI dues, PKJ 18 Dec 2026) but cannot write them directly.
+api(fd,method='GET',query='?collection=spa_receipts')
+api(fd,method='GET',query='?collection=emi_settlements')
+put(fd,'spa_receipts','fdrc',{'clientId':'client1','amount':1,'mode':'Cash'},expected=403)
 hk=login('housekeeping1')
 api(hk,method='GET',query='?collection=spa_clients',expected=403)
 api(hk,method='GET',query='?collection=ae_procedures',expected=403)
