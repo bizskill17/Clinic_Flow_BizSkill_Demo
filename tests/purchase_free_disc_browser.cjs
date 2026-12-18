@@ -26,6 +26,7 @@ const assert=require('node:assert/strict');
  assert.equal(await page.locator('#pl-hsn-0').inputValue(),'3004');
  await page.locator('#pl-hsn-0').fill('3004ab9099');
  assert.equal(await page.locator('#pl-hsn-0').inputValue(),'30049099');
+ await page.locator('#pl-bno-0').fill('B2412-7');
  await page.locator('#pl-qty-0').fill('10');
  await page.locator('#pl-free-0').fill('1');
  await page.locator('#pl-rate-0').fill('100');
@@ -57,7 +58,7 @@ const assert=require('node:assert/strict');
  const pm=(await list('ph_moves')).find(m=>m.type==='Purchase'&&m.supplierId==='supplier1'&&(m.lines||[]).some(x=>x.itemId==='item1'&&+x.freeQty===1));
  assert.ok(pm,'purchase saved');
  const l=pm.lines[0];
- assert.equal(l.hsn,'30049099');assert.equal(+l.qty,10);assert.equal(+l.freeQty,1);assert.equal(+l.discPct,10);assert.equal(+l.disc,100);
+ assert.equal(l.hsn,'30049099');assert.equal(l.batchNo,'B2412-7');assert.equal(+l.qty,10);assert.equal(+l.freeQty,1);assert.equal(+l.discPct,10);assert.equal(+l.disc,100);
  assert.equal(+l.taxable,900);assert.equal(+l.tax,108);assert.equal(+l.cost,81.82);
  assert.equal(+pm.subtotal,1000);assert.equal(+pm.discount,100);assert.equal(+pm.taxable,900);assert.equal(+pm.tax,108);assert.equal(+pm.total,1008);
  // editing keeps free qty and discount
@@ -66,6 +67,7 @@ const assert=require('node:assert/strict');
  assert.equal(await page.locator('#pl-free-0').inputValue(),'1');
  assert.equal(await page.locator('#pl-pct-0').inputValue(),'10');
  assert.equal(await page.locator('#pl-hsn-0').inputValue(),'30049099');
+ assert.equal(await page.locator('#pl-bno-0').inputValue(),'B2412-7');
  // stock goes up by billed + free; next purchase still starts from the supplier rate
  await newEntry('item-in');
  await pick('pl-item-0','Test Medicine');
@@ -76,12 +78,27 @@ const assert=require('node:assert/strict');
  await page.locator('[data-type="Expiry"]').click();
  await pick('pl-item-0','Test Medicine');
  assert.match(await page.locator('.line-nums .ro-box').first().textContent(),/81\.82/);
+ // sales return form has Batch no before HSN code too
+ await newEntry('item-in');
+ await page.locator('[data-type="Return"]').click();
+ await pick('pe-client','Test Client');
+ await pick('pl-item-0','Test Medicine');
+ const labels=await page.locator('.line-top label').allTextContents();
+ assert.ok(labels.indexOf('Batch no')>=0&&labels.indexOf('Batch no')<labels.indexOf('HSN code'),'Batch no before HSN on return');
+ assert.equal(await page.locator('#pl-hsn-0').inputValue(),'3004');
+ await page.locator('#pl-bno-0').fill('RB-55');
+ await page.locator('#pl-rate-0').fill('50');
+ if(process.env.CF_SHOTS){await page.locator('#pe-form').screenshot({path:process.env.CF_SHOTS+'/4-return-entry.png'})}
+ await page.locator('#pe-form [type=submit]').click();
+ await page.locator('.modal h2',{hasText:'Return'}).waitFor();
+ const rt=(await list('ph_moves')).find(m=>m.type==='Return'&&(m.lines||[]).some(x=>x.batchNo==='RB-55'));
+ assert.ok(rt,'return saved with batch no');assert.equal(rt.lines[0].hsn,'3004');
  // item-wise list shows the free qty column
  await page.goto('http://127.0.0.1:8099/pharmacy/item-in');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  await page.locator('[data-phview="items"]').click();
  const head=await page.locator('#body thead').textContent();
- assert.match(head,/Free qty/);assert.match(head,/HSN/);assert.match(await page.locator('#body tbody').textContent(),/30049099/);assert.match(head,/Discount %/);
+ assert.match(head,/Free qty/);assert.match(head,/HSN/);assert.match(head,/Batch no/);assert.match(await page.locator('#body tbody').textContent(),/B2412-7/);assert.match(await page.locator('#body tbody').textContent(),/30049099/);assert.match(head,/Discount %/);
  if(process.env.CF_SHOTS){await page.locator('#body').screenshot({path:process.env.CF_SHOTS+'/3-item-in-items-view.png'})}
  assert.deepEqual(errors,[]);
  await browser.close();
