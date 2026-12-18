@@ -7712,20 +7712,27 @@ SECTIONS['emi-finance']={
     var due=emiPending(emiF.lender),ym=todayStr().slice(0,7),sum=function(a,f){return r2(a.reduce(function(t,x){return t+(+(f(x))||0)},0))};
     var st=activeVouchers('emiSettles').filter(function(s){return !emiF.lender||s.lenderId===emiF.lender}).sort(function(a,c){return (c.date||'').localeCompare(a.date||'')||(+c.seq||0)-(+a.seq||0)}),stM=st.filter(function(s){return (s.date||'').slice(0,7)===ym});
     var monthName=nowIST().toLocaleDateString('en-IN',{month:'long'});
-    var html='<div class="tiles">'+tile('--m6','Due from lenders',money0(sum(due,function(r){return r.amount})),due.length+' EMI payment'+(due.length===1?'':'s')+' not settled')+
-      tile('--m5','Expected from lenders',money0(sum(due,function(r){return (r.emi||{}).expectedNet})),'After subvention'+(sum(due,function(r){return (r.emi||{}).gst})>0?' and GST':''))+
-      tile('--m4','Received in '+monthName,money0(sum(stM,function(s){return s.received})),stM.length+' settlement'+(stM.length===1?'':'s'))+
-      tile('--m3','Finance cost in '+monthName,money0(sum(stM,function(s){return s.cost})),'Subvention kept by lenders')+'</div>';
-    html+='<h3 class="sec-h">Due from lenders</h3>'+(due.length?'<div class="tbl"><table><thead><tr><th>Receipt</th><th>Client · bill</th><th>Lender · plan</th><th>Loan no.</th><th class="num">Bill amount</th><th class="num">Down payment</th><th class="num">Financed</th><th class="num">Expected</th><th>Age</th></tr></thead><tbody>'+
-      due.map(function(r){var e=r.emi||{};return '<tr><td class="nowrap"><strong>'+esc(r.no)+'</strong><div class="sub">'+fmtDate(r.date)+'</div></td><td>'+emiClientCell(r)+'<div class="sub">'+towardsCell(r)+'</div></td><td>'+esc(e.lenderName||'')+'<div class="sub">'+esc(emiTenure(e))+' · '+(+e.subvPct||0)+'%</div></td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(e.txn)+'</td><td class="num">'+money(e.down)+'</td><td class="num"><strong>'+money(r.amount)+'</strong></td><td class="num">'+money(e.expectedNet)+'</td><td class="nowrap">'+agePill(daysSince(r.date))+'</td></tr>'}).join('')+
-      '</tbody><tfoot><tr><td colspan="6">Total</td><td class="num">'+money(sum(due,function(r){return r.amount}))+'</td><td class="num">'+money(sum(due,function(r){return (r.emi||{}).expectedNet}))+'</td><td></td></tr></tfoot></table></div>':'<div class="empty"><strong>Nothing due from lenders</strong>EMI payments appear here until the lender pays.</div>');
-    html+='<h3 class="sec-h" style="margin-top:22px">Settlements</h3>'+(st.length?'<div class="tbl"><table><thead><tr><th>Settlement</th><th>Lender</th><th class="num">EMI payments</th><th class="num">Financed</th><th class="num">Received</th><th class="num">Finance cost</th><th>Paid by</th><th>Action</th></tr></thead><tbody>'+
+    var html='<div class="tiles">'+tile('--m6','Due from lenders',money0(sum(due,function(r){return r.amount})),due.length+' EMI payment'+(due.length===1?'':'s')+' not settled',function(){emiTileGo('due')})+
+      tile('--m5','Expected from lenders',money0(sum(due,function(r){return (r.emi||{}).expectedNet})),'After subvention'+(sum(due,function(r){return (r.emi||{}).gst})>0?' and GST':''),function(){emiTileGo('due')})+
+      tile('--m4','Received in '+monthName,money0(sum(stM,function(s){return s.received})),stM.length+' settlement'+(stM.length===1?'':'s'),function(){emiTileGo('received')})+
+      tile('--m3','Finance cost in '+monthName,money0(sum(stM,function(s){return s.cost})),'Subvention kept by lenders',function(){emiTileGo('cost')})+'</div>';
+    html+='<h3 class="sec-h">Due from lenders</h3>'+(due.length?'<div class="tbl"><table><thead><tr><th>Receipt</th><th>Date</th><th>Client · bill</th><th>Lender · plan</th><th>Loan no.</th><th class="num">Bill amount</th><th class="num">Down payment</th><th class="num">Financed</th><th class="num">Expected</th></tr></thead><tbody>'+
+      due.map(function(r){var e=r.emi||{};return '<tr><td class="nowrap"><strong>'+esc(r.no)+'</strong></td><td class="nowrap">'+fmtDate(r.date)+'<div class="sub">'+agePill(daysSince(r.date))+'</div></td><td>'+emiClientCell(r)+'<div class="sub">'+towardsCell(r)+'</div></td><td>'+esc(e.lenderName||'')+'<div class="sub">'+esc(emiTenure(e))+' · '+(+e.subvPct||0)+'%</div></td><td>'+esc(r.reference||'')+'</td><td class="num">'+money(e.txn)+'</td><td class="num">'+money(e.down)+'</td><td class="num"><strong>'+money(r.amount)+'</strong></td><td class="num">'+money(e.expectedNet)+'</td></tr>'}).join('')+
+      '</tbody><tfoot><tr><td colspan="7">Total</td><td class="num">'+money(sum(due,function(r){return r.amount}))+'</td><td class="num">'+money(sum(due,function(r){return (r.emi||{}).expectedNet}))+'</td></tr></tfoot></table></div>':'<div class="empty"><strong>Nothing due from lenders</strong>EMI payments appear here until the lender pays.</div>');
+    html+='<h3 class="sec-h" id="emi-settled" style="margin-top:22px">Settlements</h3>'+(st.length?'<div class="tbl"><table><thead><tr><th>Settlement</th><th>Lender</th><th class="num">EMI payments</th><th class="num">Financed</th><th class="num">Received</th><th class="num">Finance cost</th><th>Paid by</th><th>Action</th></tr></thead><tbody>'+
       st.map(function(s){return '<tr><td class="nowrap"><strong>'+esc(s.no)+'</strong><div class="sub">'+fmtDate(s.date)+'</div></td><td>'+esc(s.lenderName)+'</td><td class="num">'+(s.receiptIds||[]).length+'</td><td class="num">'+money(s.financed)+'</td><td class="num">'+money(s.received)+'</td><td class="num">'+money(s.cost)+(s.costGst>0?'<div class="sub">incl. GST '+money(s.costGst)+'</div>':'')+'</td><td>'+esc(s.mode||'')+(payRef(s)?'<div class="sub">'+esc(payRef(s))+'</div>':'')+'</td><td><div class="row-acts"><button class="btn sm" data-emi-view="'+esc(s.id)+'">'+EYE+' View</button>'+(canCancel()&&!readOnly?'<button class="btn sm danger w" data-emi-cancel="'+esc(s.id)+'">Cancel</button>':'')+'</div></td></tr>'}).join('')+'</tbody></table></div>':'<p class="hint">No settlements yet.</p>');
     b.innerHTML=html;
     $$('[data-emi-view]',b).forEach(function(x){x.onclick=function(){emiSettleView(x.dataset.emiView)}});
     $$('[data-emi-cancel]',b).forEach(function(x){x.onclick=function(){cancelVoucher('emiSettles',x.dataset.emiCancel)}});
   }
 };
+/* EMI / Finance tiles open the page behind each number, like the dashboard tiles (PKJ, 18 Dec 2026). */
+function emiTileGo(key){
+  if(key==='due'){recF.q='';recF.from='';recF.to='';recF.status='';recF.mode=EMI_MODE;go('ae-receipts');return}
+  if(key==='received'){var h=$('#emi-settled',work);if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return}
+  var c=(S.expCats||[]).find(function(x){return x.name===EMI_COST_CAT});
+  expF.q='';expF.from=monthStart();expF.to=todayStr();expF.status='';expF.dept='';expF.cat=c?c.id:'';expLastDept=dept;go('expenses');
+}
 function emiSettleView(id){
   var s=findIn('emiSettles',id);if(!s)return;
   var rs=(s.receiptIds||[]).map(function(rid){return findIn('receipts',rid)}).filter(Boolean);
