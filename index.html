@@ -331,6 +331,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .trf-row.trf-head{border-top:0;background:var(--surface-2);border-radius:12px 12px 0 0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7280);padding:9px 12px}
 .trf-row .num{text-align:right}
 .trf-row input.num{width:100%;text-align:right}
+.trf-row input.trl-over{border-color:#d92d20;box-shadow:0 0 0 2px rgba(217,45,32,.15);color:#b42318}
 .trf-n{font-weight:600;color:var(--muted,#6b7280);text-align:center}
 .trf-ro{font-weight:600;font-variant-numeric:tabular-nums;justify-content:flex-end;color:var(--muted)}
 .trf-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;margin-top:22px}
@@ -4035,17 +4036,19 @@ function trNew(){
         '<input id="trl-rate-'+i+'" class="trl-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'" aria-label="'+(inv?'Rate before GST':'Cost rate')+', line '+(i+1)+'">'+
         (inv?'<span class="num ro-field trf-ro" data-label="GST">'+esc(l.gst)+'%</span>':'')+
         '<span class="num ro-field trf-ro trl-amt" data-label="Amount">'+money(c.tot)+'</span>'+
-        '<button type="button" class="icon-btn trl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'}).join('');
+        '<button type="button" class="icon-btn trl-del" aria-label="'+(d.lines.length===1?'Clear item 1':'Remove item '+(i+1))+'" title="'+(d.lines.length===1?'Clear this line':'Remove this line')+'">×</button></div>'}).join('');
     $$('.trf-row[data-i]',box).forEach(function(row){
       var i=+row.dataset.i,l=d.lines[i];
       combos.push(combo(row.querySelector('.h-item'),{id:'trl-item-'+i,label:'Item, line '+(i+1),placeholder:'Type to search items',value:l.itemId,emptyText:'Add items in Masters › Items',
         options:function(){return S.phItems.filter(function(x){return x.status!=='Inactive'&&phStockRec(stock,x.id).qty>0}).sort(function(a,b){return byText(a.name,b.name)}).map(function(x){return [x.id,x.name,phStockRec(stock,x.id).qty+' in stock']})},
         missing:function(){return l.name},
         onChange:function(v){var it=phItem(v),sr=phStockRec(stock,v);l.itemId=v;if(it){l.name=it.name;l.gst=+it.gst||0}l.rate=sr.rate||0;l.mrp=sr.mrp||0;lines();totals();var q=md.querySelector('#trl-qty-'+i);if(q)q.focus()}}));
-      var upd=function(){row.querySelector('.trl-amt').textContent=money(calc(l).tot);totals()};
+      var over=function(){var q=row.querySelector('.trl-qty'),have=phStockRec(stock,l.itemId).qty,bad=!!l.itemId&&l.qty>have+0.00001;q.classList.toggle('trl-over',bad);q.title=bad?'Only '+have+' in stock':''};
+      var upd=function(){row.querySelector('.trl-amt').textContent=money(calc(l).tot);over();totals()};
+      over();
       row.querySelector('.trl-qty').oninput=function(e){l.qty=+e.target.value||0;upd()};
       row.querySelector('.trl-rate').oninput=function(e){l.rate=+e.target.value||0;upd()};
-      row.querySelector('.trl-del').onclick=function(){d.lines.splice(i,1);lines();totals()};
+      row.querySelector('.trl-del').onclick=function(){if(d.lines.length===1)d.lines[0]={itemId:'',name:'',qty:1,rate:0,mrp:0,gst:0};else d.lines.splice(i,1);lines();totals()};
     });
   }
   combo(md.querySelector('#trf-to-host'),{id:'trf-to',label:'To branch',placeholder:'Type to search branches',value:'',
