@@ -899,7 +899,9 @@ function header(d,b,title,meta,accent,opts){
   font(d,'normal',8.5,MUTED);
   var left=[];
   if(b.address) String(b.address).split(/\n/).forEach(function(t){if(t.trim())left=left.concat(d.splitTextToSize(t.trim(),tw))});
-  var cl=[b.city,b.state].filter(Boolean).join(', ')+(b.pin?' - '+b.pin:''); if(cl.trim()) left.push(cl);
+  /* skip the City, State - PIN line when the address already ends with them (PIN present = full address); else drop only the repeated parts */
+  var adr=String(b.address||'').toLowerCase().replace(/\s+/g,' '), has=function(v){v=String(v||'').trim().toLowerCase();return !!v&&adr.indexOf(v)>=0};
+  var cl=has(b.pin)?'':[has(b.city)?'':b.city,has(b.state)?'':b.state].filter(Boolean).join(', ')+(b.pin?' - '+b.pin:''); cl=cl.replace(/^ - /,''); if(cl.trim()) left.push(cl);
   var cont=[b.phone?'Phone: '+b.phone:'',b.email?'Email: '+b.email:''].filter(Boolean).join('   '); if(cont) left.push(cont);
   font(d,'normal',8.5,MUTED);
   var ly=y+5.5; left.forEach(function(t){d.text(t,x0,ly);ly+=4.2});
@@ -2819,7 +2821,7 @@ function trimLogo(lg){
   img.onerror=function(){logoTrim={src:lg.data,out:null,busy:false}};
   img.src=lg.data;
 }
-function bizCtx(){var base=biz(),br=activeBranch(),b=Object.assign({},base),loc=cityLabel(base.cityId),lg=br.logo&&br.logo.data?br.logo:bizLogo();['address','phone','email','pin','gstin'].forEach(function(k){if(br[k])b[k]=br[k]});var t=lg&&logoTrim.src===lg.data&&logoTrim.out;return {name:(base.name||'')+(br.name?' · '+br.name:''),address:b.address||'',city:br.city||loc.city,state:br.state||loc.state,pin:b.pin||'',phone:b.phone||'',email:b.email||'',gstin:b.gstin||'',logo:t?t:(lg&&lg.data?{data:lg.data,w:lg.w,h:lg.h,fmt:lg.fmt}:null)}}
+function bizCtx(){var base=biz(),br=activeBranch(),b=Object.assign({},base),loc=cityLabel(base.cityId),lg=br.logo&&br.logo.data?br.logo:bizLogo();var useBr=!String(base.address||'').trim();['phone','email','gstin'].concat(useBr?['address','pin']:[]).forEach(function(k){if(br[k])b[k]=br[k]});var t=lg&&logoTrim.src===lg.data&&logoTrim.out;return {name:(base.name||'')+(br.name?' · '+br.name:''),address:b.address||'',city:(useBr&&br.city)||loc.city,state:(useBr&&br.state)||loc.state,pin:b.pin||'',phone:b.phone||'',email:b.email||'',gstin:b.gstin||'',logo:t?t:(lg&&lg.data?{data:lg.data,w:lg.w,h:lg.h,fmt:lg.fmt}:null)}}
 function pdfLib(){var J=window.jspdf&&window.jspdf.jsPDF;if(!J||!window.PDFKIT){toast('The PDF tool hasn’t loaded. Check your connection and try again.');return null}if(!biz().name)toast('Add your business details in Masters › Business Details so they print on the PDF.');return J}
 function invoicePdf(i,x,recs){
   var J=pdfLib(); if(!J) return null;
