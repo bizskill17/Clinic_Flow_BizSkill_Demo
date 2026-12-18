@@ -67,9 +67,9 @@ const SHOTS=process.env.CF_SHOTS||'';
  await go('emi-finance');await page.locator('#body table').first().waitFor();assert.equal(await tileVal('Due from lenders'),'₹25,000');await shot('4-emi-finance-due');
  // Date has its own column after Receipt; the tiles open the records behind them
  assert.deepEqual((await page.locator('#body table').first().locator('thead th').allTextContents()).slice(0,2).map(t=>t.trim().toLowerCase()),['receipt','date']);
- await page.locator('.tile',{hasText:'Due from lenders'}).first().click();await page.locator('.modal h2',{hasText:'Due from lenders'}).waitFor();
- assert.match(await page.locator('.modal .hint').first().textContent(),/1 record · ₹25,000/);assert.equal(await page.locator('.modal tbody tr').count(),1);
- await shot('4b-due-popup');await page.locator('.modal [data-x]').click();
+ await page.locator('.tile',{hasText:'Due from lenders'}).first().click();await page.locator('#r-mode').waitFor();
+ assert.equal(await page.locator('#r-mode').inputValue(),'EMI / Finance');assert.match(await page.locator('#work-aes table').first().textContent(),/BFL-778812|25,000/);
+ await shot('4b-due-receipts');await go('emi-finance');await page.locator('#body table').first().waitFor();
  // the EMI receipt is safe to cancel only before settlement; settle it now
  await page.locator('#emi-settle').click();
  assert.equal(await page.locator('#es-amt').inputValue(),'22240');
@@ -83,9 +83,8 @@ const SHOTS=process.env.CF_SHOTS||'';
  const ex=(await list('exp_expenses')).find(e=>e.emiSettleId===st.id);
  assert.ok(ex,'finance cost expense saved');assert.equal(+ex.total,2800);assert.equal(ex.catName,'EMI subvention (finance cost)');
  await go('emi-finance');await page.locator('#body table').first().waitFor();assert.equal(await tileVal('Due from lenders'),'₹0');await shot('6-emi-finance-settled');
- await page.locator('.tile',{hasText:'Finance cost in'}).first().click();await page.locator('.modal h2',{hasText:'Finance cost in'}).waitFor();
- assert.match(await page.locator('.modal .hint').first().textContent(),/1 record · ₹2,800/);await shot('6b-cost-popup');
- await page.locator('.modal [data-emi-tv]').click();await page.locator('.modal h2',{hasText:'Settlement'}).waitFor();await page.locator('.modal [data-x]').click();
+ await page.locator('.tile',{hasText:'Finance cost in'}).first().click();await page.locator('#ex-fc').waitFor();
+ assert.equal(await page.locator('#ex-fc option:checked').textContent(),'EMI subvention (finance cost)');assert.match(await page.locator('#work-aes table').first().textContent(),/2,800/);await shot('6b-cost-expenses');
  await go('dashboard');assert.match(await page.locator('.tile',{hasText:'Collected in'}).first().locator('.s').textContent(),/₹22,200 from lenders/);
  // the server refuses a second settlement of the same receipt
  const dup=await post('emi_settlements','dup1',{date:today,lenderId:emi.emi.lenderId,receiptIds:[emi.id],received:100});
