@@ -327,12 +327,12 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .trf-sec{margin:22px 0 4px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .trf-grid{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .trf-row{display:grid;grid-template-columns:24px minmax(160px,1fr) 70px 84px 104px 104px 32px;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
-.trf-grid.inv .trf-row{grid-template-columns:24px minmax(160px,1fr) 70px 84px 104px 48px 104px 32px}
+.trf-grid.inv .trf-row{grid-template-columns:24px minmax(150px,1fr) 70px 84px 100px 60px 104px 32px}
 .trf-row.trf-head{border-top:0;background:var(--surface-2);border-radius:12px 12px 0 0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7280);padding:9px 12px}
 .trf-row .num{text-align:right}
 .trf-row input.num{width:100%;text-align:right}
 .trf-n{font-weight:600;color:var(--muted,#6b7280);text-align:center}
-.trf-ro{font-weight:600;font-variant-numeric:tabular-nums}
+.trf-ro{font-weight:600;font-variant-numeric:tabular-nums;justify-content:flex-end;color:var(--muted)}
 .trf-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;margin-top:22px}
 @media (max-width:760px){.trf-head{display:none!important}.trf-row,.trf-grid.inv .trf-row{grid-template-columns:1fr 1fr;row-gap:8px}.trf-row .h-item{grid-column:1/-1}.trf-n{display:none}.trf-ro::before{content:attr(data-label) ' ';font-weight:400;color:var(--muted,#6b7280)}.trf-foot{grid-template-columns:1fr}}
 .ro-field{min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);font-weight:600;display:flex;align-items:center}
@@ -4030,11 +4030,11 @@ function trNew(){
       d.lines.map(function(l,i){var sr=phStockRec(stock,l.itemId),c=calc(l);
       return '<div class="trf-row" data-i="'+i+'"><span class="trf-n">'+(i+1)+'</span>'+
         '<div class="h-item"></div>'+
-        '<span class="num trf-ro" data-label="In stock">'+(l.itemId?sr.qty:'—')+'</span>'+
+        '<span class="num ro-field trf-ro" data-label="In stock">'+(l.itemId?sr.qty:'—')+'</span>'+
         '<input id="trl-qty-'+i+'" class="trl-qty num" type="number" min="0" step="any" value="'+esc(l.qty)+'" aria-label="Quantity, line '+(i+1)+'">'+
         '<input id="trl-rate-'+i+'" class="trl-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'" aria-label="'+(inv?'Rate before GST':'Cost rate')+', line '+(i+1)+'">'+
-        (inv?'<span class="num trf-ro" data-label="GST">'+esc(l.gst)+'%</span>':'')+
-        '<span class="num trf-ro trl-amt" data-label="Amount">'+money(c.tot)+'</span>'+
+        (inv?'<span class="num ro-field trf-ro" data-label="GST">'+esc(l.gst)+'%</span>':'')+
+        '<span class="num ro-field trf-ro trl-amt" data-label="Amount">'+money(c.tot)+'</span>'+
         '<button type="button" class="icon-btn trl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'}).join('');
     $$('.trf-row[data-i]',box).forEach(function(row){
       var i=+row.dataset.i,l=d.lines[i];
