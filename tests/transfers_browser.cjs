@@ -39,6 +39,7 @@ const BASE='http://127.0.0.1:8099';
  const before=await stockOf('main','tritem');
  assert.equal(before,51);
  await page.locator('#tr-new').click();
+ await shot('0-new-transfer-empty');
  await page.locator('#trf-to').selectOption('east');
  assert.match(await page.locator('#trf-kind').textContent(),/Stock transfer note, no GST/);
  await page.locator('#trl-item-0').fill('Transfer');await page.locator('li[data-i]',{hasText:'Transfer Cream'}).first().dispatchEvent('mousedown');

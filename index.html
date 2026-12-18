@@ -323,6 +323,17 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .pay-box h3{margin:0 0 10px;font-size:15px}
 .form-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
 .static{padding:8px 0;font-weight:700;font-variant-numeric:tabular-nums}
+.trf-sec{margin:22px 0 4px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.trf-grid{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.trf-row{display:grid;grid-template-columns:24px minmax(160px,1fr) 70px 84px 104px 104px 32px;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.trf-grid.inv .trf-row{grid-template-columns:24px minmax(160px,1fr) 70px 84px 104px 48px 104px 32px}
+.trf-row.trf-head{border-top:0;background:var(--surface-2);border-radius:12px 12px 0 0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7280);padding:9px 12px}
+.trf-row .num{text-align:right}
+.trf-row input.num{width:100%;text-align:right}
+.trf-n{font-weight:600;color:var(--muted,#6b7280);text-align:center}
+.trf-ro{font-weight:600;font-variant-numeric:tabular-nums}
+.trf-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:18px;align-items:start;margin-top:22px}
+@media (max-width:760px){.trf-head{display:none!important}.trf-row,.trf-grid.inv .trf-row{grid-template-columns:1fr 1fr;row-gap:8px}.trf-row .h-item{grid-column:1/-1}.trf-n{display:none}.trf-ro::before{content:attr(data-label) ' ';font-weight:400;color:var(--muted,#6b7280)}.trf-foot{grid-template-columns:1fr}}
 .ro-field{min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);font-weight:600;display:flex;align-items:center}
 
 /* Modal + toast */
@@ -762,7 +773,7 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
               Item Issue</button></li>
             <li><button class="mi c11" data-key="ph-transfers">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13M12 3l4 4-4 4"/><path d="M21 17H8M12 13l-4 4 4 4"/></svg></span>
-              Stock Transfers</button></li>
+              Stock Transfer</button></li>
             <li><button class="mi c5" data-key="ph-receipts">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="m9 11 2 2 4-4"/></svg></span>
               Receipts</button></li>
@@ -3884,7 +3895,7 @@ function trList(){
 }
 SECTIONS['ph-transfers']={
   mount:function(){
-    work.innerHTML=head('Stock Transfers','<button class="btn" id="tr-export">Export CSV</button>'+(readOnly?'':'<button class="btn primary w" id="tr-new">'+PLUS+' New transfer</button>'))+
+    work.innerHTML=head('Stock Transfer','<button class="btn" id="tr-export">Export CSV</button>'+(readOnly?'':'<button class="btn primary w" id="tr-new">'+PLUS+' New transfer</button>'))+
       '<div class="seg" role="group" aria-label="Transfers" style="margin-bottom:12px">'+[['sent','Sent'],['received','Received']].map(function(v){return '<button type="button" class="btn'+(trF.view===v[0]?' primary':'')+'" data-trview="'+v[0]+'">'+v[1]+(v[0]==='received'?' <span class="nbadge" id="tr-pend" hidden></span>':'')+'</button>'}).join('')+'</div>'+
       '<div class="toolbar"><div class="field grow"><label for="tr-q">Search</label><input type="search" id="tr-q" placeholder="Number, branch or item" value="'+esc(trF.q)+'"></div>'+
       '<div class="field"><label for="tr-st">Status</label><select id="tr-st">'+optList([['','All'],'In transit','Accepted','Not accepted','Cancelled'],trF.status)+'</select></div>'+dateFilters('trd',trF)+'</div><div id="body"></div>';
@@ -3895,7 +3906,7 @@ SECTIONS['ph-transfers']={
     $('#trd-from').onchange=function(e){trF.from=e.target.value;up()};
     $('#trd-to').onchange=function(e){trF.to=e.target.value;up()};
     var nb=$('#tr-new'); if(nb) nb.onclick=trNew;
-    $('#tr-export').onclick=function(){var sent=trF.view==='sent';saveFile(exportName('Stock Transfers '+(sent?'Sent':'Received'),{dept:'Pharmacy'}),csv([['Number','Date',sent?'To branch':'From branch','Document','Items','Taxable','GST','Total','Status','Received as']].concat(trList().map(function(m){return [m.no,m.date,sent?m.toBranchName:m.fromBranchName,trKindLabel(m),(m.lines||[]).map(function(l){return l.name+' x '+l.qty}).join('; '),m.taxable,m.tax,m.total,trStatus(m),m.receivedNo||'']}))))};
+    $('#tr-export').onclick=function(){var sent=trF.view==='sent';saveFile(exportName('Stock Transfer '+(sent?'Sent':'Received'),{dept:'Pharmacy'}),csv([['Number','Date',sent?'To branch':'From branch','Document','Items','Taxable','GST','Total','Status','Received as']].concat(trList().map(function(m){return [m.no,m.date,sent?m.toBranchName:m.fromBranchName,trKindLabel(m),(m.lines||[]).map(function(l){return l.name+' x '+l.qty}).join('; '),m.taxable,m.tax,m.total,trStatus(m),m.receivedNo||'']}))))};
     trLoad();
   },
   update:function(){
@@ -3992,9 +4003,8 @@ function trNew(){
     '<div class="field"><label for="trf-to">To branch <span class="req">*</span></label><select id="trf-to">'+optList([['','Choose a branch']].concat(dests.map(function(b){return [b.id,b.name+(b.gstin?' · '+b.gstin:'')]})),'')+'</select></div>'+
     '<div class="field"><label for="trf-date">Date</label><input type="date" id="trf-date" value="'+esc(d.date)+'"'+(isAdmin()?'':' readonly')+'></div>'+
     '<div class="field span2"><div class="banner" id="trf-kind" style="margin:0">Choose the branch to see whether this is a transfer note or a tax invoice.</div></div></div>'+
-    '<div id="trf-lines"></div><button type="button" class="btn sm" id="trf-add">'+PLUS+' Add item</button>'+
-    '<div class="totals" id="trf-tot"></div>'+
-    '<div class="field"><label for="trf-note">Note</label><input type="text" id="trf-note" maxlength="300" placeholder="Optional, for example courier or reason"></div>'+
+    '<div class="trf-sec"><div id="trf-lines"></div><button type="button" class="btn sm" id="trf-add">'+PLUS+' Add item</button></div>'+
+    '<div class="trf-foot"><div class="field"><label for="trf-note">Note</label><input type="text" id="trf-note" maxlength="300" placeholder="Optional, for example courier or reason"></div><div class="totals" id="trf-tot"></div></div>'+
     '<p class="err" id="trf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary w">Send transfer</button></div></form>','--m11',true);
   var stock=phBatches();
   function calc(l){var tx=r2((+l.qty||0)*(+l.rate||0)),g=isInv()?(+l.gst||0):0,tax=r2(tx*g/100);return {tx:tx,tax:tax,tot:r2(tx+tax)}}
@@ -4011,19 +4021,20 @@ function trNew(){
   }
   function lines(){
     var box=md.querySelector('#trf-lines'),inv=isInv();combos=[];
-    box.innerHTML=d.lines.map(function(l,i){var sr=phStockRec(stock,l.itemId),c=calc(l);
-      return '<div class="line" data-i="'+i+'"><div class="line-top"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
-        '<div class="field"><label for="trl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
-        '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div><div></div>'+
-        '<button type="button" class="icon-btn trl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'+
-        '<div class="line-nums">'+
-        '<div class="field"><label for="trl-qty-'+i+'">Quantity</label><input id="trl-qty-'+i+'" class="trl-qty num" type="number" min="0" step="any" value="'+esc(l.qty)+'"></div>'+
-        '<div class="field"><label for="trl-rate-'+i+'">'+(inv?'Transfer rate before GST (₹)':'Cost rate (₹)')+'</label><input id="trl-rate-'+i+'" class="trl-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'"></div>'+
-        (inv?'<div class="field"><label>GST</label><div class="ro-field">'+esc(l.gst)+'%</div></div>':'')+
-        '<div class="field"><label>Amount</label><div class="ro-field trl-amt">'+money(c.tot)+'</div></div></div></div>'}).join('');
-    $$('.line',box).forEach(function(row){
+    box.className='trf-grid'+(inv?' inv':'');
+    box.innerHTML='<div class="trf-row trf-head" aria-hidden="true"><span>#</span><span>Item</span><span class="num">In stock</span><span class="num">Quantity</span><span class="num">'+(inv?'Rate (₹)':'Cost rate (₹)')+'</span>'+(inv?'<span class="num">GST</span>':'')+'<span class="num">Amount</span><span></span></div>'+
+      d.lines.map(function(l,i){var sr=phStockRec(stock,l.itemId),c=calc(l);
+      return '<div class="trf-row" data-i="'+i+'"><span class="trf-n">'+(i+1)+'</span>'+
+        '<div class="h-item"></div>'+
+        '<span class="num trf-ro" data-label="In stock">'+(l.itemId?sr.qty:'—')+'</span>'+
+        '<input id="trl-qty-'+i+'" class="trl-qty num" type="number" min="0" step="any" value="'+esc(l.qty)+'" aria-label="Quantity, line '+(i+1)+'">'+
+        '<input id="trl-rate-'+i+'" class="trl-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'" aria-label="'+(inv?'Rate before GST':'Cost rate')+', line '+(i+1)+'">'+
+        (inv?'<span class="num trf-ro" data-label="GST">'+esc(l.gst)+'%</span>':'')+
+        '<span class="num trf-ro trl-amt" data-label="Amount">'+money(c.tot)+'</span>'+
+        '<button type="button" class="icon-btn trl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'}).join('');
+    $$('.trf-row[data-i]',box).forEach(function(row){
       var i=+row.dataset.i,l=d.lines[i];
-      combos.push(combo(row.querySelector('.h-item'),{id:'trl-item-'+i,placeholder:'Type to search items',value:l.itemId,emptyText:'Add items in Masters › Items',
+      combos.push(combo(row.querySelector('.h-item'),{id:'trl-item-'+i,label:'Item, line '+(i+1),placeholder:'Type to search items',value:l.itemId,emptyText:'Add items in Masters › Items',
         options:function(){return S.phItems.filter(function(x){return x.status!=='Inactive'&&phStockRec(stock,x.id).qty>0}).sort(function(a,b){return byText(a.name,b.name)}).map(function(x){return [x.id,x.name,phStockRec(stock,x.id).qty+' in stock']})},
         missing:function(){return l.name},
         onChange:function(v){var it=phItem(v),sr=phStockRec(stock,v);l.itemId=v;if(it){l.name=it.name;l.gst=+it.gst||0}l.rate=sr.rate||0;l.mrp=sr.mrp||0;lines();totals();var q=md.querySelector('#trl-qty-'+i);if(q)q.focus()}}));
