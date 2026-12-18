@@ -899,7 +899,9 @@ function header(d,b,title,meta,accent,opts){
   font(d,'normal',8.5,MUTED);
   var left=[];
   if(b.address) String(b.address).split(/\n/).forEach(function(t){if(t.trim())left=left.concat(d.splitTextToSize(t.trim(),tw))});
-  var cl=[b.city,b.state].filter(Boolean).join(', ')+(b.pin?' - '+b.pin:''); if(cl.trim()) left.push(cl);
+  /* skip the City, State - PIN line when the address already ends with them (PIN present = full address); else drop only the repeated parts */
+  var adr=String(b.address||'').toLowerCase().replace(/\s+/g,' '), has=function(v){v=String(v||'').trim().toLowerCase();return !!v&&adr.indexOf(v)>=0};
+  var cl=has(b.pin)?'':[has(b.city)?'':b.city,has(b.state)?'':b.state].filter(Boolean).join(', ')+(b.pin?' - '+b.pin:''); cl=cl.replace(/^ - /,''); if(cl.trim()) left.push(cl);
   var cont=[b.phone?'Phone: '+b.phone:'',b.email?'Email: '+b.email:''].filter(Boolean).join('   '); if(cont) left.push(cont);
   font(d,'normal',8.5,MUTED);
   var ly=y+5.5; left.forEach(function(t){d.text(t,x0,ly);ly+=4.2});
