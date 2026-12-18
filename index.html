@@ -5506,7 +5506,25 @@ function conFeeProc(){return S.aeProcs.find(function(p){return /consultation/i.t
 function docFee(u){var v=u&&u.conFee;return v===''||v==null||isNaN(+v)?null:+v}
 /* the fee for a consultation: the highest fee among its doctors; when none of them has one, the "Consultation" procedure's price */
 function conFee(c){var p=conFeeProc(),fs=(c.staffIds||[]).map(function(id){return docFee(findIn('users',id))}).filter(function(v){return v!=null});return fs.length?Math.max.apply(null,fs):(p?(+p.price||0):0)}
-function aiConLine(c){var p=conFeeProc();return {lid:newId('al'),src:'con',srcId:c.id,ref:c.no+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:''),procId:p?p.id:'',name:p?p.name:'Consultation fee',sac:p?(p.sac||''):'',qty:1,rate:conFee(c),discPct:0,gst:p?(+p.gst||0):0}}
+/* the doctor whose fee a consultation is billed at: the one with the highest fee, else the first doctor on it */
+function conFeeDoc(c){var ids=c.staffIds||[],best='',bf=null;ids.forEach(function(id){var f=docFee(findIn('users',id));if(f!=null&&(bf==null||f>bf)){bf=f;best=id}});return best||ids[0]||''}
+function addMonthsYmd(ymd,n){var p=String(ymd).split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1+n,p[2]));if(d.getUTCDate()!==p[2])d=new Date(Date.UTC(p[0],p[1]+n,0));return d.toISOString().slice(0,10)}
+/* Follow-up rule, per client and doctor (PKJ, 18 Dec 2026): the first visit is the full fee. Repeat visits up to 3 months after
+   that full-fee visit are free; after 3 months every repeat is 50%. From 1 year after the full-fee visit, the next visit is full
+   again and the cycle restarts. Cancelled consultations don't count. Returns {pct:0|50|100, from:full-fee consultation no.} */
+function conFollowUp(c){
+  var doc=conFeeDoc(c);if(!doc||!c.date||!c.clientId)return {pct:0};
+  var before=function(x){return x.date<c.date||(x.date===c.date&&String(x.createdAt||'')<String(c.createdAt||''))};
+  var seen=activeVouchers('aeCons').filter(function(x){return x.id!==c.id&&x.clientId===c.clientId&&x.date&&(x.staffIds||[]).indexOf(doc)>=0&&before(x)})
+    .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:String(a.createdAt||'').localeCompare(String(b.createdAt||''))});
+  var start=null,from='',res={pct:0};
+  seen.concat([c]).forEach(function(v){
+    if(!start||v.date>=addMonthsYmd(start,12)){start=v.date;from=v.no||'';res={pct:0}}
+    else res={pct:v.date<=addMonthsYmd(start,3)?100:50,from:from};
+  });
+  return res;
+}
+function aiConLine(c){var p=conFeeProc(),fu=conFollowUp(c);return {lid:newId('al'),src:'con',srcId:c.id,ref:c.no+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:'')+(fu.pct?' · Follow-up of '+fu.from+(fu.pct===100?': free':': 50%'):''),procId:p?p.id:'',name:p?p.name:'Consultation fee',sac:p?(p.sac||''):'',qty:1,rate:conFee(c),discPct:fu.pct,gst:p?(+p.gst||0):0}}
 function aiSesLine(s){
   var q=findIn('aeQuotes',s.quoteId), ln=sesLine(q,s.quoteLineId), l=ln?ln.l:{};
   if(qlPU(l)||s.unitName!=null){var sb=sesBilling(s),uu=sb.units!=null?sb.units:(+s.units||0),un=s.unitName||qlUnit(l);
@@ -7653,7 +7671,7 @@ function pendTasks(d){
     out.push({key:'conq',label:'Consultations Pending Quotations',hint:'Consultations where procedures were advised but no quotation has been made.',rows:activeVouchers('aeCons').filter(function(c){return conDone(c)&&!qByCon[c.id]&&!conQtClosed(c)&&(c.procs||[]).some(function(p){return p&&(p.procId||String(p.name||'').trim())})}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).map(function(c){return {main:c.clientName,sub:(c.no||'')+' · '+fmtDate(c.date)+' · advised '+(c.procs||[]).filter(function(p){return p&&(p.procId||p.name)}).map(function(p){return p.name||(findIn('aeProcs',p.procId)||{}).name||''}).join(', '),date:c.date,btn:'Make quotation',btn2:'No quotation needed',run2:function(){conQtClose(c)},
       run:function(){var cl=clientById(c.clientId)||{};qtDraft=qtNew();qtDraft.clientId=c.clientId;qtDraft.clientName=c.clientName||cl.name||'';qtDraft.conId=c.id;qtDraft.lines=qtLinesFromCon(c);qtMode='form';go('ae-quotations')},view:function(){viewCon(c.id)}}})});
     /* 4 consultations pending billing */
-    out.push({key:'uncon',label:'Consultations Pending Billing',hint:'Consultations not on any invoice yet.',rows:activeVouchers('aeCons').filter(function(c){return !bm.con[c.id]}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).map(function(c){var ln=aiConLine(c);return {main:c.clientName,sub:(c.no||'')+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:''),date:c.date,amt:+ln.rate||0,btn:'Bill',run:function(){aiOpenForm({clientId:c.clientId,conId:c.id})},view:function(){viewCon(c.id)}}})});
+    out.push({key:'uncon',label:'Consultations Pending Billing',hint:'Consultations not on any invoice yet.',rows:activeVouchers('aeCons').filter(function(c){return !bm.con[c.id]}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).map(function(c){var ln=aiConLine(c);return {main:c.clientName,sub:(c.no||'')+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:''),date:c.date,amt:r2((+ln.rate||0)*(100-(+ln.discPct||0))/100),btn:'Bill',run:function(){aiOpenForm({clientId:c.clientId,conId:c.id})},view:function(){viewCon(c.id)}}})});
     /* 5 sessions pending billing */
     out.push({key:'unses',label:'Sessions Pending Billing',hint:'Completed sessions not on any invoice and not billed upfront.',rows:activeVouchers('aeSessions').filter(function(s){return !sesBilling(s,bm).billed}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).map(function(s){var ln={};try{ln=aiSesLine(s)||{}}catch(e){}return {main:s.clientName,sub:(s.no||'')+' · '+(ln.name||s.procName||'Session')+' · '+fmtDate(s.date),date:s.date,amt:r2((+ln.qty||1)*(+ln.rate||0)*(1-(+ln.discPct||0)/100)),btn:'Bill',run:function(){aiOpenForm({clientId:s.clientId,sesId:s.id})},view:function(){viewSes(s.id)}}})});
     /* 6 quotations without appointment */

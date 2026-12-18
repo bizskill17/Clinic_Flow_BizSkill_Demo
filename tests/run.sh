@@ -60,3 +60,4 @@ node tests/select_search_browser.cjs
 node tests/daily_report_browser.cjs
 node tests/returns_browser.cjs
 node tests/con_fees_browser.cjs
+node tests/con_followup_browser.cjs
