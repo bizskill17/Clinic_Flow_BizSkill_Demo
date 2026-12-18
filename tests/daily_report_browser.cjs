@@ -47,7 +47,21 @@ const D='2025-03-10';
 
  await page.goto('http://127.0.0.1:8099/organization/dashboard');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
+ // its own page: the Daily Report button next to Branches opens it, the dashboard is hidden
+ await page.locator('#daily-report').waitFor({state:'attached'});
+ assert.equal(await page.locator('#daily-report').isHidden(),true);
+ if(SHOTS){await page.locator('#branch-overview').waitFor();await page.screenshot({path:SHOTS+'/0-button-next-to-branches.png'})}
+ await page.locator('#branch-daily-report').click();
+ await page.waitForURL('**/organization/daily-report');
  await page.locator('#daily-report').waitFor();
+ assert.equal(await page.locator('#branch-overview').isHidden(),true);
+ await page.locator('#dr-back').click();await page.waitForURL('**/organization/dashboard');
+ assert.equal(await page.locator('#branch-overview').isVisible(),true);
+ await page.goBack();await page.waitForURL('**/organization/daily-report');await page.locator('#daily-report').waitFor();
+ await page.goto('http://127.0.0.1:8099/organization/daily-report');
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
+ await page.locator('#daily-report').waitFor();
+ assert.equal(await page.locator('#branch-overview').isHidden(),true);
  await page.locator('#dr-from').fill(D);await page.locator('#dr-from').dispatchEvent('change');
  await page.locator('#dr-to').fill(D);await page.locator('#dr-to').dispatchEvent('change');
  await page.locator('#dr-body .branch-metrics').waitFor();
@@ -69,7 +83,7 @@ const D='2025-03-10';
  assert.deepEqual(await rowOf('modes','UPI'),['UPI','1','₹657.20']);
  assert.deepEqual(await rowOf('exp','Repairs'),['Repairs','1','₹1,000.00']);
  assert.match(await page.locator('[data-dr-sec="cash"] tfoot').textContent(),/₹4,700\.00/);
- if(SHOTS)await page.locator('#daily-report').screenshot({path:SHOTS+'/1-daily-report.png'});
+ if(SHOTS)await page.screenshot({path:SHOTS+'/1-daily-report.png'});
  // a row opens the bills behind it
  await page.locator('[data-dr-sec="med"] tbody tr',{hasText:'Dolo 650'}).click();
  const modal=page.locator('.modal').last();await modal.waitFor();
