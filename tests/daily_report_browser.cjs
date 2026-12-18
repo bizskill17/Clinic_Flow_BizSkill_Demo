@@ -96,8 +96,8 @@ const D='2025-03-10';
  await page.locator('.modal').last().locator('[data-x]').click();
  // look: cards compare with yesterday, top-5 charts, mode donut, sections show their total
  assert.match(await page.locator('[data-dr-kpi="billed"] .dr-trend').textContent(),/vs yesterday/);
- assert.equal(await page.locator('.dr-chart .dr-bar').count(),3);
- assert.equal(await page.locator('.dr-donut circle').count(),2);
+ assert.equal(await page.locator('#dr-body .dr-chart .dr-bar').count(),3);
+ assert.equal(await page.locator('#dr-body .dr-donut circle').count(),2);
  assert.match(await page.locator('[data-dr-sec="med"] summary .dr-tot').textContent(),/₹724\.40/);
  await page.locator('[data-dr-sec="med"] summary').click();
  assert.equal(await page.locator('[data-dr-sec="med"] table').isVisible(),false,'a section closes');

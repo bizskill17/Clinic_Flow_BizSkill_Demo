@@ -31,7 +31,7 @@ const assert=require('node:assert/strict');
  assert.equal(await page.locator('#branch-dash-body table tbody tr').count(),2);
  assert.match(await page.locator('#branch-dash-body').innerText(),/North Branch/);
  assert.match(await page.locator('#branch-kpi').innerText(),/1,800/);
- assert.equal(await page.locator('#branch-kpi .panel').count(),8);
+ assert.equal(await page.locator('#branch-kpi .dr-card').count(),8);
  // Each card opens the records behind its number.
  await page.locator('#branch-kpi [data-kpi="billing"]').click();
  await page.locator('#modal .modal h2').filter({hasText:'Billing'}).waitFor();
