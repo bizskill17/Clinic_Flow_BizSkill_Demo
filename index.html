@@ -8573,10 +8573,10 @@ var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organi
 var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
 var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
-function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/dashboard';if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
+function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/'+(ORG_PAGE==='daily'?'daily-report':'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
 function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
 function allowedMenu(view,key){var nav=$('#nav-'+view);if(!nav||!SECTIONS[key])return false;return Array.from(nav.querySelectorAll('.mi[data-key]')).some(function(b){return b.dataset.key===key&&!b.closest('li').hidden;});}
-function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
+function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view,key:'dashboard'}:slug==='daily-report'?{view:view,key:'daily'}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
 function openRoute(){var r=readRoute();routeReplacing=true;try{show(r.view,r.tab?{tab:r.tab}:undefined,r.key);}finally{routeReplacing=false;}}
 window.addEventListener('popstate',function(){if(CURRENT_USER&&ACTIVE_BRANCH&&!$('#auth-overlay'))openRoute();});
 function show(view,hrResume,targetKey){
@@ -8584,6 +8584,7 @@ function show(view,hrResume,targetKey){
   if(view==='spa'&&!SPA_ON)view='home';
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
+  if(view==='org'){ORG_PAGE=targetKey==='daily'?'daily':'dashboard';orgPage()}
   if(view==='home'||view==='org')writeRoute(routePath(view));
   if(view==='hr'){hrResume=hrResume||{tab:'Dashboard'};writeRoute(routePath('hr',hrResume.tab));}
   if(view==='org'&&isAdmin())loadBranchDashboard();
@@ -8680,7 +8681,7 @@ function resumeApp(){
   if(st&&st.branch!==ACTIVE_BRANCH)return false;
   if(!st||st.user!==(CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name)) return false;
   if(st.view==='home'){show('home');return true}
-  if(st.view==='org'&&isAdmin()){show('org');return true}
+  if(st.view==='org'&&isAdmin()){show('org',undefined,readRoute().key);return true}
   if(st.view==='hr'&&allowedDept('hr')){show('hr',st.hr);return true}
   if(['spa','aes','pha'].indexOf(st.view)<0||!allowedDept(st.view)) return false;
   var btn=$('#nav-'+st.view+' .mi[data-key="'+st.key+'"]'), ok=st.key&&SECTIONS[st.key]&&btn&&!btn.closest('li').hidden;
@@ -8734,9 +8735,11 @@ function mountBranchSelectors(){
     var host=document.getElementById('organization-content');
     if(host&&!document.getElementById('branch-overview')){
       var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview';
-      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-master-home">Branches</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
+      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-daily-report">Daily Report</button><button class="btn" id="branch-master-home">Branches</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
       host.appendChild(dash);
       drMount(host);
+      document.getElementById('branch-daily-report').onclick=function(){show('org',undefined,'daily')};
+      orgPage();
       document.getElementById('branch-master-home').onclick=function(){show('aes');go('branches')};
       ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
       if(curView==='org')loadBranchDashboard();
@@ -8794,18 +8797,21 @@ function branchDashOpen(key,title,isMoney){
    then medicine-wise pharmacy sales, doctor-wise consultations, treatment-wise billing,
    collection by payment mode, expenses by category and cash in hand.
    Uses the all-branches data the Organization page already loads (BRANCH_DASH). */
-var DR={rep:null};
+var DR={rep:null}, ORG_PAGE='dashboard';
+/* Organization has two pages: the dashboard and the Daily Report (PKJ, 18 Dec 2026: its own page, no scrolling) */
+function orgPage(){var d=ORG_PAGE==='daily',a=document.getElementById('branch-overview'),b=document.getElementById('daily-report');if(a)a.hidden=d;if(b)b.hidden=!d;window.scrollTo(0,0)}
 function drMount(host){
   if(document.getElementById('daily-report'))return;
   var t=todayStr(),sec=document.createElement('section');sec.id='daily-report';sec.className='branch-overview dr';
   sec.innerHTML='<div class="w-head"><h1>Daily Report</h1></div>'+
     '<div class="toolbar branch-toolbar"><div class="field"><label for="dr-branch">Branch</label><select id="dr-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
     '<div class="field"><label for="dr-from">From</label><input type="date" id="dr-from" value="'+t+'"></div><div class="field"><label for="dr-to">To</label><input type="date" id="dr-to" value="'+t+'"></div>'+
-    '<div class="actions"><button class="btn" id="dr-today">Today</button><button class="btn" id="dr-print">Print</button><button class="btn" id="dr-export">Export CSV</button></div></div>'+
+    '<div class="actions"><button class="btn" id="dr-back">← Dashboard</button><button class="btn" id="dr-today">Today</button><button class="btn" id="dr-print">Print</button><button class="btn" id="dr-export">Export CSV</button></div></div>'+
     '<div id="dr-body" aria-live="polite">'+loadingHTML()+'</div>';
   host.appendChild(sec);
   ['dr-branch','dr-from','dr-to'].forEach(function(id){document.getElementById(id).onchange=drawDailyReport});
   document.getElementById('dr-today').onclick=function(){var d=todayStr();document.getElementById('dr-from').value=d;document.getElementById('dr-to').value=d;drawDailyReport()};
+  document.getElementById('dr-back').onclick=function(){show('org')};
   document.getElementById('dr-print').onclick=drPrint;
   document.getElementById('dr-export').onclick=drExport;
   if(BRANCH_DASH)drawDailyReport();
