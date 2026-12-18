@@ -1506,6 +1506,8 @@ function emiPending(lenderId){return activeVouchers('receipts').filter(function(
 function emiDueTotal(){return r2(emiPending().reduce(function(t,r){return t+(+r.amount||0)},0))}
 /* money actually received: EMI receipts are excluded until the lender pays */
 function cashRec(r){return !isEmi(r)}
+/* who sees money due from lenders: Admin, Branch Admin and (PKJ, 18 Dec 2026) Front Desk, read-only */
+function emiViewer(){return isMgr()||!!(CURRENT_USER&&CURRENT_USER.role==='Front Desk')}
 var GST_RATES=[0,3,5,12,18,28,40];
 var CATS=['Massage','Facial','Body treatment','Hair','Nails','Wellness','Package'];
 var INDIA_STATES=[['Andhra Pradesh','AP'],['Arunachal Pradesh','AR'],['Assam','AS'],['Bihar','BR'],['Chhattisgarh','CG'],['Goa','GA'],['Gujarat','GJ'],['Haryana','HR'],['Himachal Pradesh','HP'],['Jharkhand','JH'],['Karnataka','KA'],['Kerala','KL'],['Madhya Pradesh','MP'],['Maharashtra','MH'],['Manipur','MN'],['Meghalaya','ML'],['Mizoram','MZ'],['Nagaland','NL'],['Odisha','OD'],['Punjab','PB'],['Rajasthan','RJ'],['Sikkim','SK'],['Tamil Nadu','TN'],['Telangana','TS'],['Tripura','TR'],['Uttar Pradesh','UP'],['Uttarakhand','UK'],['West Bengal','WB'],['Andaman and Nicobar Islands','AN'],['Chandigarh','CH'],['Dadra and Nagar Haveli and Daman and Diu','DH'],['Delhi','DL'],['Jammu and Kashmir','JK'],['Ladakh','LA'],['Lakshadweep','LD'],['Puducherry','PY']];
@@ -1559,7 +1561,7 @@ function permittedKeys(){
   var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds','emiLenders','emiPlans','emiSettles'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
   if(isDoctor())return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
-  if(aesRole(CURRENT_USER.role))return common.concat(['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
+  if(aesRole(CURRENT_USER.role))return common.concat(CURRENT_USER.role==='Front Desk'?['receipts']:[],['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
   return common.concat(['phItems','phCats','phSuppliers','phMoves','phReceipts','receipts','phPays']);
 }
 function initMySqlStore(){
@@ -2965,7 +2967,7 @@ SECTIONS.outstanding={
     var payTotal=r2(sups.reduce(function(t,x){return t+Math.max(0,x.p.net)},0));
     if(outView==='supplier'&&!withSup) outView='bill';
     var ov=function(v,old){return function(){outView=v;outOld=!!old;SECTIONS.outstanding.update();bindCommon()}};
-    var html='<div class="tiles">'+tile('--m6','Due from clients',money0(total),clients.length+' client'+(clients.length===1?'':'s')+' owing',ov('client'))+tile('--m3','Due over 30 days',money0(over30),'Needs follow-up',ov('bill',true))+tile('--m5','Client advances',money0(advTotal),advs.length+' client'+(advs.length===1?'':'s')+' in credit',ov('advance'))+(dept==='aes'&&isMgr()&&emiDueTotal()>0.004?tile('--m4','Due from EMI lenders',money0(emiDueTotal()),'Not part of client dues',function(){go('emi-finance')}):'')+
+    var html='<div class="tiles">'+tile('--m6','Due from clients',money0(total),clients.length+' client'+(clients.length===1?'':'s')+' owing',ov('client'))+tile('--m3','Due over 30 days',money0(over30),'Needs follow-up',ov('bill',true))+tile('--m5','Client advances',money0(advTotal),advs.length+' client'+(advs.length===1?'':'s')+' in credit',ov('advance'))+(dept==='aes'&&emiViewer()&&emiDueTotal()>0.004?tile('--m4','Due from EMI lenders',money0(emiDueTotal()),'Not part of client dues',function(){go('emi-finance')}):'')+
       (withSup?tile('--m13','Payable to suppliers',money0(payTotal),sups.length+' supplier'+(sups.length===1?'':'s'),ov('supplier')):tile('--m4','Unpaid bills',String(list.length),'All departments',ov('bill')))+'</div>'+
       '<div class="toolbar"><div class="actions" role="group" aria-label="Show"><button class="btn'+(outView==='bill'?' primary':'')+'" data-view="bill">Dues by bill</button><button class="btn'+(outView==='client'?' primary':'')+'" data-view="client">Dues by client</button><button class="btn'+(outView==='advance'?' primary':'')+'" data-view="advance">Advances</button>'+(withSup?'<button class="btn'+(outView==='supplier'?' primary':'')+'" data-view="supplier">Supplier payables</button>':'')+'</div></div>';
     if(outView!=='bill') outOld=false;
@@ -7245,7 +7247,7 @@ SECTIONS['ae-dashboard']={
       '<div class="tiles">'+
       tile('--m4','Billed in '+monthName,money0(sum(invM)),pl(invM.length,'invoice'),openList('ae-invoices',aiF,ym+'-01',function(f){f.status='';aiMode='list'}))+
       tile('--m5','Collected in '+monthName,money0(sum(recM,'amount')+sum(stlM,'received')),pl(recM.length,'receipt')+(stlM.length?' · '+money0(sum(stlM,'received'))+' from lenders':'')+(emiM.length?' · '+money0(sum(emiM,'amount'))+' on EMI':''),openList('ae-receipts',recF,ym+'-01',function(f){f.mode=''}))+
-      tile('--m6','Outstanding',money0(dueTot),pl(owers.length,'client'),function(){go('ae-outstanding')})+(isMgr()&&(emiDue>0.004||(S.emiPlans||[]).length)?tile('--m5','Due from EMI lenders',money0(emiDue),pl(emiN,'EMI payment')+' not settled',function(){go('emi-finance')}):'')+
+      tile('--m6','Outstanding',money0(dueTot),pl(owers.length,'client'),function(){go('ae-outstanding')})+(emiViewer()&&(emiDue>0.004||(S.emiPlans||[]).length)?tile('--m5','Due from EMI lenders',money0(emiDue),pl(emiN,'EMI payment')+' not settled',function(){go('emi-finance')}):'')+
       tile('--m3','Quotations in '+monthName,money0(sum(qtM)),started+' of '+qtM.length+' started',openList('ae-quotations',qtF,ym+'-01',function(){qtMode='list'}))+tile('--m6','Expenses in '+monthName,money0(expMonthTotal('aes')),'Aesthetics expenses',openList('expenses',expF,monthStart(),function(f){f.dept=DEPT_NAME['aes'];f.cat='';f.status='';expLastDept=dept}))+'</div>';
 
     html+='<div class="panels"><div class="panel"><h3>Today’s appointments</h3>'+(apT.length?'<div class="tbl"><table><thead><tr><th>Time</th><th>Client</th><th>For</th><th>Doctor</th><th>Status</th></tr></thead><tbody>'+
@@ -8350,7 +8352,7 @@ function roleKeys(){
   if(CURRENT_USER.role==='HR'||CURRENT_USER.role==='Housekeeping')return [];
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(isDoctor()){return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}))}
-  if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'];
+  if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'].concat(CURRENT_USER.role==='Front Desk'?['emi-finance']:[]);
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
 function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((aesRole(CURRENT_USER.role)||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
