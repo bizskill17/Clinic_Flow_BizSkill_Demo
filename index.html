@@ -760,6 +760,9 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
             <li><button class="mi c3" data-key="ph-item-issue">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3M7.5 7.5 12 3l4.5 4.5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span>
               Item Issue</button></li>
+            <li><button class="mi c11" data-key="ph-transfers">
+              <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13M12 3l4 4-4 4"/><path d="M21 17H8M12 13l-4 4 4 4"/></svg></span>
+              Stock Transfers</button></li>
             <li><button class="mi c5" data-key="ph-receipts">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="m9 11 2 2 4-4"/></svg></span>
               Receipts</button></li>
@@ -934,13 +937,14 @@ function invoice(J,ctx){
   var d=newDoc(J), b=ctx.biz, i=ctx.inv, fd=ctx.fmtDate;
   var y=header(d,b,ctx.title||'TAX INVOICE',[[ctx.noLabel||'Invoice no.',i.no],['Date',fd(i.date)],['Place of supply',ctx.placeOfSupply||'—']],[63,122,99],{centerLogo:true});
   // Billed to
-  font(d,'bold',8,MUTED);d.text('BILLED TO',L,y);y+=5;
+  font(d,'bold',8,MUTED);d.text(ctx.clientLabel||'BILLED TO',L,y);y+=5;
   font(d,'bold',10);d.text(ctx.client.name||'',L,y);y+=4.6;
   font(d,'normal',8.5);
   var cl=[];
   if(ctx.client.phone) cl.push('Phone: '+ctx.client.phone);
   if(ctx.client.address) String(ctx.client.address).split(/\n/).forEach(function(t){if(t.trim())cl=cl.concat(d.splitTextToSize(t.trim(),110))});
   var cs=[ctx.client.city,ctx.client.state].filter(Boolean).join(', '); if(cs) cl.push(cs);
+  if(ctx.client.gstin) cl.push('GSTIN: '+ctx.client.gstin);
   cl.forEach(function(t){d.text(t,L,y);y+=4.2});
   y+=4;
   // table
@@ -983,28 +987,30 @@ function invoice(J,ctx){
   var y0=y;
   // left: GST summary
   var S={rate:L+1.5,taxable:66,c:89,s:112};
+  if(!ctx.noTax){
   font(d,'bold',8,MUTED);d.text('GST SUMMARY',L,y);y+=4.5;
   d.setFillColor.apply(d,FILL);d.rect(L,y-3.8,S.s-L+1.5,6,'F');
-  font(d,'bold',7.2,MUTED);d.text('RATE',S.rate,y);d.text('TAXABLE',S.taxable,y,{align:'right'});d.text('CGST',S.c,y,{align:'right'});d.text('SGST',S.s,y,{align:'right'});y+=5.6;
+  font(d,'bold',7.2,MUTED);d.text('RATE',S.rate,y);d.text('TAXABLE',S.taxable,y,{align:'right'});if(ctx.igst)d.text('IGST',S.s,y,{align:'right'});else{d.text('CGST',S.c,y,{align:'right'});d.text('SGST',S.s,y,{align:'right'})}y+=5.6;
   var tTax=0,tTaxable=0;
   gk.forEach(function(k){var g=groups[k],c=r2(g.tax/2),sg=r2(g.tax-c);tTax+=g.tax;tTaxable+=g.taxable;
     font(d,'normal',8.2);d.text(g.rate+'%',S.rate,y);d.text(inr(g.taxable),S.taxable,y,{align:'right'});
-    d.text(inr(c),S.c,y,{align:'right'});d.text(inr(sg),S.s,y,{align:'right'});
+    if(ctx.igst)d.text(inr(g.tax),S.s,y,{align:'right'});else{d.text(inr(c),S.c,y,{align:'right'});d.text(inr(sg),S.s,y,{align:'right'})}
     y+=5.2});
   d.setDrawColor.apply(d,LINE);d.setLineWidth(0.2);d.line(L,y-3.2,S.s+1.5,y-3.2);
   var tc=r2(r2(tTax)/2);
-  font(d,'bold',8.2);d.text('Total',S.rate,y+0.6);d.text(inr(tTaxable),S.taxable,y+0.6,{align:'right'});d.text(inr(tc),S.c,y+0.6,{align:'right'});d.text(inr(r2(tTax)-tc),S.s,y+0.6,{align:'right'});
+  font(d,'bold',8.2);d.text('Total',S.rate,y+0.6);d.text(inr(tTaxable),S.taxable,y+0.6,{align:'right'});if(ctx.igst)d.text(inr(r2(tTax)),S.s,y+0.6,{align:'right'});else{d.text(inr(tc),S.c,y+0.6,{align:'right'});d.text(inr(r2(tTax)-tc),S.s,y+0.6,{align:'right'})}
   var yLeft=y+6;
+  }else var yLeft=y;
   // right: totals
   var TL=126,yr=y0;
   var g2=r2(i.tax/2);
-  var rows=[[ctx.inclusive?'Gross (incl. GST)':'Subtotal',inr(i.subtotal)],['Discount',i.discount?'-'+inr(i.discount):inr(0)]].concat(i.memBenefit?[['Package benefit','-'+inr(i.memBenefit)]]:[]).concat([['Taxable value',inr(i.taxable)],['CGST',inr(g2)],['SGST',inr(r2(i.tax-g2))]]);
+  var rows=[[ctx.inclusive?'Gross (incl. GST)':'Subtotal',inr(i.subtotal)],['Discount',i.discount?'-'+inr(i.discount):inr(0)]].concat(i.memBenefit?[['Package benefit','-'+inr(i.memBenefit)]]:[]).concat([['Taxable value',inr(i.taxable)]]).concat(ctx.noTax?[]:ctx.igst?[['IGST',inr(i.tax)]]:[['CGST',inr(g2)],['SGST',inr(r2(i.tax-g2))]]);
   if(i.roundOff) rows.push(['Round off',(i.roundOff>0?'+':'')+inr(i.roundOff)]);
   rows.forEach(function(r){font(d,'normal',8.8,MUTED);d.text(r[0],TL,yr);font(d,'normal',8.8);d.text(r[1],R-1.5,yr,{align:'right'});yr+=5});
   d.setDrawColor.apply(d,INK);d.setLineWidth(0.35);d.line(TL,yr-2.2,R,yr-2.2);yr+=3.6;
   font(d,'bold',11.5);d.text('Total',TL,yr);d.text(inr(i.total),R-1.5,yr,{align:'right'});yr+=6.4;
-  font(d,'normal',8.8,MUTED);d.text('Paid',TL,yr);font(d,'normal',8.8);d.text(inr(ctx.paid),R-1.5,yr,{align:'right'});yr+=5;
-  font(d,'bold',8.8);d.text('Balance due',TL,yr);d.text(inr(Math.max(0,ctx.balance)),R-1.5,yr,{align:'right'});yr+=5;
+  if(!ctx.noPay){font(d,'normal',8.8,MUTED);d.text('Paid',TL,yr);font(d,'normal',8.8);d.text(inr(ctx.paid),R-1.5,yr,{align:'right'});yr+=5;
+  font(d,'bold',8.8);d.text('Balance due',TL,yr);d.text(inr(Math.max(0,ctx.balance)),R-1.5,yr,{align:'right'});yr+=5;}
   if(i.clubSaving>0){yr+=1;font(d,'bold',8.8,[22,120,70]);d.text('Member savings',TL,yr);d.text(inr(i.clubSaving),R-1.5,yr,{align:'right'});yr+=5}
   y=Math.max(yLeft,yr)+3;
   // amount in words
@@ -1017,7 +1023,8 @@ function invoice(J,ctx){
   if(recs.length){
     y=payTable(d,y,recs,fd,{hSize:8,hColor:MUTED,fill:FILL});
   }
-  footer(d,b,'This is a computer-generated invoice.');
+  if(ctx.note){y=ensure(d,y,12);font(d,'bold',8,MUTED);d.text('NOTE',L,y);y+=4.6;font(d,'normal',8.8);d.splitTextToSize(ctx.note,R-L).forEach(function(t){d.text(t,L,y);y+=4.2})}
+  footer(d,b,ctx.footNote||'This is a computer-generated invoice.');
   if(i.cancelled) cancelStamp(d,i.cancelReason);
   return d.output('arraybuffer');
 }
@@ -1538,7 +1545,7 @@ function emiViewer(){return isMgr()||!!(CURRENT_USER&&CURRENT_USER.role==='Front
 var GST_RATES=[0,3,5,12,18,28,40];
 var CATS=['Massage','Facial','Body treatment','Hair','Nails','Wellness','Package'];
 var INDIA_STATES=[['Andhra Pradesh','AP'],['Arunachal Pradesh','AR'],['Assam','AS'],['Bihar','BR'],['Chhattisgarh','CG'],['Goa','GA'],['Gujarat','GJ'],['Haryana','HR'],['Himachal Pradesh','HP'],['Jharkhand','JH'],['Karnataka','KA'],['Kerala','KL'],['Madhya Pradesh','MP'],['Maharashtra','MH'],['Manipur','MN'],['Meghalaya','ML'],['Mizoram','MZ'],['Nagaland','NL'],['Odisha','OD'],['Punjab','PB'],['Rajasthan','RJ'],['Sikkim','SK'],['Tamil Nadu','TN'],['Telangana','TS'],['Tripura','TR'],['Uttar Pradesh','UP'],['Uttarakhand','UK'],['West Bengal','WB'],['Andaman and Nicobar Islands','AN'],['Chandigarh','CH'],['Dadra and Nagar Haveli and Daman and Diu','DH'],['Delhi','DL'],['Jammu and Kashmir','JK'],['Ladakh','LA'],['Lakshadweep','LD'],['Puducherry','PY']];
-var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft'],'emi-finance':['--m5','--m5-soft'],'emi-lenders':['--m5','--m5-soft'],'emi-plans':['--m5','--m5-soft']};
+var COLORS={dashboard:['--m0','--m0-soft'],clients:['--m1','--m1-soft'],services:['--m2','--m2-soft'],categories:['--m7','--m7-soft'],cities:['--m8','--m8-soft'],states:['--m9','--m9-soft'],users:['--m10','--m10-soft'],business:['--mg','--mg-soft'],'ph-dashboard':['--m0','--m0-soft'],'spa-pending':['--m6','--m6-soft'],'ae-pending':['--m6','--m6-soft'],'ph-pending':['--m6','--m6-soft'],'ae-dashboard':['--m0','--m0-soft'],'ae-proc-cats':['--m12','--m12-soft'],'ae-proc-master':['--m11','--m11-soft'],'ae-appointments':['--m2','--m2-soft'],'ae-consultations':['--m13','--m13-soft'],'ae-quotations':['--m3','--m3-soft'],'ae-procedures':['--m7','--m7-soft'],'ae-sessions':['--m11','--m11-soft'],'spa-inventory':['--m7','--m7-soft'],'ae-inventory':['--m7','--m7-soft'],'ae-work-report':['--m4','--m4-soft'],'ae-invoices':['--m4','--m4-soft'],'ae-receipts':['--m5','--m5-soft'],'ae-outstanding':['--m6','--m6-soft'],'ph-items':['--m11','--m11-soft'],'ph-item-categories':['--m12','--m12-soft'],'ph-suppliers':['--m13','--m13-soft'],'ph-item-in':['--m2','--m2-soft'],'ph-item-issue':['--m3','--m3-soft'],'ph-transfers':['--m11','--m11-soft'],'ph-receipts':['--m5','--m5-soft'],'ph-outstanding':['--m6','--m6-soft'],'ph-inventory':['--m7','--m7-soft'],'ph-low-stock':['--m3','--m3-soft'],'invoice-form':['--m3','--m3-soft'],invoices:['--m4','--m4-soft'],'ph-sup-pay':['--m13','--m13-soft'],'ph-payable':['--m13','--m13-soft'],'mem-plans':['--m3','--m3-soft'],'club-plans':['--m4','--m4-soft'],'wa-settings':['--m5','--m5-soft'],'exp-cats':['--m6','--m6-soft'],vendors:['--m13','--m13-soft'],expenses:['--m6','--m6-soft'],'vendor-pay':['--m13','--m13-soft'],'exp-report':['--m6','--m6-soft'],'vendor-payable':['--m13','--m13-soft'],clubs:['--m4','--m4-soft'],packages:['--m3','--m3-soft'],receipts:['--m5','--m5-soft'],outstanding:['--m6','--m6-soft'],'emi-finance':['--m5','--m5-soft'],'emi-lenders':['--m5','--m5-soft'],'emi-plans':['--m5','--m5-soft']};
 
 /* ---------- store ---------- */
 var S={aeLineEv:[],clients:[],services:[],invoices:[],receipts:[],categories:[],cities:[],states:[],users:[],business:[],phItems:[],phCats:[],phSuppliers:[],phMoves:[],phReceipts:[],aeCats:[],aeProcs:[],aeAppts:[],aeCons:[],aeQuotes:[],aeSessions:[],aeInvoices:[],aeConsents:[],deptOpen:[],deptUsage:[],memPlans:[],members:[],redemptions:[],phPays:[],clubPlans:[],clubs:[],waLog:[],expCats:[],vendors:[],expenses:[],vpays:[],waInbox:[],emiLenders:[],emiPlans:[],emiSettles:[]};
@@ -3416,8 +3423,8 @@ SECTIONS['ph-suppliers']=simpleMaster({
 /* Spa department is switched off for this clinic. Set to true to bring Spa back (code and data are kept). */
 var SPA_ON=false;
 var PH_PREFIX={Purchase:'PUR',Return:'SRN',Sale:'SAL',Expiry:'EXP',Damage:'DMG','Spa Issue':'SPI','Aesthetics Issue':'AEI'};
-var PH_KIND={Purchase:'in',Return:'in',Sale:'out',Expiry:'out',Damage:'out','Spa Issue':'out','Aesthetics Issue':'out'};
-var PH_TYPE_PILL={Purchase:'paid',Return:'partial',Sale:'paid',Expiry:'unpaid',Damage:'unpaid','Spa Issue':'off','Aesthetics Issue':'off'};
+var PH_KIND={Purchase:'in',Return:'in',Sale:'out',Expiry:'out',Damage:'out','Spa Issue':'out','Aesthetics Issue':'out','Transfer Out':'out','Transfer In':'in'};
+var PH_TYPE_PILL={Purchase:'paid',Return:'partial',Sale:'paid',Expiry:'unpaid',Damage:'unpaid','Spa Issue':'off','Aesthetics Issue':'off','Transfer Out':'off','Transfer In':'partial'};
 function phItem(id){return findIn('phItems',id)}
 function lotLabel(b){return b.opening||b.batch==='OPENING'?'Opening stock':(b.expiry?'Exp '+fmtExp(b.expiry):(b.batch&&b.batch!=='NOEXP'?b.batch:'No expiry'))}
 function phMove(id){return findIn('phMoves',id)}
@@ -3427,6 +3434,8 @@ function phNextNo(type){var seq=nextSeq(S.phMoves.filter(function(m){return m.ty
 function phPartyName(m){
   if(m.type==='Purchase') return m.supplierName||(findIn('phSuppliers',m.supplierId)||{}).name||'';
   if(m.type==='Sale'||m.type==='Return') return m.clientName||m.customerName||'Walk-in customer';
+  if(m.type==='Transfer Out') return 'To '+(m.toBranchName||'another branch');
+  if(m.type==='Transfer In') return 'From '+(m.fromBranchName||'another branch');
   return '';
 }
 /* stock by batch; excludeId leaves one document out (used while editing it) */
@@ -3439,7 +3448,7 @@ function phBatches(excludeId){
     if(mv.id===excludeId||mv.cancelled) return;
     (mv.lines||[]).forEach(function(l){
       var b=get(l.itemId), q=+l.qty||0;
-      if(PH_KIND[mv.type]==='in'){b.qty+=q;if(mv.type==='Purchase'&&(mv.date||'')>=b.lastDate){b.mrp=+l.mrp||b.mrp;b.rate=+l.rate||b.rate;b.lastDate=mv.date||''}}
+      if(PH_KIND[mv.type]==='in'){b.qty+=q;if((mv.type==='Purchase'||mv.type==='Transfer In')&&(mv.date||'')>=b.lastDate){b.mrp=+l.mrp||b.mrp;b.rate=+l.rate||b.rate;b.lastDate=mv.date||''}}
       else b.qty-=q;
     });
   });
@@ -3775,7 +3784,7 @@ function phListUpdate(kind){
     list.map(function(m){if(!m.cancelled)T+=+m.total||0;var x=m.type==='Sale'?phSaleInfo(m,al):null;
       return '<tr'+(m.cancelled?' style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap"><button class="link" data-pm="'+esc(m.id)+'">'+esc(m.no)+'</button>'+(m.supplierBillNo?'<div class="sub">Bill '+esc(m.supplierBillNo)+'</div>':'')+(m.billFile&&m.billFile.id?' <a class="btn sm" href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener" title="View supplier bill" aria-label="View supplier bill">'+EYE+'</a>':'')+'</td><td class="nowrap">'+fmtDate(m.date)+'</td><td><span class="pill '+PH_TYPE_PILL[m.type]+'">'+esc(m.type)+'</span>'+(m.cancelled?' '+phCancelledBadge():'')+'</td><td>'+esc(phPartyName(m)||'—')+'</td><td class="num">'+(m.lines||[]).length+'</td><td class="num">'+(m.cancelled?'<s>'+money(m.total)+'</s>':money(m.total))+'</td>'+
         (kind==='out'?'<td>'+(x?statusPill(x.status)+(x.bal>0.004?' <span class="sub">'+money(x.bal)+' due</span>':''):'<span class="sub">—</span>')+'</td>':'')+
-        '<td><div class="row-acts">'+(m.cancelled?'<button class="btn sm" data-pm="'+esc(m.id)+'">'+EYE+' View</button>':waRowBtn('phsale',m.id,m.type==='Sale'&&!!m.clientId,'Send invoice on WhatsApp')+''+(x&&x.bal>0.004&&m.clientId?'<button class="btn sm w" data-phpay="'+esc(m.id)+'">Record payment</button>':'')+'<button class="btn sm w" data-pedit="'+esc(m.id)+'">Edit</button><button class="btn sm danger w" data-pdel="'+esc(m.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
+        '<td><div class="row-acts">'+(m.cancelled?'<button class="btn sm" data-pm="'+esc(m.id)+'">'+EYE+' View</button>':waRowBtn('phsale',m.id,m.type==='Sale'&&!!m.clientId,'Send invoice on WhatsApp')+''+(x&&x.bal>0.004&&m.clientId?'<button class="btn sm w" data-phpay="'+esc(m.id)+'">Record payment</button>':'')+(m.transferId?'':'<button class="btn sm w" data-pedit="'+esc(m.id)+'">Edit</button>')+'<button class="btn sm danger w" data-pdel="'+esc(m.id)+'">Delete</button>')+'</div></td></tr>'}).join('')+
     '</tbody><tfoot><tr><td colspan="5">Total</td><td class="num">'+money(T)+'</td>'+(kind==='out'?'<td></td>':'')+'<td></td></tr></tfoot></table></div>'+'<p class="hint">'+countOf(list.length,all.length,'entries')+'</p>';
   $$('[data-pedit]',b).forEach(function(x){x.onclick=function(){phEdit(x.dataset.pedit)}});
   $$('[data-pdel]',b).forEach(function(x){x.onclick=function(){phDelete(x.dataset.pdel)}});
@@ -3784,6 +3793,7 @@ function phEdit(id){
   if(id&&!canEdit()){toast('Only Admin can edit existing records.');return}
   var m=phMove(id); if(!m) return;
   if(m.cancelled){toast(m.no+' is cancelled and can’t be edited.');return}
+  if(m.transferId||/^Transfer /.test(m.type)){toast(m.no+' comes from a stock transfer, so it can’t be edited. Cancel it instead.');return}
   phDraft[m.kind]={id:m.id,kind:m.kind,type:m.type,seq:m.seq,no:m.no,createdAt:m.createdAt,date:m.date,supplierId:m.supplierId||'',supplierName:m.supplierName||'',supplierBillNo:m.supplierBillNo||'',billFile:m.billFile||null,clientId:m.clientId||'',clientName:m.clientName||'',customerName:m.customerName||'',saleId:m.saleId||'',roundOn:!!m.roundOn,roundManual:m.roundOn?String(m.roundOff||0):null,
     lines:(m.lines||[]).map(function(l){return {itemId:l.itemId,name:l.name,hsn:l.hsn,batch:'ALL',qty:l.qty,rate:l.rate,mrp:l.mrp,gst:l.gst,discPct:l.discPct||0}})};
   if(!phDraft[m.kind].lines.length) phDraft[m.kind].lines=[phBlankLine()];
@@ -3792,6 +3802,7 @@ function phEdit(id){
 }
 function phDelete(id){return cancelVoucher('phMoves',id);}
 function phViewMove(id,fallback){
+  var tm=phMove(id)||fallback; if(tm&&/^Transfer /.test(tm.type)){trView(tm);return}
   var render=function(m0){
     var m=phMove(id)||fallback; if(!m){closeModal();return}
     var t=m.type, sale=t==='Sale', x=sale?phSaleInfo(m):null;
@@ -3808,7 +3819,7 @@ function phViewMove(id,fallback){
       (sale||t==='Return'?'<div class="r"><span>Amount</span><span>'+money(m.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(m.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
       (m.roundOff?'<div class="r"><span>Round off</span><span>'+(m.roundOff<0?'− ':'+ ')+money(Math.abs(m.roundOff))+'</span></div>':'')+
       '<div class="r big"><span>'+(t==='Expiry'||t==='Damage'?'Loss at cost':(/Issue$/.test(t)?'Issued at cost':(t==='Return'?'Credit to client':'Total')))+'</span><span>'+money(m.total)+'</span></div>'+(sale?'<div class="r"><span>Paid</span><span>'+money(x.paid)+'</span></div><div class="r"><strong>Balance</strong><strong>'+money(Math.max(0,x.bal))+'</strong></div>':'')+'</div></div>'+
-      cancelNote(m)+(sale&&m.clientId?waTag('phsale',m.id):'')+'<div class="m-actions"><button class="btn" data-x>Close</button>'+(t==='Purchase'&&!readOnly&&(phBillBal(m)||{}).bal>0.004?'<button class="btn primary w" data-paysup>Pay supplier</button>':'')+''+(sale?'<button class="btn" data-dl>'+EYE+' View PDF</button>':'')+(sale&&!m.cancelled&&canCancel()?'<button class="btn danger w" data-cancel>Cancel sale</button>':'')+(m.cancelled?'':'<button class="btn w" data-edit>Edit</button>')+(sale&&!m.cancelled&&x.bal>0.004&&m.clientId?'<button class="btn primary w" data-paynow>Record payment</button>':'')+'</div>';
+      cancelNote(m)+(sale&&m.clientId?waTag('phsale',m.id):'')+'<div class="m-actions"><button class="btn" data-x>Close</button>'+(t==='Purchase'&&!readOnly&&(phBillBal(m)||{}).bal>0.004?'<button class="btn primary w" data-paysup>Pay supplier</button>':'')+''+(sale?'<button class="btn" data-dl>'+EYE+' View PDF</button>':'')+(sale&&!m.cancelled&&canCancel()?'<button class="btn danger w" data-cancel>Cancel sale</button>':'')+(m.cancelled||m.transferId?'':'<button class="btn w" data-edit>Edit</button>')+(sale&&!m.cancelled&&x.bal>0.004&&m.clientId?'<button class="btn primary w" data-paynow>Record payment</button>':'')+'</div>';
     m0.querySelector('[data-x]').onclick=closeModal;
     var ed=m0.querySelector('[data-edit]'); if(ed) ed.onclick=function(){phEdit(id)};
     var cx=m0.querySelector('[data-cancel]'); if(cx) cx.onclick=function(){cancelBill('phMoves',id)};
@@ -3827,6 +3838,204 @@ function phSalePdf(m,x,recs,fromAdv){
     return window.PDFKIT.invoice(J,{biz:b,codeLabel:'HSN',lineLabel:'ITEM',inv:{no:m.no,date:m.date,items:items,subtotal:m.subtotal,discount:m.discount,taxable:m.taxable,tax:m.tax,roundOff:m.roundOff||0,total:m.total,cancelled:!!m.cancelled,cancelReason:m.cancelReason||''},
       client:{name:m.clientName||m.customerName||'Walk-in customer',phone:m.clientPhone||'',address:c.address||'',city:loc.city,state:loc.state},placeOfSupply:b.state||loc.state||'',paid:x.paid,balance:x.bal,receipts:rs,fmtDate:fmtDate});
   }catch(e){toast('The PDF could not be created.');return null}
+}
+/* ---------- Stock transfers between branches (PKJ, 18 Dec 2026) ----------
+   The sending branch's stock goes down when it sends. Same GSTIN: a stock transfer note at cost, no GST.
+   Different GSTINs: a tax invoice, IGST between states or CGST + SGST within a state.
+   The receiving branch accepts it: a Transfer In entry (same GSTIN) or a Purchase from the sending branch (different GSTIN). */
+var TR={ctx:null,loading:false,err:''}, trF={view:'sent',q:'',status:'',from:'',to:''};
+function trLoad(){
+  if(TR.loading) return;
+  TR.loading=true;
+  authCall('ph_transfer',{op:'context'}).then(function(c){
+    TR.ctx=c;TR.err='';
+    (c.outgoing||[]).forEach(function(r){var i=S.phMoves.findIndex(function(x){return x.id===r.id});if(i>=0)S.phMoves[i]=r;else S.phMoves.push(r)});
+  }).catch(function(e){TR.err=e.message||'Could not load transfers.'}).then(function(){TR.loading=false;if(current==='ph-transfers'&&SECTIONS['ph-transfers'])SECTIONS['ph-transfers'].update()});
+}
+function trKindLabel(m){return m.docKind==='invoice'?'Tax invoice · '+(m.igst?'IGST':'CGST + SGST'):'Transfer note · no GST'}
+function trStatus(m){return m.cancelled?(m.status==='Rejected'?'Not accepted':'Cancelled'):(m.status||'In transit')}
+function trPill(m){var s=trStatus(m);return '<span class="pill '+({'In transit':'partial','Accepted':'paid','Not accepted':'unpaid','Cancelled':'off'}[s]||'off')+'">'+esc(s)+'</span>'}
+function trSent(){return (S.phMoves||[]).filter(function(m){return m.type==='Transfer Out'})}
+function trReceived(){return ((TR.ctx&&TR.ctx.incoming)||[]).slice()}
+function trFind(id){return trSent().concat(trReceived()).find(function(m){return m.id===id})}
+function trBranchOf(id){return ((TR.ctx&&TR.ctx.branches)||[]).find(function(b){return b.id===id})||{}}
+function trList(){
+  var q=norm(trF.q);
+  return (trF.view==='sent'?trSent():trReceived()).filter(function(m){
+    if(trF.status&&trStatus(m)!==trF.status) return false;
+    if(q&&norm([m.no,m.fromBranchName,m.toBranchName,m.receivedNo,m.note].concat((m.lines||[]).map(function(l){return l.name})).join(' ')).indexOf(q)<0) return false;
+    if(trF.from&&m.date<trF.from) return false;
+    if(trF.to&&m.date>trF.to) return false;
+    return true;
+  }).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||'')});
+}
+SECTIONS['ph-transfers']={
+  mount:function(){
+    work.innerHTML=head('Stock Transfers','<button class="btn" id="tr-export">Export CSV</button>'+(readOnly?'':'<button class="btn primary w" id="tr-new">'+PLUS+' New transfer</button>'))+
+      '<div class="seg" role="group" aria-label="Transfers" style="margin-bottom:12px">'+[['sent','Sent'],['received','Received']].map(function(v){return '<button type="button" class="btn'+(trF.view===v[0]?' primary':'')+'" data-trview="'+v[0]+'">'+v[1]+(v[0]==='received'?' <span class="nbadge" id="tr-pend" hidden></span>':'')+'</button>'}).join('')+'</div>'+
+      '<div class="toolbar"><div class="field grow"><label for="tr-q">Search</label><input type="search" id="tr-q" placeholder="Number, branch or item" value="'+esc(trF.q)+'"></div>'+
+      '<div class="field"><label for="tr-st">Status</label><select id="tr-st">'+optList([['','All'],'In transit','Accepted','Not accepted','Cancelled'],trF.status)+'</select></div>'+dateFilters('trd',trF)+'</div><div id="body"></div>';
+    var up=function(){SECTIONS['ph-transfers'].update();bindCommon()};
+    $$('[data-trview]',work).forEach(function(b){b.onclick=function(){trF.view=b.dataset.trview;$$('[data-trview]',work).forEach(function(x){x.classList.toggle('primary',x===b)});up()}});
+    $('#tr-q').oninput=function(e){trF.q=e.target.value;up()};
+    $('#tr-st').onchange=function(e){trF.status=e.target.value;up()};
+    $('#trd-from').onchange=function(e){trF.from=e.target.value;up()};
+    $('#trd-to').onchange=function(e){trF.to=e.target.value;up()};
+    var nb=$('#tr-new'); if(nb) nb.onclick=trNew;
+    $('#tr-export').onclick=function(){var sent=trF.view==='sent';saveFile(exportName('Stock Transfers '+(sent?'Sent':'Received'),{dept:'Pharmacy'}),csv([['Number','Date',sent?'To branch':'From branch','Document','Items','Taxable','GST','Total','Status','Received as']].concat(trList().map(function(m){return [m.no,m.date,sent?m.toBranchName:m.fromBranchName,trKindLabel(m),(m.lines||[]).map(function(l){return l.name+' x '+l.qty}).join('; '),m.taxable,m.tax,m.total,trStatus(m),m.receivedNo||'']}))))};
+    trLoad();
+  },
+  update:function(){
+    var b=$('#body',work); if(!b) return;
+    var pend=trReceived().filter(function(m){return trStatus(m)==='In transit'}).length, pb=$('#tr-pend',work);
+    if(pb){pb.hidden=!pend;pb.textContent=pend}
+    if(!ready()||(!TR.ctx&&!TR.err)){b.innerHTML=loadingHTML();return}
+    if(TR.err){b.innerHTML='<div class="empty"><strong>Could not load transfers</strong>'+esc(TR.err)+'</div>';return}
+    var sent=trF.view==='sent', all=sent?trSent():trReceived(), list=trList(), T={tx:0,tax:0,tot:0};
+    if(!all.length){b.innerHTML='<div class="empty"><strong>'+(sent?'No transfers sent yet':'Nothing received yet')+'</strong>'+(sent?'Use New transfer to send stock to another branch.':'Stock that another branch sends here shows up for you to accept.')+'</div>';return}
+    if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No transfer matches these filters.</div>';return}
+    b.innerHTML='<div class="tbl"><table><thead><tr><th>Number</th><th>Date</th><th>'+(sent?'To branch':'From branch')+'</th><th>Document</th><th>Items</th><th class="num">Taxable</th><th class="num">GST</th><th class="num">Total</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
+      list.map(function(m){var live=!m.cancelled;if(live){T.tx+=+m.taxable||0;T.tax+=+m.tax||0;T.tot+=+m.total||0}
+        var wait=live&&trStatus(m)==='In transit', got=m.receivedMoveId&&phMove(m.receivedMoveId);
+        return '<tr'+(live?'':' style="background:#fee2e2;color:#991b1b"')+'><td class="nowrap"><button class="link" data-trv="'+esc(m.id)+'"><strong>'+esc(m.no||'')+'</strong></button></td><td class="nowrap">'+fmtDate(m.date)+'</td><td>'+esc(sent?m.toBranchName:m.fromBranchName)+'</td><td>'+esc(trKindLabel(m))+'</td>'+
+          '<td>'+esc((m.lines||[]).map(function(l){return l.name+' × '+l.qty}).join(', '))+'</td><td class="num">'+money(m.taxable)+'</td><td class="num">'+money(m.tax)+'</td><td class="num">'+money(m.total)+'</td>'+
+          '<td>'+trPill(m)+(m.receivedNo?'<div class="sub">'+(got&&!sent?'<button class="link" data-pm="'+esc(m.receivedMoveId)+'">'+esc(m.receivedNo)+'</button>':esc(m.receivedNo))+'</div>':'')+'</td>'+
+          '<td><div class="row-acts"'+(!sent&&wait&&!readOnly?' style="flex-direction:column;align-items:stretch"':'')+'>'+(!sent&&wait&&!readOnly?'<button class="btn sm primary" data-tracc="'+esc(m.id)+'">Accept</button><button class="btn sm" data-trrej="'+esc(m.id)+'">Don’t accept</button>':'<button class="btn sm" data-trv="'+esc(m.id)+'">'+EYE+' View</button>')+'</div></td></tr>'}).join('')+
+      '</tbody><tfoot><tr><td colspan="5">Total</td><td class="num">'+money(T.tx)+'</td><td class="num">'+money(T.tax)+'</td><td class="num">'+money(T.tot)+'</td><td colspan="2"></td></tr></tfoot></table></div>'+
+      '<p class="hint">'+countOf(list.length,all.length,'transfers')+'. '+(sent?'Stock leaves this branch when you send it. ':'Accepted stock is added to this branch: same GSTIN as a transfer in, different GSTIN as a purchase from the sending branch. ')+'Cancelled and refused transfers are not in the totals.</p>';
+    $$('[data-trv]',b).forEach(function(x){x.onclick=function(){trView(x.dataset.trv)}});
+    $$('[data-tracc]',b).forEach(function(x){x.onclick=function(){trAccept(x.dataset.tracc)}});
+    $$('[data-trrej]',b).forEach(function(x){x.onclick=function(){trReject(x.dataset.trrej)}});
+  }
+};
+function trMerge(r){
+  (r.records||[]).forEach(function(x){var k=Object.keys(COL).find(function(k){return COL[k]===x.collection}),list=k&&S[k];if(!list)return;var i=list.findIndex(function(y){return y.id===x.record.id});if(i>=0)list[i]=x.record;else list.push(x.record)});
+  if(r.transfer&&TR.ctx){var i=TR.ctx.incoming.findIndex(function(y){return y.id===r.transfer.id});if(i>=0)TR.ctx.incoming[i]=r.transfer}
+  scheduleRefresh();
+}
+function trAccept(id){
+  var m=trFind(id); if(!m) return;
+  var inv=m.docKind==='invoice';
+  confirmBox('Accept '+(m.no||'this transfer')+'?',(m.lines||[]).length+' item'+((m.lines||[]).length===1?'':'s')+' worth '+money(m.total)+' from '+m.fromBranchName+' will be added to this branch’s stock'+(inv?' as a purchase from '+m.fromBranchName+', with '+money(m.tax)+' GST you can claim. The amount becomes payable to '+m.fromBranchName+'.':' as a transfer in (same GSTIN, no GST).'),'Accept stock',function(){
+    authCall('ph_transfer',{op:'accept',id:id}).then(function(r){trMerge(r);toast('Stock received as '+((r.records||[]).filter(function(x){return x.collection==='ph_moves'}).map(function(x){return x.record.no})[0]||'a new entry'))}).catch(function(e){toast(e.message||'Could not accept the transfer.')});
+  });
+}
+function trReject(id){
+  var m=trFind(id); if(!m) return;
+  reasonModal('Don’t accept '+(m.no||'this transfer')+'?','The stock goes back to '+m.fromBranchName+'. Nothing is added here.',['Items not received','Wrong items or quantity','Sent to the wrong branch'],'Don’t accept',function(v){
+    return authCall('ph_transfer',{op:'reject',id:id,reason:v}).then(function(r){trMerge(r);toast((m.no||'Transfer')+' not accepted. The stock goes back to '+m.fromBranchName+'.')}).catch(function(e){var x=new Error(e&&e.message||'Could not save.');x.show=true;throw x});
+  });
+}
+function trView(id,fallback){
+  var m=(typeof id==='object'&&id)||trFind(id)||phMove(id)||fallback; if(!m) return;
+  var out=m.type==='Transfer Out', sentHere=out&&(m.branchId||ACTIVE_BRANCH)===ACTIVE_BRANCH&&!!phMove(m.id), inv=m.docKind==='invoice'||(m.type==='Purchase'&&!!m.transferId);
+  var title=m.type==='Transfer In'?'Stock received':(inv?'Tax invoice':'Stock transfer note');
+  var wait=out&&!m.cancelled&&(m.status||'In transit')==='In transit';
+  var fromG=m.fromGstin||'', toG=m.toGstin||'';
+  var gstRows=inv?(m.igst?'<div class="r"><span>IGST</span><span>'+money(m.tax)+'</span></div>':'<div class="r"><span>CGST</span><span>'+money(m.cgst!=null?m.cgst:r2(m.tax/2))+'</span></div><div class="r"><span>SGST</span><span>'+money(m.sgst!=null?m.sgst:r2(m.tax-r2(m.tax/2)))+'</span></div>'):'';
+  var html='<h2>'+esc(title)+' '+esc(m.no||'')+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(m.date)+'</dd>'+
+    '<dt>From</dt><dd><strong>'+esc(m.fromBranchName||activeBranch().name||'')+'</strong>'+(fromG?' <span class="sub">GSTIN '+esc(fromG)+'</span>':'')+'</dd>'+
+    '<dt>To</dt><dd><strong>'+esc(m.toBranchName||activeBranch().name||'')+'</strong>'+(toG?' <span class="sub">GSTIN '+esc(toG)+'</span>':'')+'</dd>'+
+    '<dt>Document</dt><dd>'+esc(out?trKindLabel(m):(m.transferNo?'Received against '+m.transferNo:trKindLabel(m)))+'</dd>'+
+    (out?'<dt>Status</dt><dd>'+trPill(m)+(m.receivedNo?' <span class="sub">received as '+esc(m.receivedNo)+(m.acceptedBy?' by '+esc(m.acceptedBy):'')+'</span>':'')+'</dd>':'')+
+    (m.note?'<dt>Note</dt><dd>'+esc(m.note)+'</dd>':'')+(m.createdBy?'<dt>Sent by</dt><dd>'+esc(m.createdBy)+'</dd>':'')+'</dl></div>'+
+    '<div class="tbl"><table><thead><tr><th>Item</th><th>HSN</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Taxable</th>'+(inv?'<th class="num">GST</th>':'')+'<th class="num">Amount</th></tr></thead><tbody>'+
+    (m.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+'</td><td>'+esc(l.hsn||'')+'</td><td class="num">'+l.qty+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+money(l.taxable!=null?l.taxable:r2(l.qty*l.rate))+'</td>'+(inv?'<td class="num">'+esc(l.gst)+'% <span class="sub">'+money(l.tax)+'</span></td>':'')+'<td class="num">'+money(l.total!=null?l.total:r2(l.qty*l.rate))+'</td></tr>'}).join('')+
+    '</tbody></table></div><div class="totals"><div class="r"><span>'+(inv?'Taxable value':'Value at cost')+'</span><span>'+money(m.taxable)+'</span></div>'+gstRows+'<div class="r big"><span>Total</span><span>'+money(m.total)+'</span></div></div>'+
+    cancelNote(m)+'<div class="m-actions"><button class="btn" data-x>Close</button><button class="btn" data-trpdf>'+EYE+' View PDF</button>'+
+    (sentHere&&wait&&canCancel()?'<button class="btn danger w" data-trcancel>Cancel transfer</button>':'')+
+    (out&&!sentHere&&wait&&!readOnly?'<button class="btn w" data-trrej>Don’t accept</button><button class="btn primary w" data-tracc>Accept stock</button>':'')+'</div>';
+  var md=openModal(html,'--m11',true);
+  md.querySelector('[data-x]').onclick=closeModal;
+  md.querySelector('[data-trpdf]').onclick=function(){var pdf=trPdf(m);if(pdf)pdfView((m.no||'transfer')+'.pdf',pdf)};
+  var c=md.querySelector('[data-trcancel]'); if(c) c.onclick=function(){cancelVoucher('phMoves',m.id)};
+  var a=md.querySelector('[data-tracc]'); if(a) a.onclick=function(){closeModal();trAccept(m.id)};
+  var r=md.querySelector('[data-trrej]'); if(r) r.onclick=function(){closeModal();trReject(m.id)};
+}
+function trPdf(m){
+  var J=pdfLib(); if(!J) return null;
+  var b=bizCtx(), base=biz(), inv=m.docKind==='invoice'||(m.type==='Purchase'&&!!m.transferId), out=m.type==='Transfer Out';
+  var fromName=m.fromBranchName||activeBranch().name||'', toName=m.toBranchName||activeBranch().name||'';
+  var fromHere=!m.fromBranchId&&(m.branchId||ACTIVE_BRANCH)===ACTIVE_BRANCH&&out, to=trBranchOf(m.toBranchId||ACTIVE_BRANCH);
+  if(!fromHere){b.name=(base.name||'')+(fromName?' · '+fromName:'');b.gstin=m.fromGstin||b.gstin}
+  var items=(m.lines||[]).map(function(l){return {name:l.name,sac:l.hsn||'',qty:l.qty,rate:l.rate,disc:0,discPct:0,amount:l.taxable!=null?l.taxable:r2(l.qty*l.rate),gst:inv?l.gst:0,tax:inv?l.tax:0,total:l.total!=null?l.total:r2(l.qty*l.rate),staff:''}});
+  try{
+    return window.PDFKIT.invoice(J,{biz:b,title:inv?'TAX INVOICE':'STOCK TRANSFER NOTE',noLabel:inv?'Invoice no.':'Transfer no.',codeLabel:'HSN',lineLabel:'ITEM',clientLabel:'CONSIGNEE (RECEIVING BRANCH)',
+      inv:{no:out?m.no:(m.transferNo||m.no),date:out?m.date:(m.transferDate||m.date),items:items,subtotal:m.taxable,discount:0,taxable:m.taxable,tax:inv?m.tax:0,roundOff:0,total:m.total,cancelled:!!m.cancelled,cancelReason:m.cancelReason||''},
+      client:{name:(base.name||'')+(toName?' · '+toName:''),phone:'',address:to.address||'',city:to.city||'',state:to.state||'',gstin:m.toGstin||''},placeOfSupply:to.state||(m.toGstin?'State code '+m.toGstin.slice(0,2):''),
+      igst:!!m.igst,noTax:!inv,noPay:true,receipts:[],note:inv?'Supply between branches of the same business with different GSTINs.':'Stock moved between branches under the same GSTIN. Not a sale, no GST charged. Values are at cost.',
+      footNote:inv?'This is a computer-generated invoice.':'This is a computer-generated stock transfer note.',fmtDate:fmtDate});
+  }catch(e){toast('The PDF could not be created.');return null}
+}
+function trNew(){
+  if(readOnly) return;
+  if(!TR.ctx){toast(TR.err||'Loading branches… try again in a moment.');trLoad();return}
+  var dests=TR.ctx.branches.filter(function(b){return b.id!==ACTIVE_BRANCH});
+  if(!dests.length){toast('Add another active branch in Branches first.');return}
+  var here=TR.ctx.branch||{}, d={to:'',date:todayStr(),lines:[{itemId:'',name:'',qty:1,rate:0,mrp:0,gst:0}],note:''}, combos=[];
+  var dest=function(){return dests.find(function(b){return b.id===d.to})||null}, isInv=function(){var x=dest();return !!x&&!x.same};
+  var md=openModal('<h2>New stock transfer</h2><form id="trf" novalidate><div class="f-grid">'+
+    '<div class="field"><label>From</label><div class="ro-field">'+esc(here.name||activeBranch().name||'')+(here.gstin?' · '+esc(here.gstin):'')+'</div></div>'+
+    '<div class="field"><label for="trf-to">To branch <span class="req">*</span></label><select id="trf-to">'+optList([['','Choose a branch']].concat(dests.map(function(b){return [b.id,b.name+(b.gstin?' · '+b.gstin:'')]})),'')+'</select></div>'+
+    '<div class="field"><label for="trf-date">Date</label><input type="date" id="trf-date" value="'+esc(d.date)+'"'+(isAdmin()?'':' readonly')+'></div>'+
+    '<div class="field span2"><div class="banner" id="trf-kind" style="margin:0">Choose the branch to see whether this is a transfer note or a tax invoice.</div></div></div>'+
+    '<div id="trf-lines"></div><button type="button" class="btn sm" id="trf-add">'+PLUS+' Add item</button>'+
+    '<div class="totals" id="trf-tot"></div>'+
+    '<div class="field"><label for="trf-note">Note</label><input type="text" id="trf-note" maxlength="300" placeholder="Optional, for example courier or reason"></div>'+
+    '<p class="err" id="trf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary w">Send transfer</button></div></form>','--m11',true);
+  var stock=phBatches();
+  function calc(l){var tx=r2((+l.qty||0)*(+l.rate||0)),g=isInv()?(+l.gst||0):0,tax=r2(tx*g/100);return {tx:tx,tax:tax,tot:r2(tx+tax)}}
+  function kind(){
+    var x=dest(),el=md.querySelector('#trf-kind');
+    if(!x){el.textContent='Choose the branch to see whether this is a transfer note or a tax invoice.';return}
+    el.innerHTML=x.same?'<strong>Stock transfer note, no GST.</strong> Both branches use GSTIN '+esc(x.gstin||'(none)')+', so this isn’t a sale. Items move at cost and '+esc(x.name)+' adds them to its stock when it accepts.'
+      :'<strong>Tax invoice with '+(x.igst?'IGST':'CGST + SGST')+'.</strong> '+esc(x.name)+' has a different GSTIN ('+esc(x.gstin||'none')+')'+(x.igst?', in another state':', in the same state')+'. When it accepts, it gets the items as a purchase from '+esc(here.name||'this branch')+' and can claim the GST.';
+  }
+  function totals(){
+    var t={tx:0,tax:0};d.lines.forEach(function(l){if(!l.itemId)return;var c=calc(l);t.tx+=c.tx;t.tax+=c.tax});t.tx=r2(t.tx);t.tax=r2(t.tax);
+    var x=dest(),g=isInv()?(x.igst?'<div class="r"><span>IGST</span><span>'+money(t.tax)+'</span></div>':'<div class="r"><span>CGST</span><span>'+money(r2(t.tax/2))+'</span></div><div class="r"><span>SGST</span><span>'+money(r2(t.tax-r2(t.tax/2)))+'</span></div>'):'';
+    md.querySelector('#trf-tot').innerHTML='<div class="r"><span>'+(isInv()?'Taxable value':'Value at cost')+'</span><span>'+money(t.tx)+'</span></div>'+g+'<div class="r big"><span>Total</span><span>'+money(r2(t.tx+t.tax))+'</span></div>';
+  }
+  function lines(){
+    var box=md.querySelector('#trf-lines'),inv=isInv();combos=[];
+    box.innerHTML=d.lines.map(function(l,i){var sr=phStockRec(stock,l.itemId),c=calc(l);
+      return '<div class="line" data-i="'+i+'"><div class="line-top"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
+        '<div class="field"><label for="trl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
+        '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div><div></div>'+
+        '<button type="button" class="icon-btn trl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'+
+        '<div class="line-nums">'+
+        '<div class="field"><label for="trl-qty-'+i+'">Quantity</label><input id="trl-qty-'+i+'" class="trl-qty num" type="number" min="0" step="any" value="'+esc(l.qty)+'"></div>'+
+        '<div class="field"><label for="trl-rate-'+i+'">'+(inv?'Transfer rate before GST (₹)':'Cost rate (₹)')+'</label><input id="trl-rate-'+i+'" class="trl-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'"></div>'+
+        (inv?'<div class="field"><label>GST</label><div class="ro-field">'+esc(l.gst)+'%</div></div>':'')+
+        '<div class="field"><label>Amount</label><div class="ro-field trl-amt">'+money(c.tot)+'</div></div></div></div>'}).join('');
+    $$('.line',box).forEach(function(row){
+      var i=+row.dataset.i,l=d.lines[i];
+      combos.push(combo(row.querySelector('.h-item'),{id:'trl-item-'+i,placeholder:'Type to search items',value:l.itemId,emptyText:'Add items in Masters › Items',
+        options:function(){return S.phItems.filter(function(x){return x.status!=='Inactive'&&phStockRec(stock,x.id).qty>0}).sort(function(a,b){return byText(a.name,b.name)}).map(function(x){return [x.id,x.name,phStockRec(stock,x.id).qty+' in stock']})},
+        missing:function(){return l.name},
+        onChange:function(v){var it=phItem(v),sr=phStockRec(stock,v);l.itemId=v;if(it){l.name=it.name;l.gst=+it.gst||0}l.rate=sr.rate||0;l.mrp=sr.mrp||0;lines();totals();var q=md.querySelector('#trl-qty-'+i);if(q)q.focus()}}));
+      var upd=function(){row.querySelector('.trl-amt').textContent=money(calc(l).tot);totals()};
+      row.querySelector('.trl-qty').oninput=function(e){l.qty=+e.target.value||0;upd()};
+      row.querySelector('.trl-rate').oninput=function(e){l.rate=+e.target.value||0;upd()};
+      row.querySelector('.trl-del').onclick=function(){d.lines.splice(i,1);lines();totals()};
+    });
+  }
+  md.querySelector('#trf-to').onchange=function(e){d.to=e.target.value;kind();lines();totals()};
+  md.querySelector('#trf-add').onclick=function(){d.lines.push({itemId:'',name:'',qty:1,rate:0,mrp:0,gst:0});lines();var n=md.querySelector('#trl-item-'+(d.lines.length-1));if(n)n.focus()};
+  md.querySelector('[data-x]').onclick=closeModal;
+  md.querySelector('form').onsubmit=function(e){
+    e.preventDefault();var err=md.querySelector('#trf-err'),show=function(t){err.textContent=t;err.hidden=false};err.hidden=true;
+    if(!dest()) return show('Choose the branch the stock goes to.');
+    var ls=d.lines.filter(function(l){return l.itemId}),need={};
+    if(!ls.length) return show('Add at least one item.');
+    for(var k=0;k<ls.length;k++){var l=ls[k];if(!(l.qty>0))return show('Enter the quantity for '+l.name+'.');if(isInv()&&!(l.rate>0))return show('Enter the transfer rate for '+l.name+'.');need[l.itemId]=(need[l.itemId]||0)+l.qty}
+    for(var it in need){var have=phStockRec(stock,it).qty;if(need[it]>have+0.00001)return show('Only '+have+' of '+(phItem(it)||{}).name+' is in stock here.')}
+    var btn=md.querySelector('[type=submit]');btn.disabled=true;
+    authCall('ph_transfer',{op:'send',data:{toBranchId:d.to,date:md.querySelector('#trf-date').value,note:md.querySelector('#trf-note').value,lines:ls.map(function(l){return {itemId:l.itemId,qty:l.qty,rate:l.rate,mrp:l.mrp}})}}).then(function(r){
+      S.phMoves.push(r.record);closeModal();trF.view='sent';toast((r.record.no||'Transfer')+' sent to '+r.record.toBranchName+'.');scheduleRefresh();if(current==='ph-transfers')go('ph-transfers');
+    }).catch(function(x){btn.disabled=false;show(x.message||'Could not send the transfer.')});
+  };
+  kind();lines();totals();
 }
 function phSection(kind){
   return {
@@ -8328,7 +8537,7 @@ var VIEWS={home:$('#view-home'),spa:$('#view-spa'),pha:$('#view-pha'),aes:$('#vi
 var curView='home',routeReplacing=false;
 var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organization'};
 var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
-var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
+var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
 function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/dashboard';if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
 function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
@@ -8385,7 +8594,7 @@ function roleKeys(){
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(isDoctor()){return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}))}
   if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'].concat(CURRENT_USER.role==='Front Desk'?['emi-finance']:[]);
-  return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
+  return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-transfers','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
 function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((aesRole(CURRENT_USER.role)||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
@@ -8463,7 +8672,7 @@ function finishBoot(){
 }
 var BRANCH_DOC_TYPES=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD'].filter(function(t){return SPA_ON||['SPA-INV','SPI','SPU','MEM','RED','MSP'].indexOf(t)<0});
 function branchPreviewNo(type,n){if(type==='INV'&&dept==='spa')type='SPA-INV';var b=activeBranch();return ((b.prefixes||{})[type]||((b.code||'MAIN')+'-'+type))+'-'+pad(n)}
-var BRANCH_DOC_LABELS={'INV':'Aesthetics Invoice','SPA-INV':'Spa Invoice','RCT':'Receipt','APT':'Appointment','CON':'Consultation','QTN':'Quotation','SES':'Session','CNS':'Consent','PUR':'Purchase','SAL':'Pharmacy Sale','SRN':'Sales Return','EXPIRY':'Expiry','DMG':'Damage','SPI':'Spa Stock Issue','AEI':'Aesthetics Stock Issue','SPU':'Spa Usage','AEU':'Aesthetics Usage','MEM':'Package','RED':'Redemption','MSP':'Membership','SPY':'Supplier Payment','EXP':'Expense','VPY':'Vendor Payment','RFD':'Refund'};
+var BRANCH_DOC_LABELS={'INV':'Aesthetics Invoice','SPA-INV':'Spa Invoice','RCT':'Receipt','APT':'Appointment','CON':'Consultation','QTN':'Quotation','SES':'Session','CNS':'Consent','PUR':'Purchase','SAL':'Pharmacy Sale','SRN':'Sales Return','EXPIRY':'Expiry','DMG':'Damage','SPI':'Spa Stock Issue','AEI':'Aesthetics Stock Issue','SPU':'Spa Usage','AEU':'Aesthetics Usage','MEM':'Package','RED':'Redemption','MSP':'Membership','SPY':'Supplier Payment','EXP':'Expense','VPY':'Vendor Payment','RFD':'Refund','STN':'Stock Transfer Note','STI':'Stock Transfer Invoice','STR':'Stock Transfer Receipt'};
 function activeBranch(){return BRANCHES.find(function(b){return b.id===ACTIVE_BRANCH})||{}}
 function branchNames(ids){return (ids||['main']).map(function(id){var b=BRANCHES.find(function(x){return x.id===id});return b?b.name:id}).join(', ')}
 function branchSelect(id){
