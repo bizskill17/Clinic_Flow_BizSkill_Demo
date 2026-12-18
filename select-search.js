@@ -33,7 +33,7 @@
      balance type, dose, food, appointment type, validity, billed, unit, department, role, EMI lender, cancel reason and
      settings. Long or growing lists (clients, items, staff, categories, cities, states, plans, bill pickers) stay searchable. */
   var PLAIN=[
-    '[data-branch-select]','select[name=reportBranch]','#branch-dash-filter','#c-br','#branch-dialog #branch','#cf-branch','#mf-branchIds','#branch-status',
+    '[data-branch-select]','select[name=reportBranch]','#branch-dash-filter','#dr-branch','#c-br','#branch-dialog #branch','#cf-branch','#mf-branchIds','#branch-status',
     '#sf-gst','.it-gst','.pl-gst','#af-ogst','.al-gst','#qf-ogst','.ql-gst','#ex-gst','#mf-gst','#mf-gstPct',
     '[data-sp-mode]','#rf-mode','#ms-mode','#cb-mode','#sp-mode','#es-mode','#ex-mode','#vp-mode','#r-mode',
     '#i-status','#i-red-status','#mm-red-status','#r-status','#tr-st','#ap-status','.ap-st','#cf-status','#ai-st','#mm-st','#cb-st','#wl-st','#ex-fs','#mf-status',
