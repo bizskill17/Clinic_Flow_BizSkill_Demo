@@ -1458,7 +1458,7 @@ var BY_TEXT=typeof Intl!=='undefined'&&Intl.Collator?new Intl.Collator('en',{sen
 function byText(a,b){return BY_TEXT?BY_TEXT.compare(String(a),String(b)):String(a).localeCompare(String(b),'en',{sensitivity:'base'})}
 function norm(s){return String(s||'').toLowerCase()}
 
-var MODES=['Cash','UPI','Card','Cheque','Bank transfer','Other'];
+var MODES=['Cash','UPI','Card','Cheque','Bank transfer']; /* PKJ 18 Dec 2026: no "Other" mode. Old records keep theirs. */
 /* Cheque payments keep the cheque number in reference and the bank name in bank */
 function payRef(p){return p?[String(p.reference||'').trim(),String(p.bank||'').trim()].filter(Boolean).join(', '):''}
 function chequeError(mode,ref,bank,which){if(mode!=='Cheque')return '';if(!String(ref||'').trim())return 'Enter the cheque number'+(which||'')+'.';if(!String(bank||'').trim())return 'Enter the bank name'+(which||'')+'.';return ''}
@@ -7815,7 +7815,7 @@ function editExpense(id){
     '<div class="field"><label for="ex-gst">GST</label><select id="ex-gst">'+optList(GST_RATES.map(function(g){return [String(g),g+'%']}),String(e?+e.gst||0:0))+'</select></div>'+
     '<div class="field"><label>Total</label><div class="ro-box strong" id="ex-total">₹0.00</div></div>'+
     '<div class="field span2"><label>Payment</label><div class="seg" role="group"><label class="check"><input type="radio" name="ex-pay" value="now"'+(st.paidNow?' checked':'')+'> Paid now</label><label class="check"><input type="radio" name="ex-pay" value="credit"'+(st.paidNow?'':' checked')+'> On credit (pay later)</label></div></div>'+
-    '<div class="field ex-now"><label for="ex-mode">Payment mode</label><select id="ex-mode">'+optList(MODES,e&&e.mode||'Cash')+'</select></div>'+
+    '<div class="field ex-now"><label for="ex-mode">Payment mode</label><select id="ex-mode">'+optList(e&&e.mode&&MODES.indexOf(e.mode)<0?MODES.concat([e.mode]):MODES,e&&e.mode||'Cash')+'</select></div>'+
     '<div class="field ex-now"><label for="ex-ref">Reference</label><input type="text" id="ex-ref" maxlength="60" autocomplete="off" placeholder="UPI / UTR / cheque no." value="'+esc(e?e.reference||'':'')+'"></div>'+
     '<div class="field span2"><label>Bill copy</label><div id="ex-file"></div></div>'+
     '<div class="field span2"><label for="ex-note">Note</label><input type="text" id="ex-note" maxlength="160" autocomplete="off" value="'+esc(e?e.note||'':'')+'"></div></div>'+
