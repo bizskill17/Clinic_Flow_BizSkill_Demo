@@ -2856,7 +2856,6 @@ function towardsCell(r){
 SECTIONS.receipts={
   mount:function(){
     work.innerHTML=head('Receipts','<button class="btn" id="r-export">Export CSV</button>'+(isMgr()&&!readOnly?'<button class="btn" id="r-refund">Refund</button>':'')+'<button class="btn primary w" id="r-new">Record payment</button>')+
-      '<p class="hint" style="margin:-6px 0 14px">One receipts list for Spa, Pharmacy and Aesthetics. A payment can go towards any unpaid bill, or on account.</p>'+
       '<div class="toolbar"><div class="field grow"><label for="r-q">Search</label><input type="search" id="r-q" placeholder="Receipt, bill or client" value="'+esc(recF.q)+'"></div><div class="field"><label for="r-mode">Mode</label><select id="r-mode">'+optList([['','All modes']].concat(RCPT_MODES),recF.mode)+'</select></div><div class="field"><label for="r-status">Status</label><select id="r-status">'+optList([['','All'],['cancelled','Cancelled']],recF.status||'')+'</select></div>'+dateFilters('r',recF)+'</div><div id="body"></div>';
     var up=function(){SECTIONS.receipts.update();bindCommon()};
     $('#r-q').oninput=function(e){recF.q=e.target.value;up()};
@@ -2955,7 +2954,7 @@ function dueBills(al){return allBills().filter(function(b){return billInfo(b,al)
 function dueInvoices(pm){return dueBills()}
 SECTIONS.outstanding={
   mount:function(){
-    work.innerHTML=head('Outstanding','<button class="btn" id="o-export">Export CSV</button>')+'<p class="hint" style="margin:-6px 0 14px">Dues and advances across Spa, Pharmacy and Aesthetics, one account per client.</p><div id="body"></div>';
+    work.innerHTML=head('Outstanding','<button class="btn" id="o-export">Export CSV</button>')+'<div id="body"></div>';
     $('#o-export').onclick=function(){
       var al=allocate(), rows=[['Party type','Party','Phone','Module','Reference','Date','Days','Total','Paid / adjusted','Balance']];
       dueBills(al).forEach(function(b){var x=billInfo(b,al);rows.push(['Client',b.clientName,b.clientPhone||'',b.module,b.no,b.date,daysSince(b.date),b.total,x.paid,x.bal])});
@@ -3278,7 +3277,7 @@ var bizDirty=false;
 SECTIONS.business={
   mount:function(){
     bizDirty=false;
-    work.innerHTML=head('Business Details','')+'<p class="hint" style="margin:-6px 0 16px">These details print at the top of every invoice and receipt.</p><div id="body"></div>';
+    work.innerHTML=head('Business Details','')+'<div id="body"></div>';
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
@@ -7701,7 +7700,6 @@ SECTIONS['emi-finance']={
   mount:function(){
     var canSettle=isMgr()&&!readOnly;
     work.innerHTML=head('EMI / Finance','<button class="btn" id="emi-export">Export CSV</button>'+(canSettle?'<button class="btn primary w" id="emi-settle">Record settlement</button>':''))+
-      '<p class="hint" style="margin:-6px 0 14px">EMI payments close the client’s bill. The financed amount is due from the lender until you record what the lender paid. The difference is booked as an expense under “'+esc(EMI_COST_CAT)+'”.</p>'+
       '<div class="toolbar"><div class="field"><label for="emi-l">Lender</label><select id="emi-l"></select></div></div><div id="body"></div>';
     $('#emi-l').onchange=function(e){emiF.lender=e.target.value;SECTIONS['emi-finance'].update();bindCommon()};
     var sb=$('#emi-settle');if(sb)sb.onclick=function(){emiSettleDialog(emiF.lender)};
