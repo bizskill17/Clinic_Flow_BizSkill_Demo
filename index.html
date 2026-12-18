@@ -1015,9 +1015,7 @@ function invoice(J,ctx){
   // payments
   var recs=ctx.receipts||[];
   if(recs.length){
-    y=ensure(d,y,8+recs.length*4.6);
-    font(d,'bold',8,MUTED);d.text('PAYMENTS RECEIVED',L,y);y+=4.8;
-    recs.forEach(function(r){font(d,'normal',8.5);if(r.no){d.text(fd(r.date),L,y);d.text(r.no,L+24,y);d.text(r.mode+(payRef(r)?' ('+payRef(r)+')':''),L+46,y)}else{d.text(r.mode,L,y)}d.text(inr(r.amount),L+130,y,{align:'right'});y+=4.6});
+    y=payTable(d,y,recs,fd,{hSize:8,hColor:MUTED,fill:FILL});
   }
   footer(d,b,'This is a computer-generated invoice.');
   if(i.cancelled) cancelStamp(d,i.cancelReason);
@@ -1202,6 +1200,28 @@ function quotation(J,ctx){
   return d.output('arraybuffer');
 }
 /* ctx: {biz, inv:{no,date,lines:[{name,ref,qty,rate,amount,discPct,disc,net,gst,tax,total}],amount,discount,net,tax,otherDesc,other,otherGst,otherTax,roundOff,total}, client:{name,phone,gender,age}, paid, balance, receipts:[], fmtDate} */
+/* PAYMENTS RECEIVED as a table, like GST SUMMARY (PKJ, 18 Dec 2026). EMI rows show lender, loan no. and tenure; the EMI down payment says so. */
+function payLabel(r){return r.emiDown?'Down payment ('+(r.mode||'')+')':(r.mode||'')}
+function payDetail(r){
+  if(r.emi){var e=r.emi,g=+e.gross||0,n=+e.net||0;return [[e.lenderName||'',r.reference?'Loan no. '+r.reference:''].filter(Boolean).join(' · '),g?'EMI '+(g===n||!n?g+' months':g+' months ('+n+' net)'):''].filter(Boolean).join('\n')}
+  return payRef(r);
+}
+function payTable(d,y,recs,fd,o){
+  var C={date:L+1.5,no:L+24,mode:L+48,det:L+86,amt:R-1.5};
+  y=ensure(d,y,14+recs.length*5.2);
+  font(d,'bold',o.hSize,o.hColor);d.text('PAYMENTS RECEIVED',L,y);y+=4.5;
+  d.setFillColor.apply(d,o.fill);d.rect(L,y-3.8,R-L,6,'F');
+  font(d,'bold',7,o.hColor);d.text('DATE',C.date,y);d.text('RECEIPT',C.no,y);d.text('MODE',C.mode,y);d.text('DETAILS',C.det,y);d.text('AMOUNT',C.amt,y,{align:'right'});y+=5.6;
+  var tot=0;
+  recs.forEach(function(r){
+    y=ensure(d,y,6);tot+=+r.amount||0;font(d,'normal',8.2,INK);
+    if(r.no){d.text(fd(r.date),C.date,y);d.text(r.no,C.no,y);d.text(d.splitTextToSize(payLabel(r),C.det-C.mode-3)[0],C.mode,y);
+      var det=payDetail(r),dl=det?d.splitTextToSize(det,C.amt-C.det-28):[];dl.forEach(function(t,k){d.text(t,C.det,y+k*4)})}
+    else d.text(d.splitTextToSize(r.mode||'',C.amt-C.date-30)[0],C.date,y);
+    d.text(inr(r.amount),C.amt,y,{align:'right'});y+=5.2+Math.max(0,((dl||[]).length||1)-1)*4});
+  if(recs.length>1){d.setDrawColor.apply(d,LINE);d.setLineWidth(0.2);d.line(L,y-3.2,R,y-3.2);font(d,'bold',8.2,INK);d.text('Total',C.date,y+0.6);d.text(inr(tot),C.amt,y+0.6,{align:'right'});y+=5.6}
+  return y;
+}
 /* big red CANCELLED mark on every page */
 function cancelStamp(d,reason){
   var pages=d.getNumberOfPages();
@@ -1281,9 +1301,7 @@ function aeInvoice(J,ctx){
   y=Math.max(y,wy+4);
   var recs=ctx.receipts||[];
   if(recs.length){
-    y=ensure(d,y,10+recs.length*4.6);
-    font(d,'bold',7.4,ACC);d.text('PAYMENTS RECEIVED',L,y);y+=4.8;
-    recs.forEach(function(r){font(d,'normal',8.4,INK);if(r.no){d.text(fd(r.date),L,y);d.text(r.no,L+24,y);d.text(r.mode+(payRef(r)?' ('+payRef(r)+')':''),L+46,y)}else{d.text(r.mode,L,y)}d.text(inr(r.amount),L+130,y,{align:'right'});y+=4.6});
+    y=payTable(d,y,recs,fd,{hSize:7.4,hColor:ACC,fill:TINT});
   }
   var pages=d.getNumberOfPages();
   for(var p=1;p<=pages;p++){d.setPage(p);
