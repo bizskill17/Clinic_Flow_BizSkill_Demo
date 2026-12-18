@@ -16,7 +16,7 @@ foreach(['admin'=>'Admin','branchadmin'=>'Branch Admin','pharmacy'=>'Pharmacy','
 }
 fixture('spa_business','profile',['name'=>'Test Clinic','address'=>'Company address']);
 fixture('spa_clients','client1',['name'=>'Test Client','phone'=>'9000000001','openingBal'=>200,'obType'=>'Receivable']);
-fixture('ph_items','item1',['name'=>'Test Medicine','unit'=>'Box','openingQty'=>20,'openingRate'=>10,'reorder'=>5,'status'=>'Active']);
+fixture('ph_items','item1',['name'=>'Test Medicine','unit'=>'Box','hsn'=>'3004','openingQty'=>20,'openingRate'=>10,'reorder'=>5,'status'=>'Active']);
 fixture('ph_suppliers','supplier1',['name'=>'Test Supplier','openingBal'=>500]);
 fixture('exp_vendors','vendor1',['name'=>'Test Vendor','openingBal'=>300]);
 fixture('ae_invoices','legacy-invoice',['no'=>'INV-0007','seq'=>7,'date'=>'2026-11-27','clientId'=>'client1','clientName'=>'Test Client','total'=>100,'lines'=>[]]);

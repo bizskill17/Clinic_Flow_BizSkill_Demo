@@ -3595,7 +3595,7 @@ function phRenderLines(d){
     }
     return '<div class="line" data-i="'+i+'"><div class="line-top"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       '<div class="field"><label for="pl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
-      '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div><div></div>'+
+      '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div>'+(t==='Purchase'?'<div class="field"><label for="pl-hsn-'+i+'">HSN code</label><input id="pl-hsn-'+i+'" class="pl-hsn" type="text" inputmode="numeric" value="'+esc(l.hsn||'')+'" autocomplete="off" title="Comes from the item master. Change it if the supplier’s bill shows a different HSN."></div>':'<div></div>')+
       '<button type="button" class="icon-btn pl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'+
       '<div class="line-nums'+(t==='Sale'||t==='Return'||t==='Purchase'?' n8':'')+'">'+nums+'</div>'+(t==='Purchase'?'<p class="hint pl-cost" style="margin:6px 0 0 36px">'+phCostNote(l)+'</p>':'')+'</div>';
   }).join('');
@@ -3616,6 +3616,7 @@ function phRenderLines(d){
     var g=function(sel){return row.querySelector(sel)};
     if(g('.pl-qty')) g('.pl-qty').oninput=function(e){l.qty=+e.target.value||0;upd()};
     if(g('.pl-rate')) g('.pl-rate').oninput=function(e){l.rate=+e.target.value||0;upd()};
+    if(g('.pl-hsn')) g('.pl-hsn').oninput=function(e){l.hsn=e.target.value.replace(/\D/g,'').slice(0,8);if(e.target.value!==l.hsn)e.target.value=l.hsn};
     if(g('.pl-free')) g('.pl-free').oninput=function(e){l.freeQty=+e.target.value||0;upd()};
     if(g('.pl-mrp')) g('.pl-mrp').oninput=function(e){l.mrp=+e.target.value||0};
     if(g('.pl-pct')) g('.pl-pct').oninput=function(e){l.discPct=+e.target.value||0;upd()};
@@ -3657,6 +3658,7 @@ function phSave(d){
     if(t==='Purchase'){
       if(!(l.rate>0)) return show('Enter the purchase rate for '+l.name+'.');
       if(!(l.mrp>0)) return show('Enter the MRP for '+l.name+'.');
+      if(l.hsn&&!/^\d{4,8}$/.test(String(l.hsn).trim())) return show('HSN code for '+l.name+' should be 4 to 8 digits.');
       if(+l.freeQty<0||Math.round(+l.freeQty||0)!==(+l.freeQty||0)) return show('Free qty for '+l.name+' must be a whole number (0 or more).');
       if(l.discPct<0||l.discPct>100) return show('Discount % for '+l.name+' must be between 0 and 100.');
     } else {
@@ -3670,7 +3672,7 @@ function phSave(d){
   var pay=0;
   if(t==='Sale'&&!editing){pay=splitTotal(d);var pe=splitError(d,false);if(pe)return show(pe);if(!cl&&pay+0.004<tot.total)return show('A walk-in sale must be paid in full ('+money(tot.total)+'). Choose a client to sell on credit.')}
   var num=editing?{seq:d.seq,no:d.no}:phNextNo(t);
-  var saved=lines.map(function(l){var c=phCalc(t,l),o={itemId:l.itemId,name:l.name,hsn:(phItem(l.itemId)||{}).hsn||l.hsn||'',batch:'ALL',qty:+l.qty,rate:r2(l.rate),mrp:r2(l.mrp),gst:+l.gst||0,discPct:r2(l.discPct||0),disc:c.disc,taxable:c.taxable,tax:c.tax,total:c.total};if(t==='Purchase'){o.freeQty=+l.freeQty||0;o.cost=phUnitCost({qty:o.qty,freeQty:o.freeQty,rate:o.rate,discPct:o.discPct})}return o});
+  var saved=lines.map(function(l){var c=phCalc(t,l),o={itemId:l.itemId,name:l.name,hsn:t==='Purchase'?String(l.hsn||'').trim():((phItem(l.itemId)||{}).hsn||l.hsn||''),batch:'ALL',qty:+l.qty,rate:r2(l.rate),mrp:r2(l.mrp),gst:+l.gst||0,discPct:r2(l.discPct||0),disc:c.disc,taxable:c.taxable,tax:c.tax,total:c.total};if(t==='Purchase'){o.freeQty=+l.freeQty||0;o.cost=phUnitCost({qty:o.qty,freeQty:o.freeQty,rate:o.rate,discPct:o.discPct})}return o});
   var doc={id:d.id||newId('pm'),kind:PH_KIND[t],type:t,seq:num.seq,no:num.no,date:d.date,lines:saved,subtotal:tot.subtotal,discount:tot.discount,taxable:tot.taxable,tax:tot.tax,roundOn:!!d.roundOn,roundOff:tot.roundOff,total:tot.total,createdAt:d.createdAt||now,updatedAt:now};
   if(t==='Purchase'){doc.supplierId=sup.id;doc.supplierName=sup.name;doc.supplierBillNo=String(d.supplierBillNo||'').trim();doc.billFile=d.billFile||null}
   if(t==='Sale'||t==='Return'){doc.clientId=cl?cl.id:'';doc.clientName=cl?cl.name:'';doc.clientPhone=cl?cl.phone:'';doc.customerName=cl?'':String(d.customerName||'').trim()}
@@ -3689,8 +3691,8 @@ var phListF={in:{q:'',type:'',from:'',to:'',item:'',view:phViewGet('in')},out:{q
 function phViewGet(k){try{return localStorage.getItem('ph-view-'+k)||'bills'}catch(e){return 'bills'}}
 function phViewSet(k,v){try{localStorage.setItem('ph-view-'+k,v)}catch(e){}}
 /* item-level view: which columns each entry type uses (matches the item lines on its form) */
-var PH_COLS=[['qty','Qty'],['freeQty','Free qty'],['rate','Rate'],['mrp','MRP'],['discPct','Discount %'],['disc','Discount'],['taxable','Amount before GST'],['gst','GST rate'],['tax','GST'],['total','Amount']];
-var PH_TYPE_COLS={Purchase:['qty','freeQty','rate','mrp','discPct','disc','taxable','gst','tax','total'],Return:['qty','rate','discPct','disc','taxable','gst','tax','total'],Sale:['qty','rate','discPct','disc','taxable','gst','tax','total']};
+var PH_COLS=[['hsn','HSN'],['qty','Qty'],['freeQty','Free qty'],['rate','Rate'],['mrp','MRP'],['discPct','Discount %'],['disc','Discount'],['taxable','Amount before GST'],['gst','GST rate'],['tax','GST'],['total','Amount']];
+var PH_TYPE_COLS={Purchase:['hsn','qty','freeQty','rate','mrp','discPct','disc','taxable','gst','tax','total'],Return:['qty','rate','discPct','disc','taxable','gst','tax','total'],Sale:['qty','rate','discPct','disc','taxable','gst','tax','total']};
 function phTypeCols(t){return PH_TYPE_COLS[t]||['qty','rate','mrp','total']}
 function phItemParty(m){var p=phPartyName(m);if(p)return p;return m.type==='Spa Issue'?'Spa':(m.type==='Aesthetics Issue'?'Aesthetics':m.type)}
 function phItemRows(kind){
@@ -3717,6 +3719,7 @@ function phItemColsShown(kind){
 function phItemCell(r,k){
   if(phTypeCols(r.m.type).indexOf(k)<0) return '';
   var v=r.l[k];
+  if(k==='hsn') return esc(v||'—');
   if(k==='qty'||k==='freeQty') return String(+v||0);
   if(k==='discPct') return pctFmt(v)+'%';
   if(k==='gst') return (+v||0)+'%';
@@ -3757,8 +3760,8 @@ function phListMount(kind){
   $('#pl-export').onclick=function(){
     if(f.view==='items'){saveFile(exportName((kind==='in'?'Item In':'Item Issue')+' Items',{dept:'Pharmacy'}),phItemsCsv(kind));return}
     var al=phAllocate();
-    saveFile(exportName(kind==='in'?'Item In':'Item Issue',{dept:'Pharmacy'}),csv([['Number','Date','Type','Party','Item','Qty'].concat(kind==='in'?['Free qty']:[],['Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total']).concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
-      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty].concat(kind==='in'?[+l.freeQty||0]:[],[l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total]).concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
+    saveFile(exportName(kind==='in'?'Item In':'Item Issue',{dept:'Pharmacy'}),csv([['Number','Date','Type','Party','Item'].concat(kind==='in'?['HSN']:[],['Qty'],kind==='in'?['Free qty']:[],['Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total']).concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
+      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name].concat(kind==='in'?[l.hsn||'']:[],[l.qty]).concat(kind==='in'?[+l.freeQty||0]:[],[l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total]).concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
   };
 }
 function phFiltered(kind){
@@ -3811,7 +3814,7 @@ function phViewMove(id,fallback){
     m0.innerHTML='<h2>'+esc(t)+' '+esc(m.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(m.date)+'</dd>'+(phPartyName(m)?'<dt>'+(t==='Purchase'?'Supplier':'Client')+'</dt><dd><strong>'+esc(phPartyName(m))+'</strong></dd>':'')+(m.billFile&&m.billFile.id?'<dt>Bill copy</dt><dd><a href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener">'+EYE+' View supplier bill</a></dd>':'')+(t==='Purchase'?(function(){var bb=phBillBal(m);return bb?'<dt>Paid</dt><dd>'+money(bb.paid)+(bb.bal>0.004?' · <span class="due">due '+money(bb.bal)+'</span>':' · <span class="pill paid">Paid</span>')+'</dd>':''})():'')+(m.supplierBillNo?'<dt>Supplier bill</dt><dd>'+esc(m.supplierBillNo)+'</dd>':'')+(m.saleNo?'<dt>Against sale</dt><dd>'+esc(m.saleNo)+'</dd>':'')+'</dl>'+
       '<div style="text-align:right">'+(sale?statusPill(x.status):'<span class="pill '+PH_TYPE_PILL[t]+'">'+esc(t)+'</span>')+'<div class="big" style="margin-top:6px">'+money(m.total)+'</div>'+(sale&&x.bal>0.004?'<div class="due">Balance '+money(x.bal)+'</div>':'')+'</div></div>'+
       '<div class="tbl"><table><thead><tr>'+cols.map(function(c,ix){return '<th'+(ix>=1?' class="num"':'')+'>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+
-      (m.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+(t==='Purchase'&&(+l.freeQty||+l.disc)?'<div class="sub">Cost per unit '+money(phUnitCost(l))+'</div>':'')+'</td><td class="num">'+l.qty+(t==='Purchase'&&+l.freeQty?' <span class="sub">+ '+(+l.freeQty)+' free</span>':'')+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+(t==='Purchase'?money(l.mrp)+'</td><td class="num">'+(+l.disc?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':''):'—'):(sale||t==='Return'?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.taxable):(l.mrp?money(l.mrp):'—')))+'</td><td class="num">'+(t==='Expiry'||t==='Damage'?'':esc(l.gst)+'%'+(sale||t==='Return'?' <span class="sub">'+money(l.tax)+'</span>':''))+'</td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
+      (m.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+(t==='Purchase'&&l.hsn?'<div class="sub">HSN '+esc(l.hsn)+'</div>':'')+(t==='Purchase'&&(+l.freeQty||+l.disc)?'<div class="sub">Cost per unit '+money(phUnitCost(l))+'</div>':'')+'</td><td class="num">'+l.qty+(t==='Purchase'&&+l.freeQty?' <span class="sub">+ '+(+l.freeQty)+' free</span>':'')+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+(t==='Purchase'?money(l.mrp)+'</td><td class="num">'+(+l.disc?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':''):'—'):(sale||t==='Return'?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.taxable):(l.mrp?money(l.mrp):'—')))+'</td><td class="num">'+(t==='Expiry'||t==='Damage'?'':esc(l.gst)+'%'+(sale||t==='Return'?' <span class="sub">'+money(l.tax)+'</span>':''))+'</td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
       '</tbody></table></div>'+
       '<div class="form-bottom" style="margin-top:12px"><div>'+(sale?'<div class="field"><label>Payments</label>'+recs.map(function(r){return '<div class="sub">'+fmtDate(r.date)+' · '+esc(r.no)+' · '+esc(r.mode)+(payRef(r)?' ('+esc(payRef(r))+')':'')+' · <strong style="color:var(--ink)">'+money(r.amount)+'</strong></div>'}).join('')+(fromAdv>0.004?'<div class="sub">Adjusted from advance / returns · <strong style="color:var(--ink)">'+money(fromAdv)+'</strong></div>':'')+(!recs.length&&fromAdv<=0.004?'<div class="sub">No payments yet.</div>':'')+'</div>':'')+'</div>'+
       '<div class="totals">'+(t==='Purchase'?(+m.discount?'<div class="r"><span>Amount</span><span>'+money(m.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(m.discount)+'</span></div>':'')+'<div class="r"><span>Taxable</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
