@@ -54,7 +54,7 @@ const assert=require('node:assert/strict');
  await page.locator('#pe-form [type=submit]').click();
  await page.locator('.modal h2',{hasText:'Purchase'}).waitFor();
  if(process.env.CF_SHOTS){await page.locator('.modal').first().screenshot({path:process.env.CF_SHOTS+'/2-purchase-saved.png'})}
- const pm=(await list('ph_moves')).find(m=>m.type==='Purchase'&&m.supplierId==='supplier1'&&(m.lines||[]).length);
+ const pm=(await list('ph_moves')).find(m=>m.type==='Purchase'&&m.supplierId==='supplier1'&&(m.lines||[]).some(x=>x.itemId==='item1'&&+x.freeQty===1));
  assert.ok(pm,'purchase saved');
  const l=pm.lines[0];
  assert.equal(l.hsn,'30049099');assert.equal(+l.qty,10);assert.equal(+l.freeQty,1);assert.equal(+l.discPct,10);assert.equal(+l.disc,100);

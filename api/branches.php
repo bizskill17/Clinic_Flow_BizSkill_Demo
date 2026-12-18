@@ -116,7 +116,7 @@ function branchValidateMaster(PDO $p, string $id, array $d, array $old): void {
         if (strlen($img)>3000000 || !preg_match('#^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$#',$img))
             throw new DomainException('Choose a branch logo image under 2 MB.');
     }
-    $types=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD'];
+    $types=['INV','SPA-INV','RCT','APT','CON','QTN','SES','CNS','PUR','SAL','SRN','EXPIRY','DMG','SPI','AEI','SPU','AEU','MEM','RED','MSP','SPY','EXP','VPY','RFD','STN','STI','STR'];
     $prefixes=[];
     foreach ($types as $type) $prefixes[]=$d['prefixes'][$type] ?? ($d['code'].'-'.$type);
     if (count(array_unique($prefixes))!==count($prefixes)) throw new DomainException('Use a different prefix for each document type.');
@@ -158,7 +158,8 @@ function branchValidateRefs(PDO $p, array $u, array $d, string $bid): void {
     }
 }
 function branchNumberType(string $c, array $d): string {
-    if ($c==='ph_moves') return ['Purchase'=>'PUR','Return'=>'SRN','Sale'=>'SAL','Expiry'=>'EXPIRY','Damage'=>'DMG','Spa Issue'=>'SPI','Aesthetics Issue'=>'AEI'][$d['type'] ?? ''] ?? '';
+    if ($c==='ph_moves') { if (($d['type'] ?? '')==='Transfer Out') return ($d['docKind'] ?? '')==='invoice'?'STI':'STN';
+        return ['Purchase'=>'PUR','Return'=>'SRN','Sale'=>'SAL','Expiry'=>'EXPIRY','Damage'=>'DMG','Spa Issue'=>'SPI','Aesthetics Issue'=>'AEI','Transfer In'=>'STR'][$d['type'] ?? ''] ?? ''; }
     if ($c==='dept_usage') return ($d['dept'] ?? '')==='spa'?'SPU':'AEU';
     return ['spa_invoices'=>'SPA-INV','ae_invoices'=>'INV','spa_receipts'=>'RCT','ph_receipts'=>'RCT',
         'ae_appointments'=>'APT','ae_consultations'=>'CON','ae_quotations'=>'QTN','ae_sessions'=>'SES',
