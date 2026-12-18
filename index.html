@@ -3999,8 +3999,8 @@ function trNew(){
   var here=TR.ctx.branch||{}, d={to:'',date:todayStr(),lines:[{itemId:'',name:'',qty:1,rate:0,mrp:0,gst:0}],note:''}, combos=[];
   var dest=function(){return dests.find(function(b){return b.id===d.to})||null}, isInv=function(){var x=dest();return !!x&&!x.same};
   var md=openModal('<h2>New stock transfer</h2><form id="trf" novalidate><div class="f-grid">'+
-    '<div class="field"><label>From</label><div class="ro-field">'+esc(here.name||activeBranch().name||'')+(here.gstin?' · '+esc(here.gstin):'')+'</div></div>'+
-    '<div class="field"><label for="trf-to">To branch <span class="req">*</span></label><select id="trf-to">'+optList([['','Choose a branch']].concat(dests.map(function(b){return [b.id,b.name+(b.gstin?' · '+b.gstin:'')]})),'')+'</select></div>'+
+    '<div class="field"><label>From</label><div class="ro-field">'+esc(here.name||activeBranch().name||'')+'</div></div>'+
+    '<div class="field"><label for="trf-to">To branch <span class="req">*</span></label><select id="trf-to">'+optList([['','Choose a branch']].concat(dests.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
     '<div class="field"><label for="trf-date">Date</label><input type="date" id="trf-date" value="'+esc(d.date)+'"'+(isAdmin()?'':' readonly')+'></div>'+
     '<div class="field span2"><div class="banner" id="trf-kind" style="margin:0">Choose the branch to see whether this is a transfer note or a tax invoice.</div></div></div>'+
     '<div class="trf-sec"><div id="trf-lines"></div><button type="button" class="btn sm" id="trf-add">'+PLUS+' Add item</button></div>'+
@@ -4011,8 +4011,8 @@ function trNew(){
   function kind(){
     var x=dest(),el=md.querySelector('#trf-kind');
     if(!x){el.textContent='Choose the branch to see whether this is a transfer note or a tax invoice.';return}
-    el.innerHTML=x.same?'<strong>Stock transfer note, no GST.</strong> Both branches use GSTIN '+esc(x.gstin||'(none)')+', so this isn’t a sale. Items move at cost and '+esc(x.name)+' adds them to its stock when it accepts.'
-      :'<strong>Tax invoice with '+(x.igst?'IGST':'CGST + SGST')+'.</strong> '+esc(x.name)+' has a different GSTIN ('+esc(x.gstin||'none')+')'+(x.igst?', in another state':', in the same state')+'. When it accepts, it gets the items as a purchase from '+esc(here.name||'this branch')+' and can claim the GST.';
+    el.innerHTML=x.same?'<strong>Stock transfer note, no GST.</strong> Both branches use the same GSTIN'+(x.gstin?' ('+esc(x.gstin)+')':'')+', so this isn’t a sale. Items move at cost and '+esc(x.name)+' adds them to its stock when it accepts.'
+      :'<strong>Tax invoice with '+(x.igst?'IGST':'CGST + SGST')+'.</strong> '+esc(here.name||'This branch')+' (GSTIN '+esc(here.gstin||'none')+') and '+esc(x.name)+' (GSTIN '+esc(x.gstin||'none')+') have different GSTINs'+(x.igst?' and are in different states':' but are in the same state')+'. When it accepts, it gets the items as a purchase from '+esc(here.name||'this branch')+' and can claim the GST.';
   }
   function totals(){
     var t={tx:0,tax:0};d.lines.forEach(function(l){if(!l.itemId)return;var c=calc(l);t.tx+=c.tx;t.tax+=c.tax});t.tx=r2(t.tx);t.tax=r2(t.tax);
