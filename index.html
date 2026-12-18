@@ -2535,7 +2535,7 @@ function lineCalc(it,mp){var gross=r2((+it.qty||0)*(+it.rate||0)),pct=Math.min(M
 function pctFmt(v){return +(+v||0).toFixed(2)}
 function amtBack(l,target,calc,rateOnly){
   target=r2(target);var p0=l.discPct,r0=+l.rate||0,tot=function(){return r2(calc(l).total)};
-  if(rateOnly){if(!((+l.qty||0)>0))return {err:'Enter the quantity first.'};var a=0,z=100;l.rate=z/100;while(tot()<target){z*=2;l.rate=z/100}
+  if(rateOnly){if(!((+l.qty||0)>0))return {err:'Enter the quantity first.'};if((+l.discPct||0)>=100&&target>0)return {err:'With 100% discount the amount is always zero.'};var a=0,z=100;l.rate=z/100;while(tot()<target){z*=2;l.rate=z/100}
     while(z-a>1){var mm=Math.floor((a+z)/2);l.rate=mm/100;if(tot()>=target)z=mm;else a=mm}l.rate=z/100;var tz=tot();l.rate=a/100;if(Math.abs(tot()-target)>Math.abs(tz-target)||a===0&&target>0)l.rate=z/100;return {ok:true}}
   l.discPct=0;var full=tot();if(!(full>0)){l.discPct=p0;return {err:'Enter the quantity and rate first.'}}
   var findPct=function(){var lo=0,hi=1e8;l.discPct=100;if(tot()>target){return}while(hi-lo>1){var m=Math.floor((lo+hi)/2);l.discPct=m/1e6;if(tot()>target)lo=m;else hi=m}l.discPct=hi/1e6;if(tot()!==target){l.discPct=lo/1e6;if(Math.abs(tot()-target)>Math.abs(calc(Object.assign({},l,{discPct:hi/1e6})).total-target))l.discPct=hi/1e6}};
@@ -3448,13 +3448,17 @@ function phBatches(excludeId){
     if(mv.id===excludeId||mv.cancelled) return;
     (mv.lines||[]).forEach(function(l){
       var b=get(l.itemId), q=+l.qty||0;
-      if(PH_KIND[mv.type]==='in'){b.qty+=q;if((mv.type==='Purchase'||mv.type==='Transfer In')&&(mv.date||'')>=b.lastDate){b.mrp=+l.mrp||b.mrp;b.rate=+l.rate||b.rate;b.lastDate=mv.date||''}}
+      if(PH_KIND[mv.type]==='in'){b.qty+=phInQty(mv.type,l);if((mv.type==='Purchase'||mv.type==='Transfer In')&&(mv.date||'')>=b.lastDate){b.mrp=+l.mrp||b.mrp;b.prate=+l.rate||b.prate;b.rate=phUnitCost(l)||b.rate;b.lastDate=mv.date||''}}
       else b.qty-=q;
     });
   });
   return m;
 }
 function phStockRec(map,itemId){return map[itemId+'|ALL']||{qty:0,mrp:0,rate:0}}
+/* units that enter stock: a purchase adds the billed qty plus the free qty */
+function phInQty(type,l){return (+l.qty||0)+(type==='Purchase'?(+l.freeQty||0):0)}
+/* cost of one unit after discount and free units (before GST); old lines without free qty/discount = rate */
+function phUnitCost(l){var u=(+l.qty||0)+(+l.freeQty||0);if(l.cost!=null&&l.cost!=='')return +l.cost||0;if(!(u>0))return +l.rate||0;var g=r2((+l.qty||0)*(+l.rate||0)),d=r2(g*Math.min(Math.max(+l.discPct||0,0),100)/100);return r2((g-d)/u)}
 function itemBatches(map,itemId){return Object.keys(map).map(function(k){return map[k]}).filter(function(b){return b.itemId===itemId})}
 function sortFefo(a,b){return (a.opening?1:0)-(b.opening?1:0)||(a.expiry||'9999').localeCompare(b.expiry||'9999')}
 function stockOf(itemId,map){return itemBatches(map||phBatches(),itemId).reduce(function(t,b){return t+b.qty},0)}
@@ -3462,8 +3466,7 @@ function stockOf(itemId,map){return itemBatches(map||phBatches(),itemId).reduce(
 /* line maths: all rates are before GST; GST is added on the amount after discount */
 function phCalc(type,l){
   var q=+l.qty||0, g=+l.gst||0;
-  if(type==='Purchase'){var tx=r2(q*(+l.rate||0)),tax=r2(tx*g/100);return {gross:tx,disc:0,taxable:tx,tax:tax,total:r2(tx+tax)}}
-  if(type==='Sale'||type==='Return'){var gross=r2(q*(+l.rate||0)),disc=r2(gross*Math.min(Math.max(+l.discPct||0,0),100)/100),taxable=r2(gross-disc),tax=r2(taxable*g/100);return {gross:gross,disc:disc,taxable:taxable,tax:tax,total:r2(taxable+tax)}}
+  if(type==='Purchase'||type==='Sale'||type==='Return'){var gross=r2(q*(+l.rate||0)),disc=r2(gross*Math.min(Math.max(+l.discPct||0,0),100)/100),taxable=r2(gross-disc),tax=r2(taxable*g/100);return {gross:gross,disc:disc,taxable:taxable,tax:tax,total:r2(taxable+tax)}}
   var v=r2(q*(+l.rate||0));return {gross:v,disc:0,taxable:v,tax:0,total:v};
 }
 function phTotals(type,lines,roundOn,manual){
@@ -3498,7 +3501,7 @@ function phSupplierPayable(sid){
 
 /* ---------- shared entry form for Item In / Item Issue ---------- */
 var phDraft={in:null,out:null}, phMode={in:'list',out:'list'};
-function phBlankLine(){return {itemId:'',name:'',hsn:'',batch:'ALL',qty:1,rate:0,mrp:0,gst:12,discPct:0}}
+function phBlankLine(){return {itemId:'',name:'',hsn:'',batch:'ALL',qty:1,freeQty:0,rate:0,mrp:0,gst:12,discPct:0}}
 function phNewDraft(kind,type){return {id:null,kind:kind,type:type||(kind==='in'?'Purchase':'Sale'),date:todayStr(),supplierId:'',supplierBillNo:'',clientId:'',customerName:'',saleId:'',lines:[phBlankLine()],roundOn:true,payAmount:'',payMode:'Cash',payRef:''}}
 var phCombos=[];
 
@@ -3574,11 +3577,14 @@ function phRenderLines(d){
   box.innerHTML=d.lines.map(function(l,i){
     var c=phCalc(t,l), sr=phStockRec(bmap,l.itemId), nums;
     if(t==='Purchase'){
-      nums='<div class="field"><label for="pl-qty-'+i+'">Qty</label><input id="pl-qty-'+i+'" class="pl-qty num" type="number" min="1" step="1" value="'+esc(l.qty)+'"></div>'+
+      nums='<div class="field"><label for="pl-qty-'+i+'">Billed qty</label><input id="pl-qty-'+i+'" class="pl-qty num" type="number" min="1" step="1" value="'+esc(l.qty)+'"></div>'+
+        '<div class="field"><label for="pl-free-'+i+'">Free qty</label><input id="pl-free-'+i+'" class="pl-free num" type="number" min="0" step="1" value="'+esc(+l.freeQty||0)+'" title="Units the supplier sent free. They add to stock but not to the bill."></div>'+
         '<div class="field"><label for="pl-rate-'+i+'">Purchase rate (₹)</label><input id="pl-rate-'+i+'" class="pl-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'"></div>'+
         '<div class="field"><label for="pl-mrp-'+i+'">MRP (₹)</label><input id="pl-mrp-'+i+'" class="pl-mrp num" type="number" min="0" step="0.01" value="'+esc(l.mrp)+'"></div>'+
-        '<div class="field"><label for="pl-gst-'+i+'">GST</label><select id="pl-gst-'+i+'" class="pl-gst">'+optList(GST_RATES.map(function(g){return [g,g+'%']}),l.gst)+'</select></div>'+
+        '<div class="field"><label for="pl-pct-'+i+'">Discount %</label><input id="pl-pct-'+i+'" class="pl-pct num" type="number" min="0" max="100" step="0.01" value="'+esc(pctFmt(l.discPct))+'"></div>'+
+        '<div class="field"><label>Discount</label><div class="ro-box pl-disc">'+money(c.disc)+'</div></div>'+
         '<div class="field"><label>Taxable</label><div class="ro-box pl-tx">'+money(c.taxable)+'</div></div>'+
+        '<div class="field"><label for="pl-gst-'+i+'">GST</label><select id="pl-gst-'+i+'" class="pl-gst">'+optList(GST_RATES.map(function(g){return [g,g+'%']}),l.gst)+'</select></div>'+
         '<div class="field"><label for="pl-amt-'+i+'">Amount</label>'+amtInput('pl-amt',c.total).replace('<input ','<input id="pl-amt-'+i+'" ').replace('to work out the discount','to work out the purchase rate')+'</div>';
     } else if(t==='Sale'||t==='Return'){
       nums='<div class="field"><label for="pl-qty-'+i+'">Qty</label><input id="pl-qty-'+i+'" class="pl-qty num" type="number" min="1" step="1" value="'+esc(l.qty)+'"></div>'+
@@ -3598,20 +3604,20 @@ function phRenderLines(d){
     }
     return '<div class="line" data-i="'+i+'"><div class="line-top"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       '<div class="field"><label for="pl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
-      '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div><div></div>'+
+      '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div>'+(t==='Purchase'?'<div class="field"><label for="pl-hsn-'+i+'">HSN code</label><input id="pl-hsn-'+i+'" class="pl-hsn" type="text" inputmode="numeric" value="'+esc(l.hsn||'')+'" autocomplete="off" title="Comes from the item master. Change it if the supplier’s bill shows a different HSN."></div>':'<div></div>')+
       '<button type="button" class="icon-btn pl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'+
-      '<div class="line-nums'+(t==='Sale'||t==='Return'?' n8':'')+'">'+nums+'</div></div>';
+      '<div class="line-nums'+(t==='Sale'||t==='Return'||t==='Purchase'?' n8':'')+'">'+nums+'</div>'+(t==='Purchase'?'<p class="hint pl-cost" style="margin:6px 0 0 36px">'+phCostNote(l)+'</p>':'')+'</div>';
   }).join('');
   $$('.line',box).forEach(function(row){
     var i=+row.dataset.i, l=d.lines[i];
-    var upd=function(){var c=phCalc(t,l),set=function(cl,v){var e=row.querySelector(cl);if(e)e.textContent=money(v)};amtShow(row,'.pl-amt',c.total);set('.pl-tx',c.taxable);set('.pl-disc',c.disc);set('.pl-gross',c.gross);set('.pl-gstamt',c.tax);phRenderTotals(d)};
+    var upd=function(){var c=phCalc(t,l),set=function(cl,v){var e=row.querySelector(cl);if(e)e.textContent=money(v)};amtShow(row,'.pl-amt',c.total);set('.pl-tx',c.taxable);set('.pl-disc',c.disc);set('.pl-gross',c.gross);set('.pl-gstamt',c.tax);var cn=row.querySelector('.pl-cost');if(cn)cn.innerHTML=phCostNote(l);phRenderTotals(d)};
     var cb=combo(row.querySelector('.h-item'),{id:'pl-item-'+i,placeholder:'Type to search items',value:l.itemId,emptyText:'Add items in Masters › Items',
       options:function(){var bm=phBatches(d.id);return S.phItems.filter(function(x){return x.status!=='Inactive'||x.id===l.itemId}).sort(function(a,b){return byText(a.name,b.name)}).map(function(x){return [x.id,x.name,phStockRec(bm,x.id).qty+' in stock']})},
       missing:function(){return l.name},
       onChange:function(v){var it=phItem(v),sr=phStockRec(phBatches(d.id),v);l.itemId=v;l.batch='ALL';
         if(it){l.name=it.name;l.hsn=it.hsn||'';l.gst=+it.gst||0}
         l.mrp=sr.mrp||0;
-        if(t==='Purchase'){l.rate=sr.rate||0}
+        if(t==='Purchase'){l.rate=sr.prate||sr.rate||0}
         else if(t==='Sale'||t==='Return'){l.rate=sr.mrp?r2(sr.mrp/(1+(+l.gst||0)/100)):0}
         else{l.rate=sr.rate||0}
         phRenderLines(d);var q=$('#pl-qty-'+i);if(q)q.focus()}});
@@ -3619,6 +3625,8 @@ function phRenderLines(d){
     var g=function(sel){return row.querySelector(sel)};
     if(g('.pl-qty')) g('.pl-qty').oninput=function(e){l.qty=+e.target.value||0;upd()};
     if(g('.pl-rate')) g('.pl-rate').oninput=function(e){l.rate=+e.target.value||0;upd()};
+    if(g('.pl-hsn')) g('.pl-hsn').oninput=function(e){l.hsn=e.target.value.replace(/\D/g,'').slice(0,8);if(e.target.value!==l.hsn)e.target.value=l.hsn};
+    if(g('.pl-free')) g('.pl-free').oninput=function(e){l.freeQty=+e.target.value||0;upd()};
     if(g('.pl-mrp')) g('.pl-mrp').oninput=function(e){l.mrp=+e.target.value||0};
     if(g('.pl-pct')) g('.pl-pct').oninput=function(e){l.discPct=+e.target.value||0;upd()};
     amtWire(row,'.pl-amt',l,function(x){return phCalc(t,x)},{rate:'.pl-rate',pct:'.pl-pct',rateOnly:t==='Purchase',upd:function(){upd()}});
@@ -3627,12 +3635,13 @@ function phRenderLines(d){
   });
   phRenderTotals(d);
 }
+function phCostNote(l){if(!l.itemId)return '';var f=+l.freeQty||0,u=(+l.qty||0)+f;if(!(u>0))return '';return 'Stock in: <strong>'+u+'</strong>'+(f?' ('+(+l.qty||0)+' billed + '+f+' free)':'')+' · Cost per unit before GST: <strong>'+money(phUnitCost({qty:l.qty,freeQty:f,rate:l.rate,discPct:l.discPct}))+'</strong>'}
 function phRenderTotals(d){
   refreshSplit('pe-split');
   var el=$('#pe-totals'); if(!el) return; var t=phTotals(d.type,d.lines,d.roundOn,d.roundManual), ty=d.type;
   if(document.activeElement&&document.activeElement.id==='pe-roundval'){var tv=$('#pe-total-val');if(tv)tv.textContent=money(t.total);return}
   var rows='';
-  if(ty==='Purchase') rows='<div class="r"><span>Taxable amount</span><span>'+money(t.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(t.tax)+'</span></div>';
+  if(ty==='Purchase') rows=(t.discount?'<div class="r"><span>Amount</span><span>'+money(t.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(t.discount)+'</span></div>':'')+'<div class="r"><span>Taxable amount</span><span>'+money(t.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(t.tax)+'</span></div>';
   else if(ty==='Sale'||ty==='Return') rows='<div class="r"><span>Amount</span><span>'+money(t.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(t.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(t.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(t.tax)+'</span></div>';
   var canRound=ty==='Purchase'||ty==='Sale'||ty==='Return';
   el.innerHTML=rows+(canRound?'<div class="r" style="align-items:center"><label class="check"><input type="checkbox" id="pe-round"'+(d.roundOn?' checked':'')+'> Round off (₹)</label><input type="number" id="pe-roundval" class="num" step="0.01" style="width:110px;min-height:32px;padding:4px 8px" value="'+(d.roundOn?t.roundOff:'')+'"'+(d.roundOn?'':' disabled')+' aria-label="Round off amount"></div>':'')+
@@ -3658,6 +3667,9 @@ function phSave(d){
     if(t==='Purchase'){
       if(!(l.rate>0)) return show('Enter the purchase rate for '+l.name+'.');
       if(!(l.mrp>0)) return show('Enter the MRP for '+l.name+'.');
+      if(l.hsn&&!/^\d{4,8}$/.test(String(l.hsn).trim())) return show('HSN code for '+l.name+' should be 4 to 8 digits.');
+      if(+l.freeQty<0||Math.round(+l.freeQty||0)!==(+l.freeQty||0)) return show('Free qty for '+l.name+' must be a whole number (0 or more).');
+      if(l.discPct<0||l.discPct>100) return show('Discount % for '+l.name+' must be between 0 and 100.');
     } else {
       if(t==='Sale'&&!(l.rate>0)) return show('Enter the rate for '+l.name+'.');
       if(l.discPct<0||l.discPct>100) return show('Discount % for '+l.name+' must be between 0 and 100.');
@@ -3669,7 +3681,7 @@ function phSave(d){
   var pay=0;
   if(t==='Sale'&&!editing){pay=splitTotal(d);var pe=splitError(d,false);if(pe)return show(pe);if(!cl&&pay+0.004<tot.total)return show('A walk-in sale must be paid in full ('+money(tot.total)+'). Choose a client to sell on credit.')}
   var num=editing?{seq:d.seq,no:d.no}:phNextNo(t);
-  var saved=lines.map(function(l){var c=phCalc(t,l);return {itemId:l.itemId,name:l.name,hsn:(phItem(l.itemId)||{}).hsn||l.hsn||'',batch:'ALL',qty:+l.qty,rate:r2(l.rate),mrp:r2(l.mrp),gst:+l.gst||0,discPct:r2(l.discPct||0),disc:c.disc,taxable:c.taxable,tax:c.tax,total:c.total}});
+  var saved=lines.map(function(l){var c=phCalc(t,l),o={itemId:l.itemId,name:l.name,hsn:t==='Purchase'?String(l.hsn||'').trim():((phItem(l.itemId)||{}).hsn||l.hsn||''),batch:'ALL',qty:+l.qty,rate:r2(l.rate),mrp:r2(l.mrp),gst:+l.gst||0,discPct:r2(l.discPct||0),disc:c.disc,taxable:c.taxable,tax:c.tax,total:c.total};if(t==='Purchase'){o.freeQty=+l.freeQty||0;o.cost=phUnitCost({qty:o.qty,freeQty:o.freeQty,rate:o.rate,discPct:o.discPct})}return o});
   var doc={id:d.id||newId('pm'),kind:PH_KIND[t],type:t,seq:num.seq,no:num.no,date:d.date,lines:saved,subtotal:tot.subtotal,discount:tot.discount,taxable:tot.taxable,tax:tot.tax,roundOn:!!d.roundOn,roundOff:tot.roundOff,total:tot.total,createdAt:d.createdAt||now,updatedAt:now};
   if(t==='Purchase'){doc.supplierId=sup.id;doc.supplierName=sup.name;doc.supplierBillNo=String(d.supplierBillNo||'').trim();doc.billFile=d.billFile||null}
   if(t==='Sale'||t==='Return'){doc.clientId=cl?cl.id:'';doc.clientName=cl?cl.name:'';doc.clientPhone=cl?cl.phone:'';doc.customerName=cl?'':String(d.customerName||'').trim()}
@@ -3688,8 +3700,8 @@ var phListF={in:{q:'',type:'',from:'',to:'',item:'',view:phViewGet('in')},out:{q
 function phViewGet(k){try{return localStorage.getItem('ph-view-'+k)||'bills'}catch(e){return 'bills'}}
 function phViewSet(k,v){try{localStorage.setItem('ph-view-'+k,v)}catch(e){}}
 /* item-level view: which columns each entry type uses (matches the item lines on its form) */
-var PH_COLS=[['qty','Qty'],['rate','Rate'],['mrp','MRP'],['discPct','Discount %'],['disc','Discount'],['taxable','Amount before GST'],['gst','GST rate'],['tax','GST'],['total','Amount']];
-var PH_TYPE_COLS={Purchase:['qty','rate','mrp','taxable','gst','tax','total'],Return:['qty','rate','discPct','disc','taxable','gst','tax','total'],Sale:['qty','rate','discPct','disc','taxable','gst','tax','total']};
+var PH_COLS=[['hsn','HSN'],['qty','Qty'],['freeQty','Free qty'],['rate','Rate'],['mrp','MRP'],['discPct','Discount %'],['disc','Discount'],['taxable','Amount before GST'],['gst','GST rate'],['tax','GST'],['total','Amount']];
+var PH_TYPE_COLS={Purchase:['hsn','qty','freeQty','rate','mrp','discPct','disc','taxable','gst','tax','total'],Return:['qty','rate','discPct','disc','taxable','gst','tax','total'],Sale:['qty','rate','discPct','disc','taxable','gst','tax','total']};
 function phTypeCols(t){return PH_TYPE_COLS[t]||['qty','rate','mrp','total']}
 function phItemParty(m){var p=phPartyName(m);if(p)return p;return m.type==='Spa Issue'?'Spa':(m.type==='Aesthetics Issue'?'Aesthetics':m.type)}
 function phItemRows(kind){
@@ -3716,7 +3728,8 @@ function phItemColsShown(kind){
 function phItemCell(r,k){
   if(phTypeCols(r.m.type).indexOf(k)<0) return '';
   var v=r.l[k];
-  if(k==='qty') return String(+v||0);
+  if(k==='hsn') return esc(v||'—');
+  if(k==='qty'||k==='freeQty') return String(+v||0);
   if(k==='discPct') return pctFmt(v)+'%';
   if(k==='gst') return (+v||0)+'%';
   if(k==='taxable'||k==='tax'||k==='disc'||k==='rate'||k==='mrp'||k==='total') return v===''||v==null?'':money(v);
@@ -3726,11 +3739,11 @@ function phItemsUpdate(kind){
   var b=$('#body',work); if(!b) return;
   var cols=phItemColsShown(kind), rows=phItemRows(kind), sums={};
   if(!rows.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No item line matches these filters.</div>';return}
-  rows.forEach(function(r){if(r.m.cancelled)return;cols.forEach(function(c){if(['qty','disc','taxable','tax','total'].indexOf(c[0])>=0&&phTypeCols(r.m.type).indexOf(c[0])>=0)sums[c[0]]=r2((sums[c[0]]||0)+(+r.l[c[0]]||0))})});
+  rows.forEach(function(r){if(r.m.cancelled)return;cols.forEach(function(c){if(['qty','freeQty','disc','taxable','tax','total'].indexOf(c[0])>=0&&phTypeCols(r.m.type).indexOf(c[0])>=0)sums[c[0]]=r2((sums[c[0]]||0)+(+r.l[c[0]]||0))})});
   b.innerHTML='<div class="tbl"><table><thead><tr><th>Date</th><th>Number</th><th>Type</th><th>'+(kind==='in'?'Supplier / client':'Party')+'</th><th>Item</th>'+cols.map(function(c){return '<th class="num">'+esc(c[1])+'</th>'}).join('')+'</tr></thead><tbody>'+
     rows.map(function(r){return '<tr'+(r.m.cancelled?' style="background:#fee2e2;color:#991b1b"':'')+'><td class="nowrap">'+fmtDate(r.m.date)+'</td><td class="nowrap"><button class="link" data-pm="'+esc(r.m.id)+'">'+esc(r.m.no)+'</button></td><td><span class="pill '+PH_TYPE_PILL[r.m.type]+'">'+esc(r.m.type)+'</span>'+(r.m.cancelled?' '+phCancelledBadge():'')+'</td><td>'+esc(r.party||'—')+'</td><td><strong>'+esc(r.l.name)+'</strong></td>'+
       cols.map(function(c){return '<td class="num nowrap">'+(r.m.cancelled?'<s>'+phItemCell(r,c[0])+'</s>':phItemCell(r,c[0]))+'</td>'}).join('')+'</tr>'}).join('')+
-    '</tbody><tfoot><tr><td colspan="5">Total</td>'+cols.map(function(c){var v=sums[c[0]];return '<td class="num nowrap">'+(v==null?'':(c[0]==='qty'?String(v):money(v)))+'</td>'}).join('')+'</tr></tfoot></table></div><p class="hint">'+rows.length+' item line'+(rows.length===1?'':'s')+'</p>';
+    '</tbody><tfoot><tr><td colspan="5">Total</td>'+cols.map(function(c){var v=sums[c[0]];return '<td class="num nowrap">'+(v==null?'':(c[0]==='qty'||c[0]==='freeQty'?String(v):money(v)))+'</td>'}).join('')+'</tr></tfoot></table></div><p class="hint">'+rows.length+' item line'+(rows.length===1?'':'s')+'</p>';
 }
 function phItemsCsv(kind){
   var cols=phItemColsShown(kind);
@@ -3756,8 +3769,8 @@ function phListMount(kind){
   $('#pl-export').onclick=function(){
     if(f.view==='items'){saveFile(exportName((kind==='in'?'Item In':'Item Issue')+' Items',{dept:'Pharmacy'}),phItemsCsv(kind));return}
     var al=phAllocate();
-    saveFile(exportName(kind==='in'?'Item In':'Item Issue',{dept:'Pharmacy'}),csv([['Number','Date','Type','Party','Item','Qty','Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total'].concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
-      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name,l.qty,l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total].concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
+    saveFile(exportName(kind==='in'?'Item In':'Item Issue',{dept:'Pharmacy'}),csv([['Number','Date','Type','Party','Item'].concat(kind==='in'?['HSN']:[],['Qty'],kind==='in'?['Free qty']:[],['Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total']).concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
+      phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name].concat(kind==='in'?[l.hsn||'']:[],[l.qty]).concat(kind==='in'?[+l.freeQty||0]:[],[l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total]).concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
   };
 }
 function phFiltered(kind){
@@ -3795,7 +3808,7 @@ function phEdit(id){
   if(m.cancelled){toast(m.no+' is cancelled and can’t be edited.');return}
   if(m.transferId||/^Transfer /.test(m.type)){toast(m.no+' comes from a stock transfer, so it can’t be edited. Cancel it instead.');return}
   phDraft[m.kind]={id:m.id,kind:m.kind,type:m.type,seq:m.seq,no:m.no,createdAt:m.createdAt,date:m.date,supplierId:m.supplierId||'',supplierName:m.supplierName||'',supplierBillNo:m.supplierBillNo||'',billFile:m.billFile||null,clientId:m.clientId||'',clientName:m.clientName||'',customerName:m.customerName||'',saleId:m.saleId||'',roundOn:!!m.roundOn,roundManual:m.roundOn?String(m.roundOff||0):null,
-    lines:(m.lines||[]).map(function(l){return {itemId:l.itemId,name:l.name,hsn:l.hsn,batch:'ALL',qty:l.qty,rate:l.rate,mrp:l.mrp,gst:l.gst,discPct:l.discPct||0}})};
+    lines:(m.lines||[]).map(function(l){return {itemId:l.itemId,name:l.name,hsn:l.hsn,batch:'ALL',qty:l.qty,freeQty:+l.freeQty||0,rate:l.rate,mrp:l.mrp,gst:l.gst,discPct:l.discPct||0}})};
   if(!phDraft[m.kind].lines.length) phDraft[m.kind].lines=[phBlankLine()];
   phMode[m.kind]='form'; closeModal();
   var key=m.kind==='in'?'ph-item-in':'ph-item-issue'; if(current!==key) go(key); else go(current);
@@ -3808,14 +3821,14 @@ function phViewMove(id,fallback){
     var t=m.type, sale=t==='Sale', x=sale?phSaleInfo(m):null;
     var recs=sale?allReceipts().filter(function(r){return r.saleId===id}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}):[];
     var linked=r2(recs.reduce(function(s2,r){return s2+(+r.amount||0)},0)), fromAdv=sale?r2(x.paid-Math.min(linked,x.paid)):0;
-    var cols=t==='Purchase'?['Item','Qty','Rate','MRP','GST','Amount']:(sale||t==='Return'?['Item','Qty','Rate','Discount','Amount before GST','GST','Amount']:['Item','Qty','Cost rate','MRP','',/Issue$/.test(t)?'Issued at cost':'Loss at cost']);
+    var cols=t==='Purchase'?['Item','Qty','Rate','MRP','Discount','GST','Amount']:(sale||t==='Return'?['Item','Qty','Rate','Discount','Amount before GST','GST','Amount']:['Item','Qty','Cost rate','MRP','',/Issue$/.test(t)?'Issued at cost':'Loss at cost']);
     m0.innerHTML='<h2>'+esc(t)+' '+esc(m.no)+'</h2><div class="doc-head"><dl class="kv"><dt>Date</dt><dd>'+fmtDate(m.date)+'</dd>'+(phPartyName(m)?'<dt>'+(t==='Purchase'?'Supplier':'Client')+'</dt><dd><strong>'+esc(phPartyName(m))+'</strong></dd>':'')+(m.billFile&&m.billFile.id?'<dt>Bill copy</dt><dd><a href="'+esc(blobUrl(m.billFile.id,m.billFile.type))+'" target="_blank" rel="noopener">'+EYE+' View supplier bill</a></dd>':'')+(t==='Purchase'?(function(){var bb=phBillBal(m);return bb?'<dt>Paid</dt><dd>'+money(bb.paid)+(bb.bal>0.004?' · <span class="due">due '+money(bb.bal)+'</span>':' · <span class="pill paid">Paid</span>')+'</dd>':''})():'')+(m.supplierBillNo?'<dt>Supplier bill</dt><dd>'+esc(m.supplierBillNo)+'</dd>':'')+(m.saleNo?'<dt>Against sale</dt><dd>'+esc(m.saleNo)+'</dd>':'')+'</dl>'+
       '<div style="text-align:right">'+(sale?statusPill(x.status):'<span class="pill '+PH_TYPE_PILL[t]+'">'+esc(t)+'</span>')+'<div class="big" style="margin-top:6px">'+money(m.total)+'</div>'+(sale&&x.bal>0.004?'<div class="due">Balance '+money(x.bal)+'</div>':'')+'</div></div>'+
       '<div class="tbl"><table><thead><tr>'+cols.map(function(c,ix){return '<th'+(ix>=1?' class="num"':'')+'>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+
-      (m.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+'</td><td class="num">'+l.qty+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+(t==='Purchase'?money(l.mrp):(sale||t==='Return'?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.taxable):(l.mrp?money(l.mrp):'—')))+'</td><td class="num">'+(t==='Expiry'||t==='Damage'?'':esc(l.gst)+'%'+(sale||t==='Return'?' <span class="sub">'+money(l.tax)+'</span>':''))+'</td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
+      (m.lines||[]).map(function(l){return '<tr><td>'+esc(l.name)+(t==='Purchase'&&l.hsn?'<div class="sub">HSN '+esc(l.hsn)+'</div>':'')+(t==='Purchase'&&(+l.freeQty||+l.disc)?'<div class="sub">Cost per unit '+money(phUnitCost(l))+'</div>':'')+'</td><td class="num">'+l.qty+(t==='Purchase'&&+l.freeQty?' <span class="sub">+ '+(+l.freeQty)+' free</span>':'')+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+(t==='Purchase'?money(l.mrp)+'</td><td class="num">'+(+l.disc?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':''):'—'):(sale||t==='Return'?money(l.disc)+(l.discPct?' <span class="sub">('+esc(pctFmt(l.discPct))+'%)</span>':'')+'</td><td class="num">'+money(l.taxable):(l.mrp?money(l.mrp):'—')))+'</td><td class="num">'+(t==='Expiry'||t==='Damage'?'':esc(l.gst)+'%'+(sale||t==='Return'?' <span class="sub">'+money(l.tax)+'</span>':''))+'</td><td class="num">'+money(l.total)+'</td></tr>'}).join('')+
       '</tbody></table></div>'+
       '<div class="form-bottom" style="margin-top:12px"><div>'+(sale?'<div class="field"><label>Payments</label>'+recs.map(function(r){return '<div class="sub">'+fmtDate(r.date)+' · '+esc(r.no)+' · '+esc(r.mode)+(payRef(r)?' ('+esc(payRef(r))+')':'')+' · <strong style="color:var(--ink)">'+money(r.amount)+'</strong></div>'}).join('')+(fromAdv>0.004?'<div class="sub">Adjusted from advance / returns · <strong style="color:var(--ink)">'+money(fromAdv)+'</strong></div>':'')+(!recs.length&&fromAdv<=0.004?'<div class="sub">No payments yet.</div>':'')+'</div>':'')+'</div>'+
-      '<div class="totals">'+(t==='Purchase'?'<div class="r"><span>Taxable</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
+      '<div class="totals">'+(t==='Purchase'?(+m.discount?'<div class="r"><span>Amount</span><span>'+money(m.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(m.discount)+'</span></div>':'')+'<div class="r"><span>Taxable</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
       (sale||t==='Return'?'<div class="r"><span>Amount</span><span>'+money(m.subtotal)+'</span></div><div class="r"><span>Discount</span><span>− '+money(m.discount)+'</span></div><div class="r"><span>Amount before GST</span><span>'+money(m.taxable)+'</span></div><div class="r"><span>GST</span><span>'+money(m.tax)+'</span></div>':'')+
       (m.roundOff?'<div class="r"><span>Round off</span><span>'+(m.roundOff<0?'− ':'+ ')+money(Math.abs(m.roundOff))+'</span></div>':'')+
       '<div class="r big"><span>'+(t==='Expiry'||t==='Damage'?'Loss at cost':(/Issue$/.test(t)?'Issued at cost':(t==='Return'?'Credit to client':'Total')))+'</span><span>'+money(m.total)+'</span></div>'+(sale?'<div class="r"><span>Paid</span><span>'+money(x.paid)+'</span></div><div class="r"><strong>Balance</strong><strong>'+money(Math.max(0,x.bal))+'</strong></div>':'')+'</div></div>'+
@@ -4091,7 +4104,7 @@ function viewItemLedger(itemId){
   var render=function(m){
     var it=phItem(itemId); if(!it){closeModal();return}
     var rows=[], op=+it.openingQty||0;
-    activeVouchers('phMoves').forEach(function(mv){(mv.lines||[]).forEach(function(l){if(l.itemId!==itemId)return;var inn=PH_KIND[mv.type]==='in';rows.push({date:mv.date,created:mv.createdAt||'',type:mv.type,no:mv.no,id:mv.id,party:phPartyName(mv),inQ:inn?+l.qty||0:0,outQ:inn?0:+l.qty||0,rate:+l.rate||0})})});
+    activeVouchers('phMoves').forEach(function(mv){(mv.lines||[]).forEach(function(l){if(l.itemId!==itemId)return;var inn=PH_KIND[mv.type]==='in';rows.push({date:mv.date,created:mv.createdAt||'',type:mv.type,no:mv.no,id:mv.id,party:phPartyName(mv),inQ:inn?phInQty(mv.type,l):0,outQ:inn?0:+l.qty||0,rate:+l.rate||0})})});
     rows.sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||a.created.localeCompare(b.created)});
     var bal=op,tin=0,tout=0; rows.forEach(function(r){bal+=r.inQ-r.outQ;r.bal=bal;tin+=r.inQ;tout+=r.outQ});
     m.innerHTML='<h2>'+esc(it.name)+' · stock ledger</h2><p class="hint" style="margin:-6px 0 14px">'+esc(phCatName(it.categoryId)||'No category')+(it.unit?' · '+esc(it.unit):'')+(it.hsn?' · HSN '+esc(it.hsn):'')+'. Every movement in date order, with the running stock.</p>'+
@@ -4109,7 +4122,7 @@ function viewItemLedger(itemId){
 }
 function phInvRows(unfiltered){
   var bm=phBatches(), q=norm(phInvF.q), mv={};
-  activeVouchers('phMoves').forEach(function(m){if(m.cancelled)return;(m.lines||[]).forEach(function(l){if(!(+l.qty))return;var x=mv[l.itemId]=mv[l.itemId]||{i:0,o:0};if(PH_KIND[m.type]==='in')x.i+=+l.qty||0;else x.o+=+l.qty||0})});
+  activeVouchers('phMoves').forEach(function(m){if(m.cancelled)return;(m.lines||[]).forEach(function(l){if(!(+l.qty))return;var x=mv[l.itemId]=mv[l.itemId]||{i:0,o:0};if(PH_KIND[m.type]==='in')x.i+=phInQty(m.type,l);else x.o+=+l.qty||0})});
   return S.phItems.slice().sort(function(a,b){return byText(a.name,b.name)}).map(function(it){
     var sr=phStockRec(bm,it.id), x=mv[it.id]||{i:0,o:0}, reorder=it.reorder===''||it.reorder==null?null:+it.reorder;
     var used=(+it.openingQty||0)>0||!!mv[it.id];

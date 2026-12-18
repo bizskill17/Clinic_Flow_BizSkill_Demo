@@ -54,3 +54,4 @@ node tests/table_drag_browser.cjs
 node tests/csv_names_browser.cjs
 node tests/emi_browser.cjs
 node tests/transfers_browser.cjs
+node tests/purchase_free_disc_browser.cjs
