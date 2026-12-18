@@ -5511,11 +5511,11 @@ function conFeeDoc(c){var ids=c.staffIds||[],best='',bf=null;ids.forEach(functio
 function addMonthsYmd(ymd,n){var p=String(ymd).split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1+n,p[2]));if(d.getUTCDate()!==p[2])d=new Date(Date.UTC(p[0],p[1]+n,0));return d.toISOString().slice(0,10)}
 /* Follow-up rule, per client and doctor (PKJ, 18 Dec 2026): the first visit is the full fee. Repeat visits up to 3 months after
    that full-fee visit are free; after 3 months every repeat is 50%. From 1 year after the full-fee visit, the next visit is full
-   again and the cycle restarts. Cancelled consultations don't count. Returns {pct:0|50|100, from:full-fee consultation no.} */
+   again and the cycle restarts. A past visit counts for the doctor whose fee it was billed at. Cancelled consultations don't count. Returns {pct:0|50|100, from:full-fee consultation no.} */
 function conFollowUp(c){
   var doc=conFeeDoc(c);if(!doc||!c.date||!c.clientId)return {pct:0};
   var before=function(x){return x.date<c.date||(x.date===c.date&&String(x.createdAt||'')<String(c.createdAt||''))};
-  var seen=activeVouchers('aeCons').filter(function(x){return x.id!==c.id&&x.clientId===c.clientId&&x.date&&(x.staffIds||[]).indexOf(doc)>=0&&before(x)})
+  var seen=activeVouchers('aeCons').filter(function(x){return x.id!==c.id&&x.clientId===c.clientId&&x.date&&conFeeDoc(x)===doc&&before(x)})
     .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:String(a.createdAt||'').localeCompare(String(b.createdAt||''))});
   var start=null,from='',res={pct:0};
   seen.concat([c]).forEach(function(v){
