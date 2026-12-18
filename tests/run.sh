@@ -57,3 +57,4 @@ node tests/transfers_browser.cjs
 node tests/purchase_free_disc_browser.cjs
 node tests/row_clear_browser.cjs
 node tests/select_search_browser.cjs
+node tests/daily_report_browser.cjs
