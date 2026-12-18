@@ -3557,7 +3557,10 @@ function phEntryMount(kind){
     phCombos.push(cc);
     var nc=$('#pe-newclient'); if(nc) nc.onclick=function(){editClient(null,function(c){d.clientId=c.id;if(!S.clients.some(function(x){return x.id===c.id}))S.clients.push(c);cc.set(c.id);phPartyUpdate(d)})};
     var wi=$('#pe-walkin'); if(wi) wi.oninput=function(e){d.customerName=e.target.value};
-    var ss=$('#pe-sale'); if(ss) ss.onchange=function(e){d.saleId=e.target.value};
+    var ss=$('#pe-sale'); if(ss) ss.onchange=function(e){d.saleId=e.target.value;var sm=phMove(d.saleId);
+      if(sm){var seen={},ls=(sm.lines||[]).map(function(x){if(seen[x.itemId])return null;seen[x.itemId]=1;var q=phReturnable(sm.id,x.itemId,d.id);if(!(q>0))return null;var l=phBlankLine();l.itemId=x.itemId;l.name=x.name;l.qty=q;phApplySaleLine(l,{m:sm,l:x});return l}).filter(Boolean);d.lines=ls.length?ls:[phBlankLine()];d.roundOn=!!sm.roundOn;d.roundManual=null}
+      else d.lines.forEach(function(l){if(l.itemId){var src=phSaleLineFor(d,l.itemId);if(src)phApplySaleLine(l,src);else l.fromSale=''}});
+      phRenderLines(d)};
     phPartyUpdate(d);
   }
   if(d.type==='Sale'&&!editing){
@@ -3621,7 +3624,7 @@ function phRenderLines(d){
       '<div class="field"><label for="pl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
       '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div>'+(inn?'<div class="field"><label for="pl-bno-'+i+'">Batch no</label><input id="pl-bno-'+i+'" class="pl-bno" type="text" maxlength="30" value="'+esc(l.batchNo||'')+'" autocomplete="off"></div>':'')+(inn?'<div class="field"><label for="pl-hsn-'+i+'">HSN code</label><input id="pl-hsn-'+i+'" class="pl-hsn" type="text" inputmode="numeric" value="'+esc(l.hsn||'')+'" autocomplete="off" title="Comes from the item master. Change it if the supplier’s bill shows a different HSN."></div>':'<div></div>')+
       '<button type="button" class="icon-btn pl-del" aria-label="'+(d.lines.length===1?'Clear item 1':'Remove item '+(i+1))+'" title="'+(d.lines.length===1?'Clear this line':'Remove this line')+'">×</button></div>'+
-      '<div class="line-nums'+(t==='Sale'||t==='Return'||t==='Purchase'?' n8':'')+'">'+nums+'</div>'+(t==='Purchase'?'<p class="hint pl-cost" style="margin:6px 0 0 36px">'+phCostNote(l)+'</p>':'')+'</div>';
+      '<div class="line-nums'+(t==='Sale'||t==='Return'||t==='Purchase'?' n8':'')+'">'+nums+'</div>'+(t==='Return'&&l.fromSale?'<p class="hint pl-src" style="margin:6px 0 0 36px">Rate, discount and GST as sold on <strong>'+esc(l.fromSale)+'</strong>.</p>':'')+(t==='Purchase'?'<p class="hint pl-cost" style="margin:6px 0 0 36px">'+phCostNote(l)+'</p>':'')+'</div>';
   }).join('');
   $$('.line',box).forEach(function(row){
     var i=+row.dataset.i, l=d.lines[i];
@@ -3633,7 +3636,7 @@ function phRenderLines(d){
         if(it){l.name=it.name;l.hsn=it.hsn||'';l.gst=+it.gst||0}
         l.mrp=sr.mrp||0;
         if(t==='Purchase'){l.rate=sr.prate||sr.rate||0}
-        else if(t==='Sale'||t==='Return'){l.rate=sr.mrp?r2(sr.mrp/(1+(+l.gst||0)/100)):0}
+        else if(t==='Sale'||t==='Return'){l.rate=sr.mrp?r2(sr.mrp/(1+(+l.gst||0)/100)):0;l.fromSale='';if(t==='Return'){var src=phSaleLineFor(d,v);if(src)phApplySaleLine(l,src)}}
         else{l.rate=sr.rate||0}
         phRenderLines(d);var q=$('#pl-qty-'+i);if(q)q.focus()}});
     cb.line=true; phCombos.push(cb);
@@ -3647,9 +3650,24 @@ function phRenderLines(d){
     if(g('.pl-pct')) g('.pl-pct').oninput=function(e){l.discPct=+e.target.value||0;upd()};
     amtWire(row,'.pl-amt',l,function(x){return phCalc(t,x)},{rate:'.pl-rate',pct:'.pl-pct',rateOnly:t==='Purchase',upd:function(){upd()}});
     if(g('.pl-gst')) g('.pl-gst').onchange=function(e){l.gst=+e.target.value||0;upd()};
+    if(t==='Return'&&l.fromSale)['.pl-rate','.pl-pct','.pl-gst','.pl-amt'].forEach(function(sel){var e=g(sel);if(e){e.disabled=true;e.title='Taken from the sale bill'}});
     g('.pl-del').onclick=function(){d.lines.splice(i,1);if(!d.lines.length)d.lines.push(phBlankLine());phRenderLines(d)};
   });
   phRenderTotals(d);
+}
+/* sales return: price comes from the sale it was bought on (the linked bill, else the client's latest sale of that item) */
+function phSaleLineFor(d,itemId){
+  var sales=d.saleId?[phMove(d.saleId)]:activeVouchers('phMoves').filter(function(m){return m.type==='Sale'&&!m.cancelled&&d.clientId&&m.clientId===d.clientId}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||(b.createdAt||'').localeCompare(a.createdAt||'')});
+  for(var k=0;k<sales.length;k++){var m=sales[k];if(!m||m.cancelled)continue;var l=(m.lines||[]).find(function(x){return x.itemId===itemId});if(l)return {m:m,l:l}}
+  return null;
+}
+function phApplySaleLine(l,src){l.rate=+src.l.rate||0;l.discPct=r2(+src.l.discPct||0);l.gst=+src.l.gst||0;if(src.l.hsn)l.hsn=src.l.hsn;if(src.l.batchNo)l.batchNo=src.l.batchNo;if(+src.l.mrp)l.mrp=+src.l.mrp;l.fromSale=src.m.no}
+/* qty of an item still returnable on a sale bill (sold minus other active returns against it) */
+function phReturnable(saleId,itemId,excludeId){
+  var m=phMove(saleId);if(!m)return 0;
+  var sold=(m.lines||[]).reduce(function(t,x){return t+(x.itemId===itemId?(+x.qty||0):0)},0);
+  activeVouchers('phMoves').forEach(function(r){if(r.type==='Return'&&!r.cancelled&&r.saleId===saleId&&r.id!==excludeId)(r.lines||[]).forEach(function(x){if(x.itemId===itemId)sold-=+x.qty||0})});
+  return Math.max(0,sold);
 }
 function phCostNote(l){if(!l.itemId)return '';var f=+l.freeQty||0,u=(+l.qty||0)+f;if(!(u>0))return '';return 'Stock in: <strong>'+u+'</strong>'+(f?' ('+(+l.qty||0)+' billed + '+f+' free)':'')+' · Cost per unit before GST: <strong>'+money(phUnitCost({qty:l.qty,freeQty:f,rate:l.rate,discPct:l.discPct}))+'</strong>'}
 function phRenderTotals(d){
@@ -3688,6 +3706,7 @@ function phSave(d){
       if(l.discPct<0||l.discPct>100) return show('Discount % for '+l.name+' must be between 0 and 100.');
     } else {
       if(t==='Sale'&&!(l.rate>0)) return show('Enter the rate for '+l.name+'.');
+      if(t==='Return'&&d.saleId){var rq=phReturnable(d.saleId,l.itemId,d.id),sm2=phMove(d.saleId);need['r'+l.itemId]=(need['r'+l.itemId]||0)+l.qty;if(need['r'+l.itemId]>rq)return show(rq>0?'Only '+rq+' of '+l.name+' can be returned against '+(sm2?sm2.no:'this bill')+'.':l.name+' is not on '+(sm2?sm2.no:'this bill')+', or it was already returned.')}
       if(l.hsn&&!/^\d{4,8}$/.test(String(l.hsn).trim())) return show('HSN code for '+l.name+' should be 4 to 8 digits.');
       if(l.discPct<0||l.discPct>100) return show('Discount % for '+l.name+' must be between 0 and 100.');
       if(PH_KIND[t]==='out'){var key=l.itemId+'|ALL';need[key]=(need[key]||0)+l.qty;var av=bmap[key]?bmap[key].qty:0;if(need[key]>av) return show('Only '+av+' of '+l.name+' is in stock.')}
@@ -3827,6 +3846,7 @@ function phEdit(id){
   phDraft[m.kind]={id:m.id,kind:m.kind,type:m.type,seq:m.seq,no:m.no,createdAt:m.createdAt,date:m.date,supplierId:m.supplierId||'',supplierName:m.supplierName||'',supplierBillNo:m.supplierBillNo||'',billFile:m.billFile||null,clientId:m.clientId||'',clientName:m.clientName||'',customerName:m.customerName||'',saleId:m.saleId||'',roundOn:!!m.roundOn,roundManual:m.roundOn?String(m.roundOff||0):null,
     lines:(m.lines||[]).map(function(l){return {itemId:l.itemId,name:l.name,hsn:l.hsn,batch:'ALL',batchNo:l.batchNo||'',qty:l.qty,freeQty:+l.freeQty||0,rate:l.rate,mrp:l.mrp,gst:l.gst,discPct:l.discPct||0}})};
   if(!phDraft[m.kind].lines.length) phDraft[m.kind].lines=[phBlankLine()];
+  if(m.type==='Return'){var dr=phDraft[m.kind];dr.lines.forEach(function(l){if(l.itemId){var src=phSaleLineFor(dr,l.itemId);if(src)phApplySaleLine(l,src)}})}
   phMode[m.kind]='form'; closeModal();
   var key=m.kind==='in'?'ph-item-in':'ph-item-issue'; if(current!==key) go(key); else go(current);
 }
