@@ -3619,7 +3619,7 @@ function phRenderLines(d){
     return '<div class="line" data-i="'+i+'"><div class="line-top'+(inn?' lt5':'')+'"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       '<div class="field"><label for="pl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
       '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div>'+(inn?'<div class="field"><label for="pl-bno-'+i+'">Batch no</label><input id="pl-bno-'+i+'" class="pl-bno" type="text" maxlength="30" value="'+esc(l.batchNo||'')+'" autocomplete="off"></div>':'')+(inn?'<div class="field"><label for="pl-hsn-'+i+'">HSN code</label><input id="pl-hsn-'+i+'" class="pl-hsn" type="text" inputmode="numeric" value="'+esc(l.hsn||'')+'" autocomplete="off" title="Comes from the item master. Change it if the supplier’s bill shows a different HSN."></div>':'<div></div>')+
-      '<button type="button" class="icon-btn pl-del" aria-label="Remove item '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'+
+      '<button type="button" class="icon-btn pl-del" aria-label="'+(d.lines.length===1?'Clear item 1':'Remove item '+(i+1))+'" title="'+(d.lines.length===1?'Clear this line':'Remove this line')+'">×</button></div>'+
       '<div class="line-nums'+(t==='Sale'||t==='Return'||t==='Purchase'?' n8':'')+'">'+nums+'</div>'+(t==='Purchase'?'<p class="hint pl-cost" style="margin:6px 0 0 36px">'+phCostNote(l)+'</p>':'')+'</div>';
   }).join('');
   $$('.line',box).forEach(function(row){
@@ -6295,7 +6295,7 @@ function qtRenderLines(){
   box.innerHTML=d.lines.map(function(l,i){var c=qtLine(l);
     return '<div class="line" data-i="'+i+'"><div class="line-top" style="grid-template-columns:26px minmax(0,1fr) 32px"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       '<div class="field"><label for="ql-proc-'+i+'">Procedure</label><div class="h-proc"></div></div>'+
-      '<button type="button" class="icon-btn ql-del" aria-label="Remove procedure '+(i+1)+'"'+(d.lines.length===1?' disabled':'')+'>×</button></div>'+
+      '<button type="button" class="icon-btn ql-del" aria-label="'+(d.lines.length===1?'Clear procedure 1':'Remove procedure '+(i+1))+'" title="'+(d.lines.length===1?'Clear this line':'Remove this line')+'">×</button></div>'+
       '<div class="line-nums n8">'+
       (qlPU(l)?'<div class="field"><label for="ql-ses-'+i+'">'+esc(qlUnit(l).replace(/^./,function(c){return c.toUpperCase()}))+'</label><input id="ql-ses-'+i+'" class="ql-ses num" type="number" min="0" step="0.01" value="'+esc(l.units||'')+'"></div>':'<div class="field"><label for="ql-ses-'+i+'">Sessions</label><input id="ql-ses-'+i+'" class="ql-ses num" type="number" min="1" step="1" value="'+esc(l.sessions)+'"></div>')+
       '<div class="field"><label for="ql-rate-'+i+'">'+(qlPU(l)?'Rate per '+esc(qlUnit(l).replace(/s$/,'')):'Rate per session')+'</label><input id="ql-rate-'+i+'" class="ql-rate num" type="number" min="0" step="0.01" value="'+esc(l.rate)+'"></div>'+

@@ -55,3 +55,4 @@ node tests/csv_names_browser.cjs
 node tests/emi_browser.cjs
 node tests/transfers_browser.cjs
 node tests/purchase_free_disc_browser.cjs
+node tests/row_clear_browser.cjs
