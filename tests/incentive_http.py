@@ -45,4 +45,14 @@ call(admin,op='saveIncentive',data={'both':True})
 # per-unit: 4 of 6 units come from upfront bills (2 at 100 + 2 at 200), 2 units billed by visit (400): 5% of (200+400) + 5% of 400
 d=call(admin,op='incentives',month='2025-04',reportBranch='main')
 assert totals(d)['doctor']==round(0.05*600+0.05*400,2),kinds(d,'doctor')
+# "Also a doctor": a Super Admin with the tick earns the doctor rates; without it, the Admin rates (sale only)
+def user_save(data):
+ st,d,_=req(admin,action='collection',collection='spa_users',id='doctor',data=data);assert st==200,d
+c=http.client.HTTPConnection(HOST,timeout=30);c.request('GET','/api/index.php?collection=spa_users',headers={'X-Clinic-Branch':'main','Cookie':admin});doc=[u for u in json.loads(c.getresponse().read())['records'] if u['id']=='doctor'][0];c.close()
+base=dict({k:v for k,v in doc.items() if k not in('id','assignmentReadOnly')},branchIds=(doc.get('branchIds') or ['main'])[:1])
+user_save(dict(base,role='Admin',alsoDoctor=True))
+assert totals(call(admin,op='incentives',month='2025-03',reportBranch='main'))['doctor']==650
+user_save(dict(base,role='Admin',alsoDoctor=False))
+assert totals(call(admin,op='incentives',month='2025-03',reportBranch='main'))['doctor']==30
+user_save(dict(base,alsoDoctor=False))
 print(f'Incentive API: {checks} checks passed')

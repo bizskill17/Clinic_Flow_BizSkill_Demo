@@ -2400,8 +2400,10 @@ function userOptions(selected){
 }
 /* Appointments: doctors and therapists of every branch (the server shares these users with all branches). */
 var DOCTOR_ROLES=['Consultant/Doctor','Therapist'];
+/* a doctor for the pickers, Consultation Fees and the follow-up rule: a doctor role, or another role (e.g. Super Admin) with "Also a doctor" ticked. Access still follows the role. */
+function isDocUser(u){return !!(u&&(DOCTOR_ROLES.indexOf(u.role)>=0||u.alsoDoctor))}
 function doctorOptions(selected){
-  return S.users.filter(function(u){return DOCTOR_ROLES.indexOf(u.role)>=0&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,u.role||'']});
+  return S.users.filter(function(u){return isDocUser(u)&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,DOCTOR_ROLES.indexOf(u.role)>=0?u.role:'Doctor']});
 }
 function userName(id){var u=findIn('users',id);return u?u.name:''}
 
@@ -3132,7 +3134,8 @@ function simpleMaster(cfg){
         if(f.type==='pdf') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
         if(f.type==='svcprices') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
         if(f.type==='image') return '<div class="field span2"><label>'+esc(f.label)+'</label><div id="mf-'+f.id+'"></div></div>';
-        if(f.type==='checks'){var cv=Array.isArray(r[f.id])?r[f.id]:(f.id==='branchIds'&&id?['main']:[]);var hid=f.showIf&&(r[f.showIf.field]||'')!==f.showIf.value;return '<div class="field span2" id="mfw-'+f.id+'"'+(hid?' hidden':'')+'><label>'+esc(f.label)+'</label><div style="display:flex;flex-wrap:wrap;gap:6px 18px">'+f.options().map(function(o){return '<label class="check"><input type="checkbox" data-chk="'+f.id+'" value="'+esc(o[0])+'"'+(cv.indexOf(o[0])>=0?' checked':'')+'> '+esc(o[1])+'</label>'}).join('')+'</div></div>'}
+        if(f.type==='check'){var hid1=f.showIf&&!showIfOk(f.showIf,r[f.showIf.field]||'');return '<div class="field span2" id="mfw-'+f.id+'"'+(hid1?' hidden':'')+'><label class="check"><input type="checkbox" id="mf-'+f.id+'"'+(r[f.id]?' checked':'')+'> '+esc(f.label)+'</label>'+(f.hint?'<span class="hint">'+esc(f.hint)+'</span>':'')+'</div>'}
+        if(f.type==='checks'){var cv=Array.isArray(r[f.id])?r[f.id]:(f.id==='branchIds'&&id?['main']:[]);var hid=f.showIf&&!showIfOk(f.showIf,r[f.showIf.field]||'');return '<div class="field span2" id="mfw-'+f.id+'"'+(hid?' hidden':'')+'><label>'+esc(f.label)+'</label><div style="display:flex;flex-wrap:wrap;gap:6px 18px">'+f.options().map(function(o){return '<label class="check"><input type="checkbox" data-chk="'+f.id+'" value="'+esc(o[0])+'"'+(cv.indexOf(o[0])>=0?' checked':'')+'> '+esc(o[1])+'</label>'}).join('')+'</div></div>'}
         if(f.type==='services') return '<div class="field span2"><label>'+esc(f.label)+(f.req?' <span class="req">*</span>':'')+'</label><div id="mf-'+f.id+'"></div></div>';
         if(f.type==='number') return fc+lab+'<input type="number" id="mf-'+f.id+'"'+(f.allowNeg?'':' min="0"')+' step="'+(f.step||'0.01')+'" value="'+esc(v)+'"'+(f.placeholderText?' placeholder="'+esc(f.placeholderText)+'"':'')+'>'+(f.hint?'<span class="hint">'+esc(f.hint)+'</span>':'')+'</div>';
         var inputType=f.type==='email'?'email':(f.type==='password'?'password':'text');
@@ -3153,15 +3156,15 @@ function simpleMaster(cfg){
         cfg.fields.forEach(function(f){if(f.type==='consumables'){consVals[f.id]=copyCons(r[f.id]);consBlock(m.querySelector('#mf-'+f.id),{dk:f.dk,idp:'mfc',noAvail:true,emptyText:'None set.',get:function(){return consVals[f.id]},set:function(a){consVals[f.id]=a},copy:{label:f.copyLabel,options:function(){return f.copyOptions(id)}}})}});
         var imgVals={};
         cfg.fields.forEach(function(f){if(f.type==='image'){imgVals[f.id]=r[f.id]&&r[f.id].data?r[f.id]:null;sigField(m.querySelector('#mf-'+f.id),function(){return imgVals[f.id]},function(v){imgVals[f.id]=v})}});
-        cfg.fields.forEach(function(f){if(f.showIf){var src=m.querySelector('#mf-'+f.showIf.field);if(src)src.addEventListener('change',function(){m.querySelector('#mfw-'+f.id).hidden=src.value!==f.showIf.value})}});
+        cfg.fields.forEach(function(f){if(f.showIf){var src=m.querySelector('#mf-'+f.showIf.field);if(src)src.addEventListener('change',function(){m.querySelector('#mfw-'+f.id).hidden=!showIfOk(f.showIf,src.value)})}});
         cfg.fields.forEach(function(f){if(f.type==='static'){var src=m.querySelector('#mf-'+f.from);if(src)src.addEventListener('change',function(){m.querySelector('#mf-'+f.id).textContent=f.compute(src.value)||'—'})}});
         m.querySelector('#mf').onsubmit=function(e){
           e.preventDefault();
           var err=m.querySelector('#mf-err'),now=new Date().toISOString();
           var obj={id:id||newId(cfg.prefix),createdAt:r.createdAt||now,updatedAt:now};
-          cfg.fields.forEach(function(f){if(f.type==='image')obj[f.id]=imgVals[f.id]||null;else if(f.type==='branchSelect'){var selected=m.querySelector('#mf-'+f.id).value;obj[f.id]=selected?[selected]:[]}else if(f.type==='checks')obj[f.id]=Array.prototype.slice.call(m.querySelectorAll('input[data-chk="'+f.id+'"]:checked')).map(function(x){return x.value});else if(f.type==='consumables')obj[f.id]=cleanCons(consVals[f.id]);else if(f.type==='pdfs'){obj[f.id]=(fileVals[f.id]||[]).filter(function(x){return x&&x.id});if(f.legacy)obj[f.legacy]=obj[f.id][0]||null}else if(f.type==='pdf')obj[f.id]=fileVals[f.id]||null;else if(f.type==='services')obj[f.id]=(svcVals[f.id]||[]).slice();else if(f.type==='svcprices')obj[f.id]=Object.assign({},priceVals[f.id]||{});else if(f.type==='rich')obj[f.id]=m.querySelector('#mf-'+f.id)._get();else if(f.type!=='static')obj[f.id]=m.querySelector('#mf-'+f.id).value.trim()});
+          cfg.fields.forEach(function(f){if(f.type==='check'){var cb=m.querySelector('#mf-'+f.id);obj[f.id]=!!(cb&&cb.checked&&!m.querySelector('#mfw-'+f.id).hidden)}else if(f.type==='image')obj[f.id]=imgVals[f.id]||null;else if(f.type==='branchSelect'){var selected=m.querySelector('#mf-'+f.id).value;obj[f.id]=selected?[selected]:[]}else if(f.type==='checks')obj[f.id]=Array.prototype.slice.call(m.querySelectorAll('input[data-chk="'+f.id+'"]:checked')).map(function(x){return x.value});else if(f.type==='consumables')obj[f.id]=cleanCons(consVals[f.id]);else if(f.type==='pdfs'){obj[f.id]=(fileVals[f.id]||[]).filter(function(x){return x&&x.id});if(f.legacy)obj[f.legacy]=obj[f.id][0]||null}else if(f.type==='pdf')obj[f.id]=fileVals[f.id]||null;else if(f.type==='services')obj[f.id]=(svcVals[f.id]||[]).slice();else if(f.type==='svcprices')obj[f.id]=Object.assign({},priceVals[f.id]||{});else if(f.type==='rich')obj[f.id]=m.querySelector('#mf-'+f.id)._get();else if(f.type!=='static')obj[f.id]=m.querySelector('#mf-'+f.id).value.trim()});
           var msg='';
-          cfg.fields.some(function(f){if(f.type==='services'){if(f.req&&!obj[f.id].length){msg='Choose at least one service.';return true}return false}if(f.type==='static'||f.type==='image'||f.type==='checks'||f.type==='consumables'||f.type==='pdf'||f.type==='pdfs'||f.type==='svcprices')return false;if((f.req||(f.reqNew&&!id))&&!obj[f.id]){msg=(f.type==='select'?'Choose ':'Enter ')+f.label.toLowerCase()+'.';return true}
+          cfg.fields.some(function(f){if(f.type==='services'){if(f.req&&!obj[f.id].length){msg='Choose at least one service.';return true}return false}if(f.type==='static'||f.type==='image'||f.type==='check'||f.type==='checks'||f.type==='consumables'||f.type==='pdf'||f.type==='pdfs'||f.type==='svcprices')return false;if((f.req||(f.reqNew&&!id))&&!obj[f.id]){msg=(f.type==='select'?'Choose ':'Enter ')+f.label.toLowerCase()+'.';return true}
             if(f.id==='phone'&&obj[f.id]&&!validContactPhone(obj[f.id])){msg='Phone must contain exactly 10 digits (numbers only).';return true}
             if(f.upper)obj[f.id]=obj[f.id].toUpperCase();
             if(f.type==='number'&&obj[f.id]!==''){if(isNaN(+obj[f.id])||(!f.allowNeg&&+obj[f.id]<0)){msg=f.label+(f.allowNeg?' must be a number.':' must be 0 or more.');return true}obj[f.id]=f.step==='1'?Math.round(+obj[f.id]):r2(obj[f.id])}});
@@ -3182,6 +3185,8 @@ function simpleMaster(cfg){
   }
   return sec;
 }
+/* field shown only when another field has a value (value), or does not have one of a list (notIn) */
+function showIfOk(c,v){return c.notIn?c.notIn.indexOf(v)<0:v===c.value}
 function dupName(kind,obj,id,extra){return S[kind].some(function(x){return x.id!==id&&norm(x.name)===norm(obj.name)&&(!extra||extra(x))})}
 
 SECTIONS.categories=simpleMaster({
@@ -3251,7 +3256,7 @@ function cleanSignature(file){
 /* the signature to print: a doctor on the record who has one, preferring Consultant/Doctor users */
 function docSign(staffIds){
   var us=(staffIds||[]).map(function(id){return findIn('users',id)}).filter(function(u){return u&&u.signature&&u.signature.data});
-  var d=us.filter(function(u){return u.role==='Consultant/Doctor'});
+  var d=us.filter(function(u){return u.role==='Consultant/Doctor'||u.alsoDoctor});
   var u=(d.length?d:us)[0];return u?u.signature:null;
 }
 /* extra pages every Consultant/Doctor sees besides Appointments and Consultations */
@@ -3264,11 +3269,12 @@ SECTIONS.users=simpleMaster({
     {id:'email',label:'Email (needed for Google sign-in to attendance)',type:'email',max:120},
     {id:'password',label:'Password',type:'password',reqNew:true,max:128},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']).map(function(role){return [role,roleLabel(role)]})}},
+    {id:'alsoDoctor',label:'Also a doctor',type:'check',hint:'Shows in doctor lists, Consultation Fees and doctor incentives. Access stays as per the role.',showIf:{field:'role',notIn:DOCTOR_ROLES}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:10},
     {id:'status',label:'Status',type:'select',noBlank:true,def:'Active',options:function(){return ['Active','Inactive']}},
     {id:'signature',label:'Signature (printed on prescriptions)',type:'image'}],
-  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return roleLabel(r.role)}},{h:'Branch',text:function(r){return branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
+  cols:[{h:'Name',text:function(r){return r.name}},{h:'User ID',text:function(r){return r.userId||''}},{h:'Email',text:function(r){return r.email||''}},{h:'Role',text:function(r){return roleLabel(r.role)+(r.alsoDoctor&&DOCTOR_ROLES.indexOf(r.role)<0?' + Doctor':'')}},{h:'Branch',text:function(r){return branchNames(r.branchIds)}},{h:'Signature',text:function(r){return r.signature&&r.signature.data?'Yes':''},html:function(r){return r.signature&&r.signature.data?'<img src="'+r.signature.data+'" alt="Signature" style="height:28px;max-width:110px;object-fit:contain;display:block">':'<span class="sub">—</span>'}},{h:'Phone',text:function(r){return r.phone||''}},{h:'Status',text:function(r){return r.status||'Active'}},
     {h:'Services performed',num:true,text:function(r){return String(userLineCount(r.id,'performedBy'))}},{h:'Referrals',num:true,text:function(r){return String(userLineCount(r.id,'referredBy'))}}],
   /* starts on the branch chosen at the top right; "All branches" shows everyone. HR keeps its own branch scope, so it starts on all.
      Someone with access to one branch only (e.g. a Branch Admin) gets no filter: the list stays on that branch. */
@@ -4322,7 +4328,7 @@ function apList(){
    Stored as conFee on the doctor's user record. Blank = the "Consultation" procedure's price.
    ========================================================= */
 var cfF={q:''},cfDraft={}; /* typed but unsaved fees by user id, kept while the search changes */
-function cfDoctors(){return S.users.filter(function(u){return DOCTOR_ROLES.indexOf(u.role)>=0}).sort(function(a,b){return byText(a.name,b.name)})}
+function cfDoctors(){return S.users.filter(isDocUser).sort(function(a,b){return byText(a.name,b.name)})}
 SECTIONS['ae-con-fees']={
   mount:function(){
     work.innerHTML=head('Consultation Fees',canEdit()?'<button class="btn primary w" id="cf-save">Save fees</button>':'')+
@@ -4337,7 +4343,7 @@ SECTIONS['ae-con-fees']={
     if(!ready()){b.innerHTML=loadingHTML();return}
     var p=conFeeProc(),std=p?(+p.price||0):0,q=norm(cfF.q);
     var list=cfDoctors().filter(function(u){return !q||norm(u.name).indexOf(q)>=0});
-    if(!cfDoctors().length){b.innerHTML='<div class="empty"><strong>No doctors yet</strong>Add users with the Consultant/Doctor or Therapist role in Users.</div>';return}
+    if(!cfDoctors().length){b.innerHTML='<div class="empty"><strong>No doctors yet</strong>Add users with the Consultant/Doctor or Therapist role in Users, or tick "Also a doctor" on another user.</div>';return}
     b.innerHTML='<p class="sub" style="margin:0 0 10px">Fee before GST, same in every branch. Leave blank to use the standard Consultation price'+(p?' ('+money(std)+' from Procedures)':'')+'.</p>'+
       '<div class="tbl"><table id="cf-tbl"><thead><tr><th>Doctor</th><th>Role</th><th>Branch</th><th class="num">Consultation fee (₹)</th></tr></thead><tbody>'+
       list.map(function(u){var f=docFee(u),lock=!canEdit()||u.assignmentReadOnly;return '<tr><td>'+esc(u.name)+(u.status==='Inactive'?' <span class="sub">(inactive)</span>':'')+'</td><td>'+esc(roleLabel(u.role))+'</td><td>'+esc(branchNames(u.branchIds))+'</td><td class="num">'+
@@ -4389,7 +4395,7 @@ SECTIONS['ae-appointments']={
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
-    var sf=$('#ap-staff',work); if(sf) sf.innerHTML=optList([['','All doctors']].concat((function(){var used={};(S.aeAppts||[]).forEach(function(a){apStaff(a).forEach(function(u){used[u]=1})});return S.users.filter(function(u){return DOCTOR_ROLES.indexOf(u.role)>=0||used[u.id]||u.id===apF.staff}).sort(function(x,y){return byText(x.name,y.name)}).map(function(u){return [u.id,u.name]})})()),apF.staff);
+    var sf=$('#ap-staff',work); if(sf) sf.innerHTML=optList([['','All doctors']].concat((function(){var used={};(S.aeAppts||[]).forEach(function(a){apStaff(a).forEach(function(u){used[u]=1})});return S.users.filter(function(u){return isDocUser(u)||used[u.id]||u.id===apF.staff}).sort(function(x,y){return byText(x.name,y.name)}).map(function(u){return [u.id,u.name]})})()),apF.staff);
     if(!ready()){b.innerHTML=loadingHTML();return}
     var list=apList(), html='';
     if(!(S.aeAppts||[]).length){b.innerHTML=html+'<div class="empty"><strong>No appointments yet</strong>Book a consultation or a procedure with New appointment.</div>';return}
