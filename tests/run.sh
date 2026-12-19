@@ -62,3 +62,4 @@ node tests/save_error_browser.cjs
 node tests/returns_browser.cjs
 node tests/con_fees_browser.cjs
 node tests/con_followup_browser.cjs
+node tests/proc_delete_cancelled_browser.cjs
