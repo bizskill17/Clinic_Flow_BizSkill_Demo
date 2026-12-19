@@ -61,7 +61,7 @@ function hrIncIsConsultation(array $line,array $procs): bool {
 
 // Rows of one month: each row is one person's share of one bill line or upfront-billed session.
 function hrIncRows(PDO $p,array $settings,string $month,callable $branchOk): array {
- $users=[];foreach(hrIncDocs($p,'spa_users') as $id=>$u)$users[$id]=['name'=>$u['name']??$u['userId']??$id,'role'=>$u['role']??''];
+ $users=[];foreach(hrIncDocs($p,'spa_users') as $id=>$u)$users[$id]=['name'=>$u['name']??$u['userId']??$id,'role'=>$u['role']??'','rateRole'=>!empty($u['alsoDoctor'])&&!in_array($u['role']??'',['Consultant/Doctor','Therapist'],true)?'Consultant/Doctor':($u['role']??'')]; /* "Also a doctor" earns the doctor rates */
  $inv=hrIncDocs($p,'ae_invoices');$ses=hrIncDocs($p,'ae_sessions');$cons=hrIncDocs($p,'ae_consultations');$procs=hrIncDocs($p,'ae_procedures');
  $billedSes=[];$upfront=[];
  foreach($inv as $v)foreach($v['lines']??[] as $l){
@@ -74,7 +74,7 @@ function hrIncRows(PDO $p,array $settings,string $month,callable $branchOk): arr
  $add=function(array $base,array $ids,string $kind,string $branch,float $amount) use (&$rows,$users,$settings){
   $ids=array_values(array_unique(array_filter(array_map('strval',$ids))));$n=count($ids);if(!$n||$amount<=0)return;
   foreach($ids as $uid){
-   $u=$users[$uid]??['name'=>$uid,'role'=>''];$pct=hrIncRate($settings,$u['role'],$branch,$kind);$share=round($amount/$n,2);
+   $u=$users[$uid]??['name'=>$uid,'role'=>'','rateRole'=>''];$pct=hrIncRate($settings,$u['rateRole'],$branch,$kind);$share=round($amount/$n,2);
    if($pct<=0)continue;
    $rows[]=$base+['userId'=>$uid,'name'=>$u['name'],'role'=>$u['role'],'type'=>['con'=>'Consultation','exec'=>'Execution','sale'=>'Sale'][$kind],'branchId'=>$branch,'base'=>round($amount,2),'sharedWith'=>$n,'share'=>$share,'pct'=>$pct,'incentive'=>round($share*$pct/100,2)];
   }

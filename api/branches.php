@@ -56,7 +56,7 @@ function branchUserVisible(array $actor, array $target, string $bid): bool {
     if (admin($actor)) return true;
     if (admin($target)) return true;
     /* Doctors and therapists of every branch can be booked in appointments. */
-    if (in_array($target['role'] ?? '',['Consultant/Doctor','Therapist'],true)) return true;
+    if (in_array($target['role'] ?? '',['Consultant/Doctor','Therapist'],true) || !empty($target['alsoDoctor'])) return true;
     $ids=branchUserIds($target);
     return in_array($bid,$ids,true);
 }
@@ -294,7 +294,7 @@ function branchReadRecord(PDO $p,array $u,string $c,string $id,array $d,string $
             /* Keep the person's real branch: doctors, therapists and admins of other branches are
                visible for appointments, and must not look like staff of the current branch. */
             $real=branchUserIds($d);
-            $d=array_intersect_key($d,array_flip(['id','name','role','status','signature','conFee']));
+            $d=array_intersect_key($d,array_flip(['id','name','role','status','signature','conFee','alsoDoctor']));
             $d['branchIds']=$real;$d['assignmentReadOnly']=true;
         }
         if(isset($d['access'])&&!is_array($d['access']))$d['access']=[];
