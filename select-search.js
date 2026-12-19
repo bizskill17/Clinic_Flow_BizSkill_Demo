@@ -36,7 +36,7 @@
     '[data-branch-select]','select[name=reportBranch]','#branch-dash-filter','#dr-branch','#c-br','#branch-dialog #branch','#cf-branch','#mf-branchIds','#branch-status',
     '#sf-gst','.it-gst','.pl-gst','#af-ogst','.al-gst','#qf-ogst','.ql-gst','#ex-gst','#mf-gst','#mf-gstPct',
     '[data-sp-mode]','#rf-mode','#ms-mode','#cb-mode','#sp-mode','#es-mode','#ex-mode','#vp-mode','#r-mode',
-    '#i-status','#i-red-status','#mm-red-status','#r-status','#tr-st','#ap-status','.ap-st','#cf-status','#ai-st','#mm-st','#cb-st','#wl-st','#ex-fs','#mf-status',
+    '#i-status','[id$=-red-status]','[id$=-cancel-status]','#r-status','#tr-st','#ap-status','.ap-st','#cf-status','#ai-st','#mm-st','#cb-st','#wl-st','#ex-fs','#mf-status',
     '#pi-show','#ss-show','#ls-show','#pt','#ap-type','#apf-type',
     '#cf-gender','#cf-marital','#cf-wa','#cf-obtype','.cm-dose','.sm-dose','.cm-food','.sm-food',
     '#mf-validityUnit','#mf-billing','#mf-unit','#mf-role','#mf-visible','#mf-subvOn',
