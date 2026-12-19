@@ -264,7 +264,10 @@ function branchDeletionGuard(PDO $p, array $u, string $c, string $id): void {
         $q=$p->prepare('SELECT collection,id,data FROM docs WHERE data LIKE ?');$q->execute(['%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$id).'%']);
         foreach ($q as $r) {
             if ($r['collection']===$c && $r['id']===$id) continue;
-            if (branchScoped($r['collection']) && str_contains($r['data'],'"'.$id.'"')) throw new DomainException('This master is used in branch records. Set its status to Inactive instead.');
+            if (!branchScoped($r['collection']) || !str_contains($r['data'],'"'.$id.'"')) continue;
+            /* PKJ 19 Dec 2026: a procedure used only on cancelled records can be deleted; they keep their own name and amount */
+            if ($c==='ae_procedures' && !empty(json_decode($r['data'],true)['cancelled'])) continue;
+            throw new DomainException('This master is used in branch records. Set its status to Inactive instead.');
         }
     }
 }
