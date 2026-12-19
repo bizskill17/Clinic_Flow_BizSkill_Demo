@@ -4,13 +4,13 @@
 <base href="/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link id="company-favicon" rel="icon" href="data:,">
+<link id="company-favicon" rel="icon" href="/favicon.png?v=1" type="image/png">
+<link rel="icon" href="/favicon.ico?v=1" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1">
 <script>
-window.setCompanyTabBrand=function(name,src){
+/* Tab title follows the business name; the tab icon is the clinic logo mark (favicon.png), which stays readable at 16px. */
+window.setCompanyTabBrand=function(name){
   document.title=name||'Clinic Management System';
-  var icon=document.getElementById('company-favicon');
-  var next=src||'data:,';
-  if(icon&&icon.getAttribute('href')!==next)icon.setAttribute('href',next);
 };
 </script>
 
