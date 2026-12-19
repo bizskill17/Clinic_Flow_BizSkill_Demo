@@ -30,7 +30,7 @@ const BASE='http://127.0.0.1:8099';
  await page.locator('tr',{hasText:'pc-cancelled'}).getByRole('button',{name:'Delete'}).click();
  await page.locator('.modal').getByRole('button',{name:'Delete',exact:true}).click();
  await page.locator('#toast',{hasText:'Procedure deleted'}).waitFor({timeout:5000});
- assert.equal(await page.locator('tr',{hasText:'pc-cancelled'}).count(),0);
+ await page.locator('tr',{hasText:'pc-cancelled'}).waitFor({state:'detached',timeout:5000});
  // a live record still blocks it
  assert.match(await del('ae_procedures','pc-live'),/^403 .*used in branch records/);
  assert.deepEqual(errors,[]);
