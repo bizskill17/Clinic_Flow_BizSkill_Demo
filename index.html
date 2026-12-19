@@ -1655,6 +1655,8 @@ function errText(e){
   if(code==='invalid_argument'){ setReadOnly(); return 'You do not have permission to change records here.'; }
   if(e&&/^Only Admin|^Cancelled records/.test(e.message||''))return e.message;
   if(code==='quota_exceeded') return 'Storage is full. Delete old records to make room.';
+  /* a plain Error carries the server's own reason (e.g. "This master is used in branch records..."); network failures are TypeErrors */
+  if(e&&e.constructor===Error&&e.message&&!/^(Database request failed|Request failed)\.$/.test(e.message))return e.message;
   return 'Could not save. Check your connection and try again.';
 }
 function put(kind,obj){
