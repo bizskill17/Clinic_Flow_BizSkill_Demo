@@ -4344,8 +4344,7 @@ SECTIONS['ae-con-fees']={
     var p=conFeeProc(),std=p?(+p.price||0):0,q=norm(cfF.q);
     var list=cfDoctors().filter(function(u){return !q||norm(u.name).indexOf(q)>=0});
     if(!cfDoctors().length){b.innerHTML='<div class="empty"><strong>No doctors yet</strong>Add users with the Consultant/Doctor or Therapist role in Users, or tick "Also a doctor" on another user.</div>';return}
-    b.innerHTML='<p class="sub" style="margin:0 0 10px">Fee before GST, same in every branch. Leave blank to use the standard Consultation price'+(p?' ('+money(std)+' from Procedures)':'')+'.</p>'+
-      '<div class="tbl"><table id="cf-tbl"><thead><tr><th>Doctor</th><th>Role</th><th>Branch</th><th class="num">Consultation fee (₹)</th></tr></thead><tbody>'+
+    b.innerHTML='<div class="tbl"><table id="cf-tbl"><thead><tr><th>Doctor</th><th>Role</th><th>Branch</th><th class="num">Consultation fee (₹)</th></tr></thead><tbody>'+
       list.map(function(u){var f=docFee(u),lock=!canEdit()||u.assignmentReadOnly;return '<tr><td>'+esc(u.name)+(u.status==='Inactive'?' <span class="sub">(inactive)</span>':'')+'</td><td>'+esc(roleLabel(u.role))+'</td><td>'+esc(branchNames(u.branchIds))+'</td><td class="num">'+
         (lock?(f==null?'<span class="sub">Standard</span>':money(f)):'<input type="number" min="0" step="0.01" data-cf="'+esc(u.id)+'" value="'+esc(u.id in cfDraft?cfDraft[u.id]:(f==null?'':String(f)))+'" placeholder="'+esc(String(std))+'" aria-label="Consultation fee for '+esc(u.name)+'" style="width:130px;text-align:right">')+'</td></tr>'}).join('')+
       (list.length?'':'<tr><td colspan="4" class="sub">No doctor matches the search.</td></tr>')+
