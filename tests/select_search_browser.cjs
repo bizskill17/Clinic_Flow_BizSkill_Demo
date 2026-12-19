@@ -71,6 +71,12 @@ const SHOTS=process.env.CF_SHOTS||'';
  await plain('#pl-gst-0');
  await page.goto(BASE+'/aesthetics/expenses');await ready();
  await plain('#ex-fs');await plain('#ex-fd');await plain('[data-branch-select]');
+ // The All / Cancelled Status filter on list pages stays plain
+ await page.goto(BASE+'/aesthetics/quotations');await ready();
+ await plain('#qt-cancel-status');
+ if(SHOTS)await page.screenshot({path:SHOTS+'/4-quotations-status-plain.png',clip:{x:0,y:0,width:1440,height:420}});
+ await page.goto(BASE+'/aesthetics/consultations');await ready();
+ await plain('#cn-cancel-status');
  await page.goto(BASE+'/organization/dashboard');await ready();
  await plain('#branch-dash-filter');
  await page.goto(BASE+'/aesthetics/clients');await ready();
