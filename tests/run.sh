@@ -58,6 +58,7 @@ node tests/purchase_free_disc_browser.cjs
 node tests/row_clear_browser.cjs
 node tests/select_search_browser.cjs
 node tests/daily_report_browser.cjs
+node tests/proc_delete_browser.cjs
 node tests/save_error_browser.cjs
 node tests/returns_browser.cjs
 node tests/con_fees_browser.cjs

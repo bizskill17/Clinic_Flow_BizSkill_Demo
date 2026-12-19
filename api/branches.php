@@ -260,7 +260,8 @@ function branchDeletionGuard(PDO $p, array $u, string $c, string $id): void {
     if ($c==='branches') throw new DomainException('Deactivate a branch instead of deleting its history.');
     if ($c==='spa_users' && $id===($u['id'] ?? '')) throw new DomainException('You cannot delete your own account.');
     if (!branchScoped($c) && !admin($u) && $c!=='spa_users') throw new DomainException('Only Main Admin can delete shared master records.');
-    if (in_array($c,['ph_items','spa_clients','ph_suppliers','exp_vendors','ae_procedures','spa_services','spa_users'],true)) {
+    /* ae_procedures: PKJ (19 Dec 2026) wants used procedures deletable; bills, sessions and quotations keep their own copy of the name and price */
+    if (in_array($c,['ph_items','spa_clients','ph_suppliers','exp_vendors','spa_services','spa_users'],true)) {
         $q=$p->prepare('SELECT collection,id,data FROM docs WHERE data LIKE ?');$q->execute(['%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$id).'%']);
         foreach ($q as $r) {
             if ($r['collection']===$c && $r['id']===$id) continue;

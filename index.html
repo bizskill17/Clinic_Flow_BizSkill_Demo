@@ -3108,7 +3108,7 @@ function simpleMaster(cfg){
       $$('[data-del]',b).forEach(function(x){x.onclick=function(){
         var r=findIn(cfg.kind,x.dataset.del); if(!r) return;
         var used=cfg.usage(r); if(used){toast(used);return}
-        confirmBox('Delete '+cfg.singular+'?','Delete '+r.name+'? This can’t be undone.','Delete',function(){remove(cfg.kind,r.id).then(function(){toast(cfg.singularCap+' deleted');return refreshHRUsers()}).catch(function(e){toast(errText(e))})});
+        confirmBox('Delete '+cfg.singular+'?','Delete '+r.name+'? '+(cfg.delNote?cfg.delNote(r):'')+'This can’t be undone.','Delete',function(){remove(cfg.kind,r.id).then(function(){toast(cfg.singularCap+' deleted');return refreshHRUsers()}).catch(function(e){toast(errText(e))})});
       }});
     }
   };
@@ -4273,7 +4273,10 @@ SECTIONS['ae-proc-master']=simpleMaster({
     if(o.sac&&!/^\d{4,8}$/.test(o.sac)) return 'SAC code should be 4 to 8 digits.';
     return dupName('aeProcs',o,id)?'A procedure with this name already exists.':'';
   },
-  usage:function(r){var n=activeVouchers('aeCons').filter(function(c){return (c.procs||[]).some(function(p){return p.procId===r.id})}).length+activeVouchers('aeQuotes').filter(function(q){return (q.lines||[]).some(function(l){return l.procId===r.id})}).length;return n?r.name+' is used in '+n+' consultation'+(n===1?'':'s')+' or quotation'+(n===1?'':'s')+', so it can’t be deleted. Set it to Inactive instead.':''}
+  /* used procedures can be deleted (PKJ, 19 Dec 2026): consultations, quotations, sessions and bills keep their own copy of the name and price */
+  usage:function(){return ''},
+  delNote:function(r){var has=function(l){return l&&l.procId===r.id},n=S.aeCons.filter(function(c){return (c.procs||[]).some(has)}).length+S.aeQuotes.filter(function(q){return (q.lines||[]).some(has)}).length+S.aeSessions.filter(function(x){return x.procId===r.id}).length+S.aeInvoices.filter(function(v){return (v.lines||[]).some(has)}).length;
+    return n?'It is used on '+n+' consultation'+(n===1?'':'s')+', quotation'+(n===1?'':'s')+', session'+(n===1?'':'s')+' or bill'+(n===1?'':'s')+'. They keep its name and amounts. ':''}
 });
 
 /* =========================================================
