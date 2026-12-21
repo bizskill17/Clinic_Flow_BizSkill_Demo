@@ -3266,7 +3266,7 @@ SECTIONS.users=simpleMaster({
   emptyText:'Add your staff. They appear in Performed by and Referred by on the Invoice Form.',
   fields:[{id:'name',label:'Full name',req:true,max:80},
     {id:'userId',label:'User ID',req:true,max:40},
-    {id:'email',label:'Email (needed for Google sign-in to attendance)',type:'email',max:120},
+    {id:'email',label:'Email',type:'email',max:120},
     {id:'password',label:'Password',type:'password',reqNew:true,max:128},
     {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']).map(function(role){return [role,roleLabel(role)]})}},
     {id:'alsoDoctor',label:'Also a doctor',type:'check',hint:'Shows in doctor lists, Consultation Fees and doctor incentives. Access stays as per the role.',showIf:{field:'role',notIn:DOCTOR_ROLES}},
