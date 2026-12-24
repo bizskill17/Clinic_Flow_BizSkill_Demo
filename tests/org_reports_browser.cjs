@@ -45,7 +45,8 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  await page.goto('http://127.0.0.1:8099/organization/dashboard');
  await page.locator('#branch-reports').click();await page.waitForURL('**/organization/reports');
  assert.equal(await page.locator('#branch-overview').isHidden(),true);
- await page.reload();await page.locator('#rp-body .dr-cards').waitFor();
+ await page.locator('#dr-body .dr-cards').waitFor();
+ await page.locator('[data-rp-tab="gst"]').click();await page.reload();await page.locator('#rp-body .dr-cards').waitFor();
  const set=async(id,v)=>{await page.locator(id).fill(v);await page.locator(id).dispatchEvent('change')};
  await page.locator('#rp-branch').selectOption('rpt');await set('#rp-from',D(1));await set('#rp-to',D(N));
  const tab=async t=>{await page.locator('[data-rp-tab="'+t+'"]').click();await page.locator('#rp-body .dr-cards').waitFor()};
