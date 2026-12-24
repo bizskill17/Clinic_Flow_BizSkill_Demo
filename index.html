@@ -9247,7 +9247,8 @@ function rpCash(F){
   rpBranches(F.bid).forEach(function(b){
     var mine=rpCashEntries().filter(function(e){return e.branchId===b.id}),op=mine.find(function(e){return e.type==='Opening cash'}),start=op?op.date:'';
     if(!op)noOpen.push(b.name);
-    if(op&&(!F.to||op.date<=F.to))opening+=+op.amount||0;
+    /* counted at the start of its day: part of the opening balance unless the report starts earlier */
+    if(op&&(!F.to||op.date<=F.to)){if(!F.from||op.date<=F.from)opening+=+op.amount||0;else rows.push({branch:b.name,date:op.date,no:'',name:'',info:op.type+(op.note?' · '+op.note:''),amt:r2(op.amount),entry:op.id,first:1})}
     var add=function(d,no,name,info,amt,entry){if(!amt||(start&&(d||'')<start)||(F.to&&(d||'')>F.to))return;if(F.from&&(d||'')<F.from){opening+=amt;return}rows.push({branch:b.name,date:d||'',no:no||'',name:name||'',info:info,amt:r2(amt),entry:entry})};
     mine.forEach(function(e){if(e!==op)add(e.date,'','',e.type+(e.note?' · '+e.note:''),(e.type==='Bank deposit'?-1:1)*(+e.amount||0),e.id)});
     rpWith(b,F.to,function(){
@@ -9256,7 +9257,7 @@ function rpCash(F){
       [['vpays','Vendor payment','vendorName'],['phPays','Supplier payment','supplierName'],['refunds','Refund to client','clientName']].forEach(function(p){activeVouchers(p[0]).filter(function(x){return x.mode==='Cash'}).forEach(function(x){add(x.date,x.no,x[p[2]],p[1],-(+x.amount||0))})});
     })});
   opening=r2(opening);
-  rows.sort(function(a,b){return a.date.localeCompare(b.date)||(b.amt>0)-(a.amt>0)||byText(a.branch,b.branch)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})});
+  rows.sort(function(a,b){return a.date.localeCompare(b.date)||(b.first||0)-(a.first||0)||(b.amt>0)-(a.amt>0)||byText(a.branch,b.branch)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})});
   var bal=opening,inn=r2(rows.reduce(function(n,x){return n+Math.max(0,x.amt)},0)),out=r2(rows.reduce(function(n,x){return n+Math.max(0,-x.amt)},0));
   var many=!F.bid&&BRANCH_DASH.branches.length>1,lead=many?['Branch']:[],n=lead.length+4,first=(many?['']:[]).concat([F.from?fmtDate(F.from):'','','','Opening balance','','',opening]);
   R.cards=[['Opening balance',opening,'wallet','--m0',null,noOpen.length?'Opening cash not entered'+(many?' for '+noOpen.length+' branch'+(noOpen.length===1?'':'es'):''):''],['Cash in',inn,'collected','--m5'],['Cash out',out,'expenses','--m3'],['Closing balance',r2(opening+inn-out),'cash','--m12']];

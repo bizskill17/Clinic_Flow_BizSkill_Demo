@@ -82,6 +82,9 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  assert.equal((await row('cash-book','Bank deposit')).pop(),rs(2940));
  // the next days start from the closing balance
  await set('#rp-from',D(11));assert.deepEqual(await cards(),[rs(4820),rs(1120),rs(3000),rs(2940)]);await set('#rp-from',D(1));
+ // a report that starts before the opening cash shows it on its own date
+ await set('#rp-from',OLD);assert.deepEqual(await cards(),[rs(0),rs(7120),rs(4180),rs(2940)]);
+ assert.deepEqual(await row('cash-book','Opening cash'),[dmy(D(1)),'','','Opening cash',rs(1000),'',rs(1000)]);await set('#rp-from',D(1));
  await cash('Opening cash',D(1),'1500');assert.equal((await cards())[0],rs(1500),'opening cash is changed, not added twice');
  await shot('4-petty-cash');
  await page.locator('[data-rp-entry]').first().click();await page.locator('.modal [data-del]').click();await page.locator('.modal [data-yes]').click();
