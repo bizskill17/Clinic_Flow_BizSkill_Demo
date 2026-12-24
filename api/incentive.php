@@ -1,7 +1,7 @@
 <?php
 // Staff incentives, worked out from Aesthetics invoices and sessions. Nothing is stored per bill:
 // the report is recalculated from live records, so cancelled invoices and sessions drop out on their own.
-const HR_INC_ROLES=['Consultant/Doctor','Therapist','Aesthetics','Front Desk','Admin','Branch Admin','Manager','HR','Pharmacy','Housekeeping'];
+const HR_INC_ROLES=['Consultant/Doctor','Therapist','Aesthetics','Front Desk','Admin','Branch Admin','Manager','HR','Pharmacy','Housekeeping','Accountant'];
 const HR_INC_KINDS=['con','exec','sale'];
 
 function hrIncDefaults(): array {

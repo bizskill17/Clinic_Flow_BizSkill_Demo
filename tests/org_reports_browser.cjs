@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-/* Organization › Reports (PKJ, 24 Dec 2026): GST, employee sales, accrual sale, petty cash, package liability, targets.
+/* Accounts › Reports (PKJ, 24 Dec 2026): GST, employee sales, accrual sale, petty cash, package liability, targets.
    Everything is in its own branch and in last month, so records of the other tests don't count. */
 const SHOTS=process.env.CF_SHOTS||'';
 const now=new Date(Date.now()+5.5*36e5),ym=n=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+n,1)).toISOString().slice(0,7);
@@ -42,9 +42,9 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  await ok('spa_receipts','rpr5',{date:D(3),clientId:'rpc5',clientName:'Esha',aeInvId:'rpi2',amount:1000,mode:'UPI'});
  await ok('ae_sessions','rpse9',{date:D(9),clientId:'rpc5',clientName:'Esha',quoteId:'rpq2',quoteLineId:'b',procName:'Peel'});
 
- await page.goto('http://127.0.0.1:8099/organization/dashboard');
- await page.locator('#branch-reports').click();await page.waitForURL('**/organization/reports');
- assert.equal(await page.locator('#branch-overview').isHidden(),true);
+ // the old address opens it in Accounts
+ await page.goto('http://127.0.0.1:8099/organization/reports');await page.waitForURL('**/accounts');
+ assert.equal(await page.locator('#view-org').isHidden(),true);
  await page.locator('#dr-body .dr-cards').waitFor();
  await page.locator('[data-rp-tab="gst"]').click();await page.reload();await page.locator('#rp-body .dr-cards').waitFor();
  const set=async(id,v)=>{await page.locator(id).fill(v);await page.locator(id).dispatchEvent('change')};
@@ -114,7 +114,7 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  await page.locator('#rp-who').evaluate(e=>{e.value='rpstaff';e.dispatchEvent(new Event('change',{bubbles:true}))});
  assert.equal((await foot('tg-day'))[2],rs(10000));
  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#rp-export').click()]);
- assert.equal(dl.suggestedFilename(),'Organization-Daily-Target-vs-Achievement-Report-Report-Branch.csv');
+ assert.equal(dl.suggestedFilename(),'Accounts-Daily-Target-vs-Achievement-Report-Report-Branch.csv');
  assert.match(require('fs').readFileSync(await dl.path(),'utf8'),/Target of,Riya Sales/);
  // the page opens whichever of its two requests answers last
  for(const slow of ['bootstrap','branch_dashboard']){
@@ -128,15 +128,50 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  // saving a branch rebuilds the Organization pages with the new branch list, and Reports still opens
  await page.goto('http://127.0.0.1:8099/aesthetics/branches');await page.locator('[data-branch-edit="rpt"]').click();
  await page.locator('#branch-name').fill('Report Branch Two');await page.locator('#branch-form [type=submit]').click();await page.locator('#branch-form').waitFor({state:'detached'});
- await page.locator('#back-home-aes').click();await page.locator('#btn-org').click();await page.locator('#branch-reports').click();
+ await page.locator('#back-home-aes').click();await page.locator('#btn-acc').click();
  await tab('gst');assert.equal(await page.locator('#rp-branch option[value="rpt"]').textContent(),'Report Branch Two');
  await page.locator('[data-rp-tab="day"]').click();await page.locator('#dr-body .dr-cards').waitFor();
  assert.equal(await page.locator('#dr-branch option[value="rpt"]').textContent(),'Report Branch Two');
- // Main Admin only
- const ba=await signIn(await browser.newContext(),'branchadmin');
- for(const c of ['sales_targets','cash_entries']){assert.match(await post(ba,'main',c,'x',{amount:1}),/Not permitted/);
-  assert.equal(await ba.evaluate(async c=>(await fetch('/api/index.php?collection='+c,{headers:{'X-Clinic-Branch':'main'}})).status,c),403)}
+ // Accountant: tile, every branch, opening cash and bank deposits, no targets, no salaries
+ await page.goto('http://127.0.0.1:8099/aesthetics/users');await page.getByRole('button',{name:'Add user',exact:true}).click();
+ assert.ok((await page.locator('#mf-role option').allTextContents()).includes('Accountant'));
+ await page.locator('.modal [data-x], .modal [data-close]').first().click().catch(()=>{});
+ await save('main','spa_users','rpacct',{name:'Asha Accounts',userId:'rpacct',role:'Accountant',status:'Active',password:'ClinicTest-Only-123',branchIds:['main']});
+ await save('main','spa_users','rpba',{name:'Bipul Branch',userId:'rpba',role:'Branch Admin',status:'Active',password:'ClinicTest-Only-123',branchIds:['rpt']});
+ await ok('exp_expenses','rpsal',{date:D(7),catName:'Salaries',adminOnly:true,amount:9999,tax:0,total:9999,paidNow:true,mode:'Cash'});
+ const tiles=p=>p.locator('#view-home .dept:visible').evaluateAll(n=>n.map(x=>x.dataset.name));
+ const role=async(user)=>{const p=await signIn(await browser.newContext({viewport:{width:1440,height:1000}}),user);const t=await tiles(p);
+  if(SHOTS)await p.screenshot({path:SHOTS+'/home-'+user+'.png'});
+  await p.goto('http://127.0.0.1:8099/organization/daily-report');await p.waitForURL('**/accounts');await p.locator('#dr-body .dr-cards').waitFor();
+  const o={p,t,put:async(id,v)=>{await p.locator(id).fill(v);await p.locator(id).dispatchEvent('change')},open:async k=>{await p.locator('[data-rp-tab="'+k+'"]').click();await p.locator('#rp-body .dr-cards').waitFor()},cards:()=>p.locator('#rp-body [data-rp-card] strong').allTextContents()};return o};
+ const ac=await role('rpacct');
+ assert.deepEqual(ac.t,['HR','Accounts']);
+ if(SHOTS)await ac.p.screenshot({path:SHOTS+'/accountant-daily.png'});
+ assert.deepEqual((await ac.p.locator('#dr-branch option').allTextContents()).sort(),(await page.evaluate(async()=>(await (await fetch('/api/index.php',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"branch_context"}'})).json()).branches.map(b=>b.name))).concat('All Branches').sort());
+ await ac.open('gst');await ac.p.locator('#rp-branch').selectOption('rpt');await ac.put('#rp-from',D(1));await ac.put('#rp-to',D(N));
+ assert.deepEqual(await ac.cards(),[rs(13900),rs(1908),rs(240),rs(1668)],'same figures as the Super Admin');
+ await ac.open('staff');assert.equal(await ac.p.locator('[data-rp-sec="staff"] tbody tr',{hasText:'Riya Sales'}).count(),1);
+ await ac.open('cash');assert.match(await ac.p.locator('.dr-sub').last().textContent(),/Admin-only expenses are not included/);assert.doesNotMatch(await ac.p.locator('#rp-body').textContent(),/Salaries|9,999/);
+ await ac.p.locator('#rp-cash').click();assert.deepEqual(await ac.p.locator('#ce-type option').allTextContents(),['Opening cash','Bank deposit']);
+ await ac.p.locator('#ce-type').selectOption('Bank deposit');await ac.p.locator('#ce-amt').fill('250');
+ await ac.p.locator('#ce-date').fill(D(1));await ac.p.locator('.modal [type=submit]').click();assert.match(await ac.p.locator('.modal .err').textContent(),/Only Admin can enter a back date/);
+ const today=now.toISOString().slice(0,10);await ac.p.locator('#ce-date').fill(today);await ac.p.locator('.modal [type=submit]').click();await ac.p.locator('#ce-amt').waitFor({state:'detached'});
+ await ac.put('#rp-to',today);await ac.p.locator('[data-rp-entry]').last().click();assert.equal(await ac.p.locator('.modal [data-del]').count(),0);await ac.p.locator('#ce-amt').fill('260');await ac.p.locator('.modal [type=submit]').click();await ac.p.locator('#ce-amt').waitFor({state:'detached'});
+ if(SHOTS)await ac.p.screenshot({path:SHOTS+'/accountant-petty-cash.png'});
+ await ac.open('target');assert.equal(await ac.p.locator('#rp-targets').isVisible(),false);
+ await ac.p.reload();await ac.p.locator('#rp-body .dr-cards').waitFor();
+ // Branch Admin: the own branch only, nothing to enter
+ const ba=await role('rpba');assert.ok(ba.t.includes('Accounts')&&!ba.t.includes('Organization'));
+ for(const id of ['#dr-branch','#rp-branch']){assert.deepEqual(await ba.p.locator(id+' option').allTextContents(),['Report Branch Two']);assert.equal(await ba.p.locator(id).isDisabled(),true)}
+ await ba.open('gst');await ba.put('#rp-from',D(1));await ba.put('#rp-to',D(N));
+ assert.deepEqual(await ba.cards(),[rs(13900),rs(1908),rs(240),rs(1668)]);
+ if(SHOTS)await ba.p.screenshot({path:SHOTS+'/branch-admin-gst.png'});
+ await ba.open('cash');await ba.put('#rp-to',today);assert.equal(await ba.p.locator('#rp-cash').isVisible(),false);assert.equal(await ba.p.locator('[data-rp-entry]').count(),0);
+ assert.match(await ba.p.locator('[data-rp-sec="cash-book"]').textContent(),/Bank deposit/);
+ await ba.open('target');assert.equal(await ba.p.locator('#rp-targets').isVisible(),false);await ba.p.locator('#rp-month').selectOption(M);assert.equal((await ba.cards())[0],rs(N*1000));
+ for(const t of ['staff','accrual','liability','daily']){await ba.open(t);assert.equal((await ba.cards()).length,4,t)}
+ assert.equal(await ba.p.locator('#rp-export').isVisible(),true);
  assert.deepEqual(errors,[]);
  await browser.close();
- console.log('organization reports ok');
+ console.log('reports ok');
 })().catch(e=>{console.error(e);process.exit(1)});

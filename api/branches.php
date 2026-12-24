@@ -12,6 +12,11 @@ function branchScoped(string $c): bool {
 }
 function branchOf(array $d): string { return (string)($d['branchId'] ?? DEFAULT_BRANCH); }
 function branchAdmin(array $u): bool { return ($u['role'] ?? '') === 'Branch Admin'; }
+/* Accounts > Reports (PKJ, 24 Dec 2026): Super Admin and Accountant see every branch, Branch Admin only the assigned one. */
+function accountant(array $u): bool { return ($u['role'] ?? '') === 'Accountant'; }
+function reportsUser(array $u): bool { return admin($u) || accountant($u) || branchAdmin($u); }
+/* Roles only the Super Admin gives, changes or removes: they reach beyond one branch's department staff. */
+const BRANCH_TOP_ROLES = ['Admin','Manager','Branch Admin','Accountant'];
 function branchEditors(array $u): bool { return admin($u) || branchAdmin($u); }
 function branchUserIds(array $u): array {
     // Only absent assignments use the legacy branch. An explicit empty list grants nothing.
@@ -85,8 +90,8 @@ function branchValidateUser(PDO $p, array $actor, array $d, array $old): void {
     foreach ($ids as $id) if (!branchRaw($p,'branches',$id)) throw new DomainException('Choose an existing branch.');
     if (!admin($actor)) {
         if (!branchAdmin($actor)) throw new DomainException('Only Admin or Branch Admin can manage users.');
-        if (in_array($d['role'] ?? '',['Admin','Manager','Branch Admin'],true) ||
-            in_array($old['role'] ?? '',['Admin','Manager','Branch Admin'],true) ||
+        if (in_array($d['role'] ?? '',BRANCH_TOP_ROLES,true) ||
+            in_array($old['role'] ?? '',BRANCH_TOP_ROLES,true) ||
             array_diff($ids,branchUserIds($actor)) || ($old && array_diff(branchUserIds($old),branchUserIds($actor))))
             throw new DomainException('You can manage department users only within your assigned branches.');
     }
@@ -195,6 +200,7 @@ function branchPrepareSave(PDO $p, string $c, string $id, array $d, array $old, 
         if (!$old) branchAllocateNumber($p,$c,$d,$bid);
         else { if (isset($old['seq'])) $d['seq']=$old['seq']; if (isset($old['no'])) $d['no']=$old['no']; }
     }
+    if ($c==='cash_entries') cashEntryCheck($p,$actor,$id,$d,$old);
     if ($c==='branches') { if (!admin($actor)) throw new DomainException('Only Main Admin can manage branches.'); branchValidateMaster($p,$id,$d,$old); }
     if ($c==='spa_users') { if ($old) $old['id']=$id; branchValidateUser($p,$actor,$d,$old); $d['branchIds']=branchUserIds($d); }
     $fields=branchOpeningFields($c);
@@ -290,7 +296,7 @@ function branchReadRecord(PDO $p,array $u,string $c,string $id,array $d,string $
     if(in_array($c,['exp_expenses','exp_vendor_payments'],true)&&!expVisible($u,$d))return null;
     if($c==='spa_users'){
         unset($d['passwordHash'],$d['mustChangePassword']);
-        if(!manager($u)||(branchAdmin($u)&&(admin($d)||array_diff(branchUserIds($d),branchUserIds($u))))){
+        if(!manager($u)||(branchAdmin($u)&&(admin($d)||accountant($d)||array_diff(branchUserIds($d),branchUserIds($u))))){
             /* Keep the person's real branch: doctors, therapists and admins of other branches are
                visible for appointments, and must not look like staff of the current branch. */
             $real=branchUserIds($d);
@@ -316,4 +322,56 @@ function branchStartupData(PDO $p,array $u,array $cols,string $bid): array {
         if($record!==null)$out[$c]['records'][]=$record;
     }
     return ['branchId'=>$bid,'collections'=>$out];
+}
+
+/* Everything the Organization dashboard and Accounts > Reports calculate from. The Super Admin gets all records.
+   Accountant and Branch Admin get only their branches, without admin-only expenses (e.g. salaries) and without medical notes. */
+function branchReportData(PDO $p,array $u,array $cols): array {
+    $full=admin($u);
+    $rows=array_values(array_filter(branchRows($p),fn($b)=>$full||accountant($u)||branchAllowed($p,$u,$b['id'])));
+    $ids=array_map('strval',array_column($rows,'id'));$skip=['spa_users','wa_log','wa_inbox'];
+    if(!$full)$skip=array_merge($skip,['branches','ae_consents']);
+    $visit=['id','no','seq','date','branchId','cancelled','status','createdAt','clientId','clientName'];
+    $keep=['spa_clients'=>['id','name','createdAt','openingBal','obType','branchOpenings'],
+        'ae_consultations'=>array_merge($visit,['doctor','staffIds']),
+        'ae_appointments'=>array_merge($visit,['quoteId','quoteLineId']),
+        'ae_sessions'=>array_merge($visit,['quoteId','quoteLineId','apptId','procId','procName','units'])];
+    $staff=[];$own=[];$all=[];$hidden=[];
+    foreach($p->query("SELECT id,data FROM docs WHERE collection='spa_users'") as $r){
+        $d=json_decode($r['data'],true)?:[];
+        $mine=(bool)array_intersect(branchUserIds($d),$ids);if($mine)$own[$r['id']]=true;
+        /* admins and doctors of other branches can be on this branch's bills: their names, not their targets */
+        if($full||$mine||admin($d)||in_array($d['role']??'',['Consultant/Doctor','Therapist'],true)||!empty($d['alsoDoctor']))$staff[$r['id']]=['id'=>$r['id'],'name'=>$d['name']??'','role'=>$d['role']??'','status'=>$d['status']??'Active','branchIds'=>branchUserIds($d)];
+    }
+    foreach($p->query('SELECT collection,id,data FROM docs ORDER BY updated_at ASC') as $r){
+        $c=$r['collection'];if(!in_array($c,$cols,true)||in_array($c,$skip,true))continue;
+        $d=json_decode($r['data'],true)?:[];$d['id']=$r['id'];
+        if(!$full){
+            if((branchScoped($c)||$c==='cash_entries')&&!in_array(branchOf($d),$ids,true))continue;
+            if(in_array($c,['exp_expenses','exp_vendor_payments'],true)&&!empty($d['adminOnly'])){if(empty($d['cancelled']))$hidden[branchOf($d)]=true;continue;}
+            if($c==='sales_targets'){
+                $d['branches']=(object)array_intersect_key((array)($d['branches']??[]),array_flip($ids));
+                $d['staff']=(object)array_intersect_key((array)($d['staff']??[]),$own);
+            }
+            /* opening balances and opening stock of other branches; the plain fields are the main branch's */
+            if($fields=branchOpeningFields($c)){
+                if(isset($d['branchOpenings']))$d['branchOpenings']=(object)array_intersect_key((array)$d['branchOpenings'],array_flip($ids));
+                if(!in_array(DEFAULT_BRANCH,$ids,true))foreach($fields as $f)unset($d[$f]);
+            }
+            if(isset($keep[$c]))$d=array_intersect_key($d,array_flip($keep[$c]));
+        }
+        $all[$c][]=$d;
+    }
+    return ['branches'=>branchSortByClients($p,$rows),'collections'=>$all,'staff'=>array_values($staff),'hiddenCosts'=>array_keys($hidden)];
+}
+/* Opening cash, cash added and bank deposits of the cash book. The Accountant enters opening cash and bank deposits only. */
+function cashEntryCheck(PDO $p,array $actor,string $id,array $d,array $old): void {
+    $type=(string)($d['type']??'');$bid=(string)($d['branchId']??'');$date=(string)($d['date']??'');
+    if(!in_array($type,['Opening cash','Cash added','Bank deposit'],true)||($type==='Opening cash')!==($id==='open-'.$bid))throw new DomainException('Choose a valid type of cash entry.');
+    if($bid===''||!branchRaw($p,'branches',$bid))throw new DomainException('Choose an existing branch.');
+    if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)||!is_numeric($d['amount']??null)||(float)$d['amount']<0)throw new DomainException('Enter the date and the amount.');
+    if($old&&(($old['type']??'')!==$type||(string)($old['branchId']??'')!==$bid))throw new DomainException('The branch and type of a cash entry can’t be changed.');
+    if(admin($actor))return;
+    if($type==='Cash added')throw new DomainException('Only Admin can enter cash added.');
+    if($date!==($old['date']??'')&&$date<(new DateTime('now',new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'))throw new DomainException('Only Admin can enter a back date. Please use today’s date.');
 }

@@ -491,7 +491,7 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
   <main id="organization-content" aria-label="Organization dashboard"></main>
 </div>
 
-<!-- Accounts: blank for now (PKJ, 24 Dec 2026) -->
+<!-- Accounts: the Reports page (PKJ, 24 Dec 2026) -->
 <div class="wrap wide" id="view-acc" hidden>
   <header><div class="dept-title"><span class="icon" style="background:var(--m12-soft);color:var(--m12)" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M13.5 11c0 2-1.6 3-4.5 3l4 4M9 7c2.9 0 4.5 1.3 4.5 4"/></svg></span>Accounts</div><button class="back" id="back-home-acc" type="button">← All departments</button></header>
   <main id="accounts-content" aria-label="Accounts"></main>
@@ -1613,6 +1613,9 @@ var COL={branches:'branches',refunds:'spa_refunds',clients:'spa_clients',service
 var DB=null, storeMode='connecting', readOnly=false, bannerMsg='';
 var CURRENT_USER=null;
 function isAdmin(){return !!CURRENT_USER&&CURRENT_USER.role==='Admin'}
+/* Accounts › Reports: Super Admin and Accountant for every branch, Branch Admin for the own branch (the server limits the data) */
+function isAccountant(){return !!CURRENT_USER&&CURRENT_USER.role==='Accountant'}
+function reportsUser(){return isAdmin()||isAccountant()||!!CURRENT_USER&&CURRENT_USER.role==='Branch Admin'}
 function canEdit(){return !readOnly&&(isAdmin()||!!CURRENT_USER&&CURRENT_USER.role==='Branch Admin')}
 
 function ready(){return storeMode==='local'||Object.keys(loaded).every(function(k){return loaded[k]})}
@@ -1652,6 +1655,7 @@ function authCall(action,data){
 function permittedKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return Object.keys(COL).filter(function(k){return k!=='waInbox'});
   var common=['branches','clients','cities','states','users','business','waLog','expCats','vendors','expenses','vpays','refunds','emiLenders','emiPlans','emiSettles'];
+  if(CURRENT_USER.role==='Accountant')return ['branches','business'];
   if(CURRENT_USER.role==='Spa')return common.concat(['services','invoices','receipts','categories','phItems','deptOpen','deptUsage','memPlans','members','redemptions','clubPlans','clubs']);
   if(isDoctor())return ['branches','clients','cities','states','users','business','phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeConsents','aeLineEv','invoices','receipts','phMoves','phReceipts','aeInvoices','refunds'];
   if(aesRole(CURRENT_USER.role))return common.concat(CURRENT_USER.role==='Front Desk'?['receipts']:[],['phItems','aeCats','aeProcs','aeAppts','aeCons','aeQuotes','aeSessions','aeInvoices','aeConsents','aeLineEv','deptOpen','deptUsage']);
@@ -3316,7 +3320,7 @@ SECTIONS.users=simpleMaster({
     {id:'userId',label:'User ID',req:true,max:40},
     {id:'email',label:'Email',type:'email',max:120},
     {id:'password',label:'Password',type:'password',reqNew:true,max:128},
-    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']).map(function(role){return [role,roleLabel(role)]})}},
+    {id:'role',label:'Role',type:'select',req:true,placeholder:function(){return 'Select a role'},options:function(){return (isAdmin()?['Admin','Branch Admin','Accountant','HR','Aesthetics','Consultant/Doctor']:['HR','Aesthetics','Consultant/Doctor']).concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']).map(function(role){return [role,roleLabel(role)]})}},
     {id:'alsoDoctor',label:'Also a doctor',type:'check',hint:'Shows in doctor lists, Consultation Fees and doctor incentives. Access stays as per the role.',showIf:{field:'role',notIn:DOCTOR_ROLES}},
     {id:'branchIds',label:'Branch',type:'branchSelect',req:true,options:function(){return BRANCHES.filter(function(b){return b.status==='Active'}).map(function(b){return [b.id,b.name]})}},
     {id:'phone',label:'Phone',max:10},
@@ -7224,7 +7228,7 @@ var IMP={
   cities:{title:'Cities',file:'cities',prefix:'ci',key:function(o){return norm(o.name)+'|'+o.stateId},keyLabel:'name and state',cols:[{k:'name',h:'City name',req:1,ex:'Guwahati'},{k:'stateId',h:'State',t:'ref',ref:'states',req:1,ex:'Assam'}]},
   users:{title:'Users',file:'users',prefix:'u',key:function(o){return norm(o.userId)},keyLabel:'User ID',single:true,
     cols:[{k:'name',h:'Full name',req:1,ex:'Dr Pankaj Jain'},{k:'userId',h:'User ID',req:1,ex:'DR001'},{k:'email',h:'Email',t:'email',ex:'pankaj@example.com'},{k:'password',h:'Temporary password',t:'password',ex:'Welcome@123'},
-      {k:'role',h:'Role',req:1,t:'choice',ch:['Admin','HR','Aesthetics','Consultant/Doctor'].concat(SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping']),ex:'Aesthetics'},{k:'branchIds',h:'Branch',t:'branch',ex:'Main Branch'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
+      {k:'role',h:'Role',req:1,t:'choice',ch:function(){return (isAdmin()?['Admin','Accountant']:[]).concat(['HR','Aesthetics','Consultant/Doctor'],SPA_ON?['Spa']:[],['Pharmacy','Therapist','Front Desk','Housekeeping'])},ex:'Aesthetics'},{k:'branchIds',h:'Branch',t:'branch',ex:'Main Branch'},{k:'phone',h:'Phone',t:'phone',ex:'9800000000'},{k:'status',h:'Status',t:'choice',ch:['Active','Inactive'],def:'Active',ex:'Active'}]},
   phCats:{title:'Item Categories',file:'item-categories',prefix:'pc',key:function(o){return norm(o.name)},keyLabel:'name',cols:[{k:'name',h:'Category name',req:1,ex:'Tablets'}]},
   phItems:{title:'Items',file:'items',prefix:'pi',key:function(o){return norm(o.name)},keyLabel:'name',
     cols:[{k:'name',h:'Item name',req:1,ex:'Paracetamol 500mg'},{k:'categoryId',h:'Category',t:'ref',ref:'phCats',ex:'Tablets'},{k:'unit',h:'Unit',t:'choice',ch:function(){return PH_UNITS},def:'Strip',ex:'Strip'},{k:'secQty',h:'Secondary qty per unit',t:'int',ex:'10'},
@@ -8719,10 +8723,10 @@ var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',acc:'accoun
 var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Salary Slips':'salary-slips','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
 var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-con-fees':'consultation-fees','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
-function routePath(view,key){if(view==='home')return '/';if(view==='acc')return '/accounts';if(view==='org')return '/organization/'+(ORG_PAGE==='reports'?'reports':'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
+function routePath(view,key){if(view==='home')return '/';if(view==='acc')return '/accounts';if(view==='org')return '/organization/dashboard';if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
 function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
 function allowedMenu(view,key){var nav=$('#nav-'+view);if(!nav||!SECTIONS[key])return false;return Array.from(nav.querySelectorAll('.mi[data-key]')).some(function(b){return b.dataset.key===key&&!b.closest('li').hidden;});}
-function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};if(view==='acc')return {view:parts[1]?'home':'acc'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view,key:'dashboard'}:slug==='daily-report'?{view:view,key:'daily'}:slug==='reports'?{view:view,key:'reports'}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
+function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});/* Reports moved from Organization to Accounts (PKJ, 24 Dec 2026): the old addresses still open it */if((view==='org'||view==='acc')&&(parts[1]==='reports'||parts[1]==='daily-report')&&parts.length===2)return allowedDept('acc')?{view:'acc',key:parts[1]==='reports'?'reports':'daily'}:{view:'home'};if(!view||parts.length>2||!allowedDept(view))return {view:'home'};if(view==='acc')return parts[1]?{view:'home'}:{view:'acc',key:'reports'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view,key:'dashboard'}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
 function openRoute(){var r=readRoute();routeReplacing=true;try{show(r.view,r.tab?{tab:r.tab}:undefined,r.key);}finally{routeReplacing=false;}}
 window.addEventListener('popstate',function(){if(CURRENT_USER&&ACTIVE_BRANCH&&!$('#auth-overlay'))openRoute();});
 function show(view,hrResume,targetKey){
@@ -8730,10 +8734,10 @@ function show(view,hrResume,targetKey){
   if(view==='spa'&&!SPA_ON)view='home';
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
-  if(view==='org'){if(targetKey==='daily')rpTab('day');ORG_PAGE=targetKey==='daily'||targetKey==='reports'?'reports':'dashboard';orgPage()}
+  if(view==='acc'){if(targetKey==='daily')rpTab('day');drawReports()}
   if(view==='home'||view==='org'||view==='acc')writeRoute(routePath(view));
   if(view==='hr'){hrResume=hrResume||{tab:'Dashboard'};writeRoute(routePath('hr',hrResume.tab));}
-  if(view==='org'&&isAdmin())loadBranchDashboard();
+  if(view==='org'||view==='acc')loadBranchDashboard();
   if(view==='hr'&&allowedDept('hr')){dept='hr';current='hr';$$('.work').forEach(function(w){w.innerHTML=''});var settings={};var labels={'users':'Users'};$$('#aes-settings-sub .mi[data-key]').forEach(function(b){if(!b.closest('li').hidden&&labels[b.dataset.key])settings[labels[b.dataset.key]]=b.dataset.key});ClinicHR.mount({settings:settings,activate:function(key){work=$('#work-hr');current='hr';if(key&&Object.values(settings).includes(key)){go(key)}},resume:hrResume,navigate:function(tab,replace){if(curView==='hr')writeRoute(routePath('hr',tab),replace)},call:authCall,logout:logoutApp,user:CURRENT_USER,branch:ACTIVE_BRANCH,branches:BRANCHES,modal:openModal,close:closeModal,confirm:confirmBox,salaryPdf:salaryPdf,toast:toast,closeNav:function(){setNav(false)},revealMenu:revealActiveMenu,userCard:document.querySelector('.sidebar-user')?.outerHTML||''});}
   if(document.body.classList.contains('nav-open'))setNav(false);
   Object.keys(VIEWS).forEach(function(k){VIEWS[k].hidden=k!==view});
@@ -8773,13 +8777,13 @@ $$('.mgroup').forEach(function(t){var sub=$('#'+t.getAttribute('aria-controls'))
 
 function roleKeys(){
   if(!CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin')return null;
-  if(CURRENT_USER.role==='HR'||CURRENT_USER.role==='Housekeeping')return [];
+  if(CURRENT_USER.role==='HR'||CURRENT_USER.role==='Housekeeping'||isAccountant())return [];
   if(CURRENT_USER.role==='Spa')return ['dashboard','spa-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','services','categories','mem-plans','club-plans','cities','states','invoice-form','invoices','packages','clubs','receipts','outstanding','spa-inventory'];
   if(isDoctor()){return ['ae-pending','ae-appointments','ae-consultations'].concat(DOC_VIEWS.map(function(v){return v[0]}))}
   if(aesRole(CURRENT_USER.role))return ['ae-dashboard','ae-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ae-proc-master','ae-appointments','ae-consultations','ae-quotations','ae-sessions','ae-procedures','ae-invoices','ae-receipts','ae-outstanding','ae-inventory','ae-work-report'].concat(CURRENT_USER.role==='Front Desk'?['emi-finance']:[]);
   return ['ph-dashboard','ph-pending','clients','exp-cats','vendors','expenses','vendor-pay','exp-report','vendor-payable','cities','states','ph-items','ph-item-categories','ph-suppliers','ph-item-in','ph-item-issue','ph-transfers','ph-receipts','ph-sup-pay','ph-outstanding','ph-payable','ph-inventory','ph-low-stock'];
 }
-function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org'||d==='acc')return isAdmin();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((aesRole(CURRENT_USER.role)||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
+function allowedDept(d){if(d==='hr')return !!CURRENT_USER;if(d==='org')return isAdmin();if(d==='acc')return reportsUser();if(d==='spa'&&!SPA_ON)return false;return !CURRENT_USER||CURRENT_USER.role==='Admin'||CURRENT_USER.role==='Manager'||CURRENT_USER.role==='Branch Admin'||(CURRENT_USER.role==='Spa'&&d==='spa')||((aesRole(CURRENT_USER.role)||CURRENT_USER.role==='Consultant/Doctor')&&d==='aes')||(CURRENT_USER.role==='Pharmacy'&&d==='pha')}
 function applyRoleUI(){
   var keys=roleKeys();
   $$('.dept').forEach(function(b){b.hidden=!allowedDept(b.id==='btn-spa'?'spa':b.id==='btn-aes'?'aes':b.id==='btn-hr'?'hr':b.id==='btn-org'?'org':b.id==='btn-acc'?'acc':'pha')});
@@ -8828,8 +8832,8 @@ function resumeApp(){
   if(st&&st.branch!==ACTIVE_BRANCH)return false;
   if(!st||st.user!==(CURRENT_USER.id||CURRENT_USER.userId||CURRENT_USER.name)) return false;
   if(st.view==='home'){show('home');return true}
-  if(st.view==='acc'&&allowedDept('acc')){show('acc');return true}
-  if(st.view==='org'&&isAdmin()){show('org',undefined,readRoute().key);return true}
+  if(st.view==='acc'&&allowedDept('acc')){show('acc',undefined,readRoute().key);return true}
+  if(st.view==='org'&&isAdmin()){show('org');return true}
   if(st.view==='hr'&&allowedDept('hr')){show('hr',st.hr);return true}
   if(['spa','aes','pha'].indexOf(st.view)<0||!allowedDept(st.view)) return false;
   var btn=$('#nav-'+st.view+' .mi[data-key="'+st.key+'"]'), ok=st.key&&SECTIONS[st.key]&&btn&&!btn.closest('li').hidden;
@@ -8849,7 +8853,7 @@ function startAppCore(){loadCompanyBrand();applyRoleUI();$("#home-user-avatar").
 /* Branch context is fixed for every request in this tab. Switching reloads all data and drafts. */
 var BRANCHES=[], ACTIVE_BRANCH='', BRANCH_DASH=null, BRANCH_DASH_LOADING=false, POST_BOOT_STARTED=false;
 function finishBoot(){
-  if((ready()||storeMode==='error')&&(curView!=='org'||!isAdmin()||!BRANCH_DASH_LOADING)){
+  if((ready()||storeMode==='error')&&(curView!=='org'&&curView!=='acc'||!BRANCH_DASH_LOADING)){
     requestAnimationFrame(function(){document.documentElement.classList.remove('booting','resuming');if(storeMode==='live'&&!POST_BOOT_STARTED){POST_BOOT_STARTED=true;setTimeout(function(){waLoadStatus().then(function(){scheduleRefresh();setTimeout(waPoll,4000)})},300)}});
   }
 }
@@ -8883,25 +8887,25 @@ function mountBranchSelectors(){
     var host=document.getElementById('organization-content');
     if(host&&!document.getElementById('branch-overview')){
       var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview dr';
-      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-reports">Reports</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
+      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
       host.appendChild(dash);
-      rpMount(host);
-      document.getElementById('branch-reports').onclick=function(){show('org',undefined,'reports')};
-      orgPage();
       ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
       if(curView==='org')loadBranchDashboard();
     }
   }
+  if(reportsUser())rpMount(document.getElementById('accounts-content'));
 }
 function branchProjection(c,d,id){
   var o=Object.assign({},d),fs={ph_items:['openingQty','openingRate'],spa_clients:['openingBal','obType'],ph_suppliers:['openingBal'],exp_vendors:['openingBal']}[c]||[];
   fs.forEach(function(f){var m=d.branchOpenings&&d.branchOpenings[id];o[f]=m&&m[f]!=null?m[f]:(id==='main'?(d[f]||0):(f==='obType'?'Receivable':0))});delete o.branchOpenings;return o;
 }
 function branchIsScoped(c){return ['spa_invoices','spa_receipts','ph_moves','ph_receipts','ae_appointments','ae_consultations','ae_quotations','ae_sessions','ae_invoices','ae_consents','ae_line_events','dept_openings','dept_usage','spa_memberships','spa_redemptions','ph_supplier_payments','spa_mships','exp_expenses','exp_vendor_payments','spa_refunds','wa_log','wa_inbox','emi_settlements'].indexOf(c)>=0}
+/* one request serves both pages; only the open one is drawn */
 function loadBranchDashboard(){
-  var el=document.getElementById('branch-dash-body');if(!el)return;document.getElementById('branch-kpi').innerHTML='';el.innerHTML=loadingHTML();
+  var org=curView==='org',el=document.getElementById(org?'branch-dash-body':'rp-body');if(!el)return;
+  if(org){document.getElementById('branch-kpi').innerHTML='';el.innerHTML=loadingHTML()}
   BRANCH_DASH_LOADING=true;
-  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;drawBranchDashboard();drawDailyReport();drawReports()}).catch(function(e){el.textContent=e.message;var r=document.getElementById('rp-body');if(r)r.textContent=e.message}).finally(function(){BRANCH_DASH_LOADING=false;finishBoot()});
+  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;if(curView==='org')drawBranchDashboard();else if(curView==='acc'){rpFillBranches();drawDailyReport();drawReports()}}).catch(function(e){el.textContent=e.message;if(!org)document.getElementById('dr-body').textContent=e.message}).finally(function(){BRANCH_DASH_LOADING=false;finishBoot()});
 }
 function branchDashboardMetrics(branch,from,to,want){
   var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id}).map(function(d){return branchProjection(c,d,branch.id)})});
@@ -8943,20 +8947,17 @@ function branchDashOpen(key,title,isMoney){
    Pick a branch and a date (or a date range). No Print button and a plain Branch list (PKJ, 18 Dec 2026). Shows billed, collected, due and expenses,
    then medicine-wise pharmacy sales, doctor-wise consultations, treatment-wise billing,
    collection by payment mode, expenses by category and cash in hand.
-   Uses the all-branches data the Organization page already loads (BRANCH_DASH). */
-var DR={rep:null}, ORG_PAGE='dashboard';
-/* Organization has two pages: the dashboard and Reports. Daily Report is the first report there (PKJ, 24 Dec 2026); /organization/daily-report still opens it */
-function orgPage(){[['dashboard','branch-overview'],['reports','org-reports']].forEach(function(p){var e=document.getElementById(p[1]);if(e)e.hidden=ORG_PAGE!==p[0]});drawReports();window.scrollTo(0,0)}
+   Uses the branch data that Accounts › Reports loads (BRANCH_DASH). */
+var DR={rep:null};
 function drMount(host){
   if(document.getElementById('daily-report'))return;
   var t=todayStr(),sec=document.createElement('div');sec.id='daily-report';
-  sec.innerHTML='<div class="toolbar branch-toolbar"><div class="field"><label for="dr-branch">Branch</label><select id="dr-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
+  sec.innerHTML='<div class="toolbar branch-toolbar"><div class="field"><label for="dr-branch">Branch</label><select id="dr-branch"></select></div>'+
     '<div class="field"><label for="dr-from">From</label><input type="date" id="dr-from" value="'+t+'"></div><div class="field"><label for="dr-to">To</label><input type="date" id="dr-to" value="'+t+'"></div>'+
-    '<div class="actions"><button class="btn" id="dr-back">← Dashboard</button><button class="btn" id="dr-export">Export CSV</button></div></div>'+
+    '<div class="actions"><button class="btn" id="dr-export">Export CSV</button></div></div>'+
     '<div id="dr-body" aria-live="polite">'+loadingHTML()+'</div>';
   host.appendChild(sec);
   ['dr-branch','dr-from','dr-to'].forEach(function(id){document.getElementById(id).onchange=drawDailyReport});
-  document.getElementById('dr-back').onclick=function(){show('org')};
   document.getElementById('dr-export').onclick=drExport;
   if(BRANCH_DASH)drawDailyReport();
 }
@@ -9123,7 +9124,7 @@ function drawDailyReport(){
     if(!b)return '<span class="dr-trend">▲ '+esc(money0(a))+' more'+esc(lbl)+'</span>';
     var pct=Math.round((a-b)/b*100),up=a>b,cls=(up?1:-1)*good>0?'good':'bad';
     return '<span class="dr-trend '+cls+'" title="'+esc(pr.label.charAt(0).toUpperCase()+pr.label.slice(1)+': '+money(b))+'">'+(up?'▲':'▼')+' '+Math.abs(pct)+'%'+esc(lbl)+'</span>'};
-  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(drPeriod(R))+'</p>'+
+  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(drPeriod(R))+rpHidden(R)+'</p>'+
     '<div class="dr-cards">'+cards.map(function(c){return '<div class="dr-card" role="button" tabindex="0" title="Click to see the details" data-dr-kpi="'+c[0]+'" style="--c:var('+c[2]+');--cs:var('+c[2]+'-soft)"><span class="dr-ic">'+drIcon(c[0])+'</span><div><span class="dr-ck">'+c[1]+'</span><strong>'+money(R.sum[c[0]].v)+'</strong>'+trend(c[0],c[3])+'</div></div>'}).join('')+'</div>'+
     '<div class="dr-charts">'+drBars('Top medicines','pill','--m11',T[0].groups,'total',R,'No medicines sold')+drBars('Top treatments','spark','--m2',T[2].groups,'total',R,'No treatments billed')+drDonut(T[3].groups,R)+'</div>'+
     drSection(T[0],R)+drSection(T[1],R)+drSection(T[2],R)+
@@ -9147,7 +9148,7 @@ function drExport(){
   var R=DR.rep.R,T=DR.rep.T,s=R.sum,out=[['Daily Report'],['Branch',drBranchName(R)],['Period',drPeriod(R)],[],['Billed',r2(s.billed.v)],['Collected',r2(s.collected.v)],['Due',r2(s.due.v)],['Expenses',r2(s.expenses.v)]];
   T.forEach(function(t){out.push([],[t.title],t.cols);t.rows.forEach(function(r){out.push(r.map(function(v,i){return t.money.indexOf(i)>=0?r2(v):v}))});out.push(t.foot.map(function(v,i){return t.money.indexOf(i)>=0?r2(v):v}))});
   out.push([],['Cash in hand'],['Cash received',r2(R.cash.inn)],['Cash paid out',r2(R.cash.out)],['Cash in hand from this period',r2(R.cash.inn-R.cash.out)]);
-  saveFile(exportName('Daily Report',{dept:'Organization',branch:drBranchName(R)}),csv(out));
+  saveFile(exportName('Daily Report',{dept:'Accounts',branch:drBranchName(R)}),csv(out));
 }
 function drawBranchDashboard(){
   var el=document.getElementById('branch-dash-body');if(!el||!BRANCH_DASH)return;
@@ -9169,13 +9170,15 @@ function drawBranchDashboard(){
   el.innerHTML=insights+'<div class="panel dr-panel dr-flat"><div class="dr-sum"><span class="dr-ic" style="--c:var(--m0);--cs:var(--m0-soft)">'+drIcon('branch')+'</span><span class="dr-h">Branches</span><span class="dr-tot">'+rows.length+' branch'+(rows.length===1?'':'es')+'</span></div><div class="dr-sbody">'+tbl+'</div></div>';
   el.querySelectorAll('[data-open-branch]').forEach(function(b){b.onclick=function(){if(b.dataset.openBranch===ACTIVE_BRANCH){show('aes');return}sessionStorage.setItem('clinicBranch:'+CURRENT_USER.id,b.dataset.openBranch);sessionStorage.removeItem(RESUME_KEY);location.reload()}});
 }
-/* ---------- Reports (PKJ, 24 Dec 2026): Organization › Reports ----------
+/* ---------- Reports (PKJ, 24 Dec 2026): Accounts › Reports ----------
    GST, employee sales, accrual sale with outstanding, petty cash, package liability, target vs achievement (month and daily).
-   Main Admin only. Works on the all-branches data of the Organization page (BRANCH_DASH), like the Daily Report.
+   Super Admin and Accountant: every branch. Branch Admin: the own branch, view and export only. Works on BRANCH_DASH, like the Daily Report.
    Two small collections belong to this page: sales_targets (one record per month) and cash_entries (opening cash, cash added, bank deposits). */
 var RP={tab:'day',rep:null};
 var RP_TABS=[['day','Daily Report'],['gst','GST'],['staff','Employee Sales'],['accrual','Accrual Sale'],['cash','Petty Cash'],['liability','Package Liability'],['target','Target vs Achievement'],['daily','Daily Target vs Achievement']];
 var RP_CASH_TYPES=['Opening cash','Cash added','Bank deposit'];
+/* what this person may enter: the Accountant opening cash and bank deposits, a Branch Admin nothing (PKJ, 24 Dec 2026) */
+function rpCashTypes(){return isAdmin()?RP_CASH_TYPES:isAccountant()?['Opening cash','Bank deposit']:[]}
 function rpTab(k){RP.tab=k;try{sessionStorage.setItem('orgReport',k)}catch(e){}}
 function rpVal(id){var e=document.getElementById(id);return e?e.value:''}
 function rpMonthName(m){return parseD(m+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
@@ -9186,21 +9189,31 @@ function rpMount(host){
   try{var k=sessionStorage.getItem('orgReport');if(RP_TABS.some(function(x){return x[0]===k}))RP.tab=k}catch(e){}
   var t=todayStr(),sec=document.createElement('section');sec.id='org-reports';sec.className='branch-overview dr';
   sec.innerHTML='<div class="w-head"><h1>Reports</h1></div><div class="rp-tabs" role="group" aria-label="Choose a report">'+RP_TABS.map(function(x){return '<button class="btn" data-rp-tab="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div>'+
-    '<div class="toolbar branch-toolbar" id="rp-tools"><div class="field"><label for="rp-branch">Branch</label><select id="rp-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
+    '<div class="toolbar branch-toolbar" id="rp-tools"><div class="field"><label for="rp-branch">Branch</label><select id="rp-branch"></select></div>'+
     '<div class="field" data-rp-f="range"><label for="rp-from">From</label><input type="date" id="rp-from" value="'+monthStart()+'"></div><div class="field" data-rp-f="range"><label for="rp-to">To</label><input type="date" id="rp-to" value="'+t+'"></div>'+
     '<div class="field" data-rp-f="asof"><label for="rp-asof">As on</label><input type="date" id="rp-asof" value="'+t+'"></div>'+
     '<div class="field" data-rp-f="month"><label for="rp-month">Month</label><select id="rp-month">'+optList(rpMonths(),t.slice(0,7))+'</select></div>'+
     '<div class="field" data-rp-f="who"><label for="rp-who">Target of</label><select id="rp-who"><option value="">Whole branch</option></select></div>'+
-    '<div class="actions"><button class="btn" id="rp-back">← Dashboard</button><button class="btn" id="rp-export">Export CSV</button><button class="btn primary" id="rp-targets">Set targets</button><button class="btn primary" id="rp-cash">Add cash entry</button></div></div>'+
+    '<div class="actions"><button class="btn" id="rp-export">Export CSV</button><button class="btn primary" id="rp-targets">Set targets</button><button class="btn primary" id="rp-cash">Add cash entry</button></div></div>'+
     '<div id="rp-body" aria-live="polite">'+loadingHTML()+'</div>';
-  host.appendChild(sec);drMount(sec);
+  host.appendChild(sec);drMount(sec);rpFillBranches();
   sec.querySelectorAll('[data-rp-tab]').forEach(function(b){b.onclick=function(){rpTab(b.dataset.rpTab);drawReports()}});
   ['rp-branch','rp-from','rp-to','rp-asof','rp-month','rp-who'].forEach(function(id){document.getElementById(id).onchange=drawReports});
-  document.getElementById('rp-back').onclick=function(){show('org')};
   document.getElementById('rp-export').onclick=rpExport;
   document.getElementById('rp-targets').onclick=rpTargetsForm;
   document.getElementById('rp-cash').onclick=function(){rpCashForm(null)};
 }
+/* the branches this person may see come with the data; with only one of them the choice is fixed */
+function rpFillBranches(){
+  var list=(BRANCH_DASH?BRANCH_DASH.branches:BRANCHES).map(function(b){return [b.id,b.name]}),one=BRANCH_DASH?list.length===1:!isAdmin()&&!isAccountant();
+  if(!BRANCH_DASH&&!one)list=[];
+  ['dr-branch','rp-branch'].forEach(function(id){var e=document.getElementById(id),cur=e.value;
+    e.innerHTML=optList(one?list:[['','All Branches']].concat(list),list.some(function(x){return x[0]===cur})?cur:one&&list.length?list[0][0]:'');e.disabled=one;e.title=one?'You see this branch only':''});
+}
+/* people for employee names and targets: the ones of the branches in the data */
+function rpUsers(){return (BRANCH_DASH&&BRANCH_DASH.staff)||[]}
+/* costs only the Super Admin sees (e.g. salaries) are left out for everyone else: say so where they would count */
+function rpHidden(R){var h=(BRANCH_DASH&&BRANCH_DASH.hiddenCosts)||[];return h.some(function(b){return !R.bid||b===R.bid})?' · Admin-only expenses are not included':''}
 /* run fn while S holds one branch's records up to a date */
 function rpWith(branch,to,fn){
   var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id&&(!to||(d.date?d.date<=to:!d.at||istDay(d.at)<=to))}).map(function(d){return branchProjection(c,d,branch.id)})});CLI_IX=null;
@@ -9258,7 +9271,7 @@ function rpGst(F){
 }
 
 /* ----- Employee sales: Aesthetics and Spa bill lines by their "Referred by" staff ----- */
-function rpStaffName(id,fallback){var u=(S.users||[]).find(function(x){return x.id===id});return u?u.name:(fallback||id)}
+function rpStaffName(id,fallback){var u=rpUsers().find(function(x){return x.id===id});return u?u.name:(fallback||id)}
 function rpStaff(F){
   var m={},R=F.R,lines=[];
   rpBranches(F.bid).forEach(function(b){rpWith(b,F.to,function(){rpSaleLines(rpWithin(F.from,F.to)).forEach(function(l){if(l.module!=='Pharmacy')lines.push(Object.assign(l,{branch:b.name}))})})});
@@ -9298,9 +9311,9 @@ function rpCash(F){
     var mine=rpCashEntries().filter(function(e){return e.branchId===b.id}),op=mine.find(function(e){return e.type==='Opening cash'}),start=op?op.date:'';
     if(!op)noOpen.push(b.name);
     /* counted at the start of its day: part of the opening balance unless the report starts earlier */
-    if(op&&(!F.to||op.date<=F.to)){if(!F.from||op.date<=F.from)opening+=+op.amount||0;else rows.push({branch:b.name,date:op.date,no:'',name:'',info:op.type+(op.note?' · '+op.note:''),amt:r2(op.amount),entry:op.id,first:1})}
+    if(op&&(!F.to||op.date<=F.to)){if(!F.from||op.date<=F.from)opening+=+op.amount||0;else rows.push({branch:b.name,date:op.date,no:'',name:'',info:op.type+(op.note?' · '+op.note:''),amt:r2(op.amount),entry:rpCashTypes().indexOf(op.type)>=0?op.id:null,first:1})}
     var add=function(d,no,name,info,amt,entry){if(!amt||(start&&(d||'')<start)||(F.to&&(d||'')>F.to))return;if(F.from&&(d||'')<F.from){opening+=amt;return}rows.push({branch:b.name,date:d||'',no:no||'',name:name||'',info:info,amt:r2(amt),entry:entry})};
-    mine.forEach(function(e){if(e!==op)add(e.date,'','',e.type+(e.note?' · '+e.note:''),(e.type==='Bank deposit'?-1:1)*(+e.amount||0),e.id)});
+    mine.forEach(function(e){if(e!==op)add(e.date,'','',e.type+(e.note?' · '+e.note:''),(e.type==='Bank deposit'?-1:1)*(+e.amount||0),rpCashTypes().indexOf(e.type)>=0?e.id:null)});
     rpWith(b,F.to,function(){
       allReceipts().filter(function(r){return r.mode==='Cash'}).forEach(function(r){add(r.date,r.no,rpClient(r),'Received · '+(r.invoiceNo||r.saleNo||r.aeInvNo||'Advance'),+r.amount||0)});
       activeVouchers('expenses').filter(function(x){return x.paidNow&&x.mode==='Cash'}).forEach(function(x){add(x.date,x.no,x.vendorName||'','Expense · '+(x.catName||'')+(x.note?' · '+x.note:''),-(+x.total||0))});
@@ -9353,7 +9366,7 @@ function rpTarget(F){
   var T=rpTargetDoc(F.month),lines=rpMonthSales(F),R=F.R;
   var row=function(name,t,xs){var a=rpSum(xs,'net');return {name:name,t:+t||0,a:a,entries:xs.map(rpEntry)}};
   var br=rpBranches(F.bid).map(function(b){return row(b.name,(T.branches||{})[b.id],lines.filter(function(l){return l.bid===b.id}))}).filter(function(g){return g.t||g.a||F.bid});
-  var ids={};Object.keys(T.staff||{}).forEach(function(id){var u=(S.users||[]).find(function(x){return x.id===id});if(+T.staff[id]>0&&(!F.bid||(u&&rpUserBranch(u)===F.bid)))ids[id]=''});lines.forEach(function(l){if(l.ref)ids[l.ref]=l.refName});
+  var ids={};Object.keys(T.staff||{}).forEach(function(id){var u=rpUsers().find(function(x){return x.id===id});if(+T.staff[id]>0&&(!F.bid||(u&&rpUserBranch(u)===F.bid)))ids[id]=''});lines.forEach(function(l){if(l.ref)ids[l.ref]=l.refName});
   var st=Object.keys(ids).map(function(id){return row(rpStaffName(id,ids[id]),(T.staff||{})[id],lines.filter(function(l){return l.ref===id}))}).sort(function(a,b){return b.a-a.a||byText(a.name,b.name)});
   var tbl=function(id,short,icon,color,first,empty,gs){var t=rpSum(gs,'t'),a=rpSum(gs,'a');return {id:id,short:short,icon:icon,color:color,title:short,empty:empty,cols:[first,'Target','Achieved','Difference','Achievement'],money:[1,2,3],bar:4,tot:2,groups:gs,
     rows:gs.map(function(g){return [g.name,g.t||'',g.a,g.t?r2(g.a-g.t):'',rpPct(g.a,g.t)]}),foot:['Total',t||'',a,t?r2(a-t):'',rpPct(a,t)]}};
@@ -9391,19 +9404,19 @@ function rpSection(t,R){
 }
 function rpPeriod(F){return RP.tab==='liability'?'As on '+fmtDate(F.to||todayStr()):F.month?rpMonthName(F.month):drPeriod(F)}
 function rpFillWho(bid){
-  var el=document.getElementById('rp-who'),cur=el.value,T=rpTargetDoc(rpVal('rp-month')).staff||{},us=(S.users||[]).filter(function(u){return ((u.status||'Active')==='Active'||+T[u.id]>0)&&(!bid||rpUserBranch(u)===bid)}).sort(function(a,b){return byText(a.name,b.name)});
+  var el=document.getElementById('rp-who'),cur=el.value,T=rpTargetDoc(rpVal('rp-month')).staff||{},us=rpUsers().filter(function(u){return ((u.status||'Active')==='Active'||+T[u.id]>0)&&(!bid||rpUserBranch(u)===bid)}).sort(function(a,b){return byText(a.name,b.name)});
   if(!us.some(function(u){return u.id===cur}))cur='';
   el.innerHTML=optList([['',bid?'Whole branch':'All sales']].concat(us.map(function(u){return [u.id,u.name]})),cur);return cur;
 }
 function drawReports(){
-  var el=document.getElementById('rp-body');if(!el||ORG_PAGE!=='reports')return;
+  var el=document.getElementById('rp-body');if(!el||curView!=='acc')return;
   var tab=RP.tab,kind=tab==='liability'?'asof':tab==='target'||tab==='daily'?'month':'range';
   document.querySelectorAll('[data-rp-tab]').forEach(function(b){var on=b.dataset.rpTab===tab;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',String(on))});
   /* Daily Report brings its own dates and body */
   document.getElementById('daily-report').hidden=tab!=='day';document.getElementById('rp-tools').hidden=el.hidden=tab==='day';
   if(tab==='day'){RP.rep=null;return}
   document.querySelectorAll('[data-rp-f]').forEach(function(f){f.hidden=f.dataset.rpF!==kind&&!(f.dataset.rpF==='who'&&tab==='daily')});
-  document.getElementById('rp-targets').hidden=kind!=='month';document.getElementById('rp-cash').hidden=tab!=='cash';
+  document.getElementById('rp-targets').hidden=kind!=='month'||!isAdmin();document.getElementById('rp-cash').hidden=tab!=='cash'||!rpCashTypes().length;
   RP.rep=null;
   if(!BRANCH_DASH||!ready()){el.innerHTML=loadingHTML();return}
   var F={bid:rpVal('rp-branch'),from:'',to:'',month:'',who:''};
@@ -9412,7 +9425,7 @@ function drawReports(){
   else{F.month=rpVal('rp-month');if(tab==='daily')F.who=rpFillWho(F.bid)}
   var R=F.R={bid:F.bid,from:F.month?F.month+'-01':F.from,to:F.month?F.month+'-'+rpDays(F.month):F.to,cards:[],tables:[]};
   RP_FN[tab](F);RP.rep={F:F,R:R};
-  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(rpPeriod(F))+(F.who?' · '+esc(rpStaffName(F.who)):'')+'</p>'+
+  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(rpPeriod(F))+(F.who?' · '+esc(rpStaffName(F.who)):'')+(tab==='cash'?rpHidden(R):'')+'</p>'+
     '<div class="dr-cards">'+R.cards.map(function(c){return '<div class="dr-card rp-card" data-rp-card style="--c:var('+c[3]+');--cs:var('+c[3]+'-soft)"><span class="dr-ic">'+drIcon(c[2])+'</span><div><span class="dr-ck">'+esc(c[0])+'</span><strong>'+(c[1]==null?'—':c[4]?esc(c[1]):money(c[1]))+'</strong>'+(c[5]?'<span class="dr-trend">'+esc(c[5])+'</span>':'')+'</div></div>'}).join('')+'</div>'+
     R.tables.map(function(t){return rpSection(t,R)}).join('');
   el.querySelectorAll('[data-rp-row]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.rpRow.split(':'),g=R.tables.find(function(t){return t.id===p[0]}).groups[+p[1]];drOpen(g.name,g.entries,R)}});
@@ -9424,7 +9437,7 @@ function rpExport(){
   if(F.who)out.push(['Target of',rpStaffName(F.who)]);out.push([]);
   R.cards.forEach(function(c){out.push([c[0],c[1]==null?'':c[1]])});
   R.tables.forEach(function(t){out.push([],[t.title],t.cols);t.rows.forEach(function(r){out.push(r)});out.push(t.foot)});
-  saveFile(exportName(name,{dept:'Organization',branch:drBranchName(R)}),csv(out));
+  saveFile(exportName(name,{dept:'Accounts',branch:drBranchName(R)}),csv(out));
 }
 /* keep the page's copy of its own two collections in step with the server */
 function rpStore(method,col,id,data){
@@ -9433,7 +9446,7 @@ function rpStore(method,col,id,data){
 function rpTargetsForm(){
   if(!BRANCH_DASH||!ready())return;
   var month=rpVal('rp-month'),T=rpTargetDoc(month),bid=rpVal('rp-branch'),prev=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7)-2,1)).toISOString().slice(0,7),P=rpTargetDoc(prev);
-  var users=(S.users||[]).filter(function(u){return ((u.status||'Active')==='Active'||+(T.staff||{})[u.id]>0)&&(!bid||rpUserBranch(u)===bid)}).sort(function(a,b){return byText(a.name,b.name)}),branches=rpBranches(bid).filter(function(b){return (b.status||'Active')==='Active'||+(T.branches||{})[b.id]>0});
+  var users=rpUsers().filter(function(u){return ((u.status||'Active')==='Active'||+(T.staff||{})[u.id]>0)&&(!bid||rpUserBranch(u)===bid)}).sort(function(a,b){return byText(a.name,b.name)}),branches=rpBranches(bid).filter(function(b){return (b.status||'Active')==='Active'||+(T.branches||{})[b.id]>0});
   var inp=function(kind,id,name,sub,v){return '<tr><td><label for="tg-'+kind+'-'+esc(id)+'"><strong>'+esc(name)+'</strong></label>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</td><td class="num"><input type="number" min="0" step="0.01" inputmode="decimal" id="tg-'+kind+'-'+esc(id)+'" data-tg="'+kind+'" data-id="'+esc(id)+'" value="'+(+v>0?+v:'')+'"></td></tr>'};
   var tbl=function(h,rows){return '<div class="tbl rp-tg"><table><thead><tr><th>'+h+'</th><th class="num">Target before GST (₹)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'};
   var m=openModal('<h2>Targets for '+esc(rpMonthName(month))+'</h2><form novalidate>'+tbl('Branch',branches.map(function(b){return inp('branches',b.id,b.name,'',(T.branches||{})[b.id])}).join(''))+tbl('Employee',users.map(function(u){return inp('staff',u.id,u.name,u.role,(T.staff||{})[u.id])}).join(''))+
@@ -9452,19 +9465,19 @@ function rpCashForm(id){
   var e=id?rpCashEntries().find(function(x){return x.id===id}):null,openOf=function(b){return rpCashEntries().find(function(x){return x.type==='Opening cash'&&x.branchId===b})};
   var bid=e?e.branchId:(rpVal('rp-branch')||ACTIVE_BRANCH);
   var m=openModal('<h2>'+(e?'Change':'Add')+' cash entry</h2><form novalidate><div class="f-grid"><div class="field"><label for="ce-branch">Branch</label><select id="ce-branch"'+(e?' disabled':'')+'>'+optList(BRANCH_DASH.branches.map(function(b){return [b.id,b.name]}),bid)+'</select></div>'+
-    '<div class="field"><label for="ce-type">Type</label><select id="ce-type"'+(e?' disabled':'')+'>'+optList(RP_CASH_TYPES,e?e.type:openOf(bid)?'Bank deposit':'Opening cash')+'</select></div>'+
+    '<div class="field"><label for="ce-type">Type</label><select id="ce-type"'+(e?' disabled':'')+'>'+optList(rpCashTypes(),e?e.type:openOf(bid)?'Bank deposit':'Opening cash')+'</select></div>'+
     '<div class="field"><label for="ce-date">Date</label><input type="date" id="ce-date" value="'+esc(e?e.date:todayStr())+'"></div><div class="field"><label for="ce-amt">Amount <span class="req">*</span></label><input type="number" id="ce-amt" min="0" step="0.01" inputmode="decimal" value="'+(e?+e.amount:'')+'"></div>'+
     '<div class="field span2"><label for="ce-note">Note</label><input type="text" id="ce-note" maxlength="120" autocomplete="off" value="'+esc(e?e.note||'':'')+'"></div></div><p class="hint" id="ce-hint"></p><p class="err" hidden></p>'+
-    '<div class="m-actions">'+(e?'<button type="button" class="btn" data-del>Delete</button>':'')+'<button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save</button></div></form>','--m12',true);
+    '<div class="m-actions">'+(e&&isAdmin()?'<button type="button" class="btn" data-del>Delete</button>':'')+'<button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save</button></div></form>','--m12',true);
   var q=function(s){return m.querySelector(s)},er=q('.err'),fail=function(x){er.textContent=typeof x==='string'?x:errText(x);er.hidden=false};
   /* each branch has one opening cash record: choosing it again edits that record */
   var sync=function(fill){var op=q('#ce-type').value==='Opening cash',o=op&&openOf(q('#ce-branch').value);q('#ce-hint').textContent=op?'Cash counted in hand at the start of this day. The cash book of the branch starts from here.':'';if(fill&&o){q('#ce-date').value=o.date;q('#ce-amt').value=+o.amount;q('#ce-note').value=o.note||''}};
   q('#ce-type').onchange=function(){sync(true)};q('#ce-branch').onchange=function(){sync(true)};sync(!e);
   q('[data-x]').onclick=closeModal;
-  if(e)q('[data-del]').onclick=function(){confirmBox('Delete this cash entry?',e.type+' of '+money(e.amount)+' on '+fmtDate(e.date)+' leaves the cash book.','Delete',function(){return rpStore('DELETE','cash_entries',e.id).then(function(){closeModal();toast('Cash entry deleted.')}).catch(function(x){toast(errText(x))})})};
+  if(e&&isAdmin())q('[data-del]').onclick=function(){confirmBox('Delete this cash entry?',e.type+' of '+money(e.amount)+' on '+fmtDate(e.date)+' leaves the cash book.','Delete',function(){return rpStore('DELETE','cash_entries',e.id).then(function(){closeModal();toast('Cash entry deleted.')}).catch(function(x){toast(errText(x))})})};
   q('form').onsubmit=function(ev){ev.preventDefault();er.hidden=true;
     var type=q('#ce-type').value,b=q('#ce-branch').value,raw=q('#ce-amt').value,amt=r2(raw),date=q('#ce-date').value,old=e||(type==='Opening cash'?openOf(b):null);
-    if(!date)return fail('Choose the date.');if(date>todayStr())return fail('The date can\u2019t be in the future.');if(raw===''||amt<0||(!(amt>0)&&type!=='Opening cash'))return fail('Enter the amount.');
+    if(!date)return fail('Choose the date.');if(date>todayStr())return fail('The date can\u2019t be in the future.');if(!isAdmin()&&date<todayStr()&&date!==(old&&old.date))return fail('Only Admin can enter a back date. Please use today\u2019s date.');if(raw===''||amt<0||(!(amt>0)&&type!=='Opening cash'))return fail('Enter the amount.');
     var d={branchId:b,type:type,date:date,amount:amt,note:q('#ce-note').value.trim(),createdAt:old?old.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),by:CURRENT_USER.name||''},btn=q('[type=submit]');btn.disabled=true;
     rpStore('POST','cash_entries',old?old.id:type==='Opening cash'?'open-'+b:newId('ce'),d).then(function(){closeModal();toast('Cash entry saved.')}).catch(function(x){btn.disabled=false;fail(x)})};
 }

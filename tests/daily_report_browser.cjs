@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-/* Organization › Daily Report (PKJ, 18 Dec 2026): billed, collected, due, expenses; medicine-wise pharmacy sales,
+/* Accounts › Reports › Daily Report (PKJ, 18 and 24 Dec 2026): billed, collected, due, expenses; medicine-wise pharmacy sales,
    doctor-wise consultations, treatment-wise billing, collection by mode, expenses by category, cash in hand. */
 const SHOTS=process.env.CF_SHOTS||'';
 const D='2025-03-10';
@@ -45,31 +45,22 @@ const D='2025-03-10';
  await ok('exp_expenses','drexp1',{date:D,no:'DR-EXP-1',catId:'drcat1',catName:'Tea and snacks',amount:300,tax:0,total:300,paidNow:true,mode:'Cash'});
  await ok('exp_expenses','drexp2',{date:D,no:'DR-EXP-2',catId:'drcat2',catName:'Repairs',amount:1000,tax:0,total:1000,paidNow:false});
 
+ // Reports left the Organization page for Accounts; Daily Report is its first report (PKJ, 24 Dec 2026)
  await page.goto('http://127.0.0.1:8099/organization/dashboard');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
- // the first report of the Reports page (PKJ, 24 Dec 2026); the dashboard has one Reports button
- await page.locator('#daily-report').waitFor({state:'attached'});
- assert.equal(await page.locator('#daily-report').isHidden(),true);
- if(SHOTS){await page.locator('#branch-overview').waitFor();await page.screenshot({path:SHOTS+'/0-button-next-to-branches.png'})}
- assert.equal(await page.locator('#branch-daily-report').count(),0);
- await page.locator('#branch-reports').click();
- await page.waitForURL('**/organization/reports');
- await page.locator('#daily-report').waitFor();
- assert.equal(await page.locator('#branch-overview').isHidden(),true);
- await page.locator('#dr-back').click();await page.waitForURL('**/organization/dashboard');
- assert.equal(await page.locator('#branch-overview').isVisible(),true);
- await page.goBack();await page.waitForURL('**/organization/reports');await page.locator('#daily-report').waitFor();
+ await page.locator('#branch-overview').waitFor();
+ assert.equal(await page.locator('#view-org').getByRole('button',{name:'Reports'}).count(),0);
+ await page.locator('#back-home-org').click();
  // while its data loads, only its own dates show
  await page.route('**/api/index.php',async r=>{if((r.request().postData()||'').includes('branch_dashboard'))await new Promise(f=>setTimeout(f,1500));await r.continue()});
- await page.locator('#dr-back').click();await page.locator('#branch-reports').click();
+ await page.locator('#btn-acc').click();await page.waitForURL('**/accounts');await page.locator('#daily-report').waitFor();
  assert.equal(await page.locator('#rp-tools').isHidden(),true);await page.unroute('**/api/index.php');
  // another report hides it; the old address still opens it, whichever report was open last
  await page.locator('[data-rp-tab="gst"]').click();assert.equal(await page.locator('#daily-report').isHidden(),true);
  await page.goto('http://127.0.0.1:8099/organization/daily-report');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
- await page.locator('#daily-report').waitFor();await page.waitForURL('**/organization/reports');
+ await page.locator('#daily-report').waitFor();await page.waitForURL('**/accounts');
  assert.equal(await page.locator('#rp-tools').isHidden(),true);assert.equal(await page.locator('#rp-body').isHidden(),true);
- assert.equal(await page.locator('#branch-overview').isHidden(),true);
  await page.locator('#dr-from').fill(D);await page.locator('#dr-from').dispatchEvent('change');
  await page.locator('#dr-to').fill(D);await page.locator('#dr-to').dispatchEvent('change');
  await page.locator('#dr-body .dr-cards').waitFor();
@@ -112,7 +103,7 @@ const D='2025-03-10';
  await page.locator('[data-dr-sec="med"] summary').click();
  // CSV export
  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#dr-export').click()]);
- assert.match(dl.suggestedFilename(),/^Organization-Daily-Report-[A-Za-z0-9_-]+\.csv$/);
+ assert.match(dl.suggestedFilename(),/^Accounts-Daily-Report-[A-Za-z0-9_-]+\.csv$/);
  const txt=require('fs').readFileSync(await dl.path(),'utf8');
  assert.match(txt,/Dolo 650,4,120,14\.4,134\.4/);assert.match(txt,/Cash in hand from this period,4700/);
  // a day with nothing shows soft empty notes, and the cards compare with the day before
