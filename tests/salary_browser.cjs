@@ -23,7 +23,8 @@ const assert=require('node:assert/strict');
  const payable=cells.find(t=>/^\d+(\.5)? \/ 28$/.test(t)).split(' / ')[0],pay=cells[cells.indexOf(payable+' / 28')+1].replace(/,/g,'').replace('.00','');
  assert.ok(sheet.includes(pay)&&sheet.includes(payable),'Monthly Sheet '+sheet+' matches slip '+cells);
  assert.match(await row('salnone').innerText(),/Salary Not Set/i);assert.equal(await row('salnone').getByRole('button').count(),0);
- await work.getByRole('button',{name:'Create All Slips',exact:true}).click();await act('salfixed','Edit').waitFor();await idle();
+ /* everyone with a salary has a draft without a create step */
+ assert.equal(await work.getByRole('button',{name:/^Create|Excel|^Delete$/}).count(),0);assert.match(await row('salone').innerText(),/Draft/);
  await act('salfixed','Edit').click();const form=page.locator('#hr-form');await form.locator('[name=bonus]').fill('1000');await form.locator('[name=advance]').fill('2500');await form.locator('[name=otherDed]').fill('100');await form.locator('[name=otherDedLabel]').fill('<b>Uniform</b>');
  assert.equal(await form.locator('[data-net]').innerText(),'₹48,400.00');await form.getByRole('button',{name:'Save',exact:true}).click();await page.locator('#modal').waitFor({state:'hidden'});await idle();
  assert.match(await row('salfixed').innerText(),/48,400\.00/);
@@ -33,6 +34,8 @@ const assert=require('node:assert/strict');
  await act('salfixed','Mark as Paid').click();await form.locator('[name=salaryMode]').selectOption('Cheque');await form.locator('[name=reference]').fill('000123');await form.getByRole('button',{name:'Save',exact:true}).click();await page.locator('#modal').waitFor({state:'hidden'});await idle();
  assert.match(await row('salfixed').innerText(),/Paid/);await act('salfixed','View').click();const view=await page.locator('#modal').innerText();assert.match(view,/<b>Uniform<\/b>/);assert.match(view,/Cheque · 000123/);assert.match(view,/Reopened/);
  await page.getByRole('button',{name:'Undo Paid',exact:true}).click();await form.locator('[name=reason]').fill('Mistake');await form.getByRole('button',{name:'Save',exact:true}).click();await act('salfixed','Mark as Paid').waitFor();await idle();
+ const dl=page.waitForEvent('download');await work.getByRole('button',{name:'Export CSV',exact:true}).click();const file=await dl;assert.equal(file.suggestedFilename(),'HR-Salary-Slips-All-Branches.csv');
+ const csv=require('node:fs').readFileSync(await file.path(),'utf8');assert.match(csv,/^\ufeff"User","Role","Branch","Slip No."/);assert.match(csv,/"salfixed".*"February 2025".*"48400"/);assert.doesNotMatch(csv,/"salnone"/);
  await work.locator('[name=salStatus]').selectOption('Final');assert.equal(await row('salone').count(),0);assert.equal(await row('salfixed').count(),1);await work.locator('[name=salStatus]').selectOption('');
  await month('2025-01');await act('salone','Mark as Paid').waitFor();
  /* Last Working Day is on the user form */

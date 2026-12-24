@@ -1,5 +1,6 @@
 <?php
-// Salary slips (HR > Salary Slips, Main Admin only). A draft is worked out live from attendance, casual leave and
+// Salary slips (HR > Salary Slips, Main Admin only). Everyone with a salary has a draft for each month they worked
+// (PKJ, 24 Dec 2026); it is stored only once something is typed on it or it is finalised. A draft is worked out live from attendance, casual leave and
 // incentives, with the same rules as the Monthly Sheet in hr.js. Finalising stores a locked copy of the figures.
 declare(strict_types=1);
 const HR_SAL_EARN=['bonus'=>'Bonus','otherEarn'=>'Other earning'];
@@ -98,7 +99,7 @@ function hrSalDifference(array $c,array $slip,array $all): float {
 }
 function hrSalRow(PDO $p,array &$c,string $uid,string $month,array $slip,array $all): array {
  $emp=$c['people'][$uid]??[];$locked=hrSalLocked($slip);$month=$slip['month']??$month;
- $row=['userId'=>$uid,'month'=>$month,'id'=>$slip['id']??'','status'=>$slip['status']??'','no'=>$slip['no']??'','history'=>$slip['history']??[],'extras'=>(object)($slip['extras']??[]),'adjustments'=>$slip['adjustments']??[],'payment'=>$slip['payment']??null,
+ $row=['userId'=>$uid,'month'=>$month,'id'=>$slip['id']??hrSalSlipId($uid,$month),'status'=>$slip['status']??(isset($emp['salary'])?'Draft':''),'no'=>$slip['no']??'','history'=>$slip['history']??[],'extras'=>(object)($slip['extras']??[]),'adjustments'=>$slip['adjustments']??[],'payment'=>$slip['payment']??null,
   'salarySet'=>isset($emp['salary']),'missing'=>[],'pendingLeave'=>0,'difference'=>0,'figures'=>null];
  if($locked){$row+=$slip['person'];$row['figures']=$slip['figures'];$row['difference']=hrSalDifference($c,$slip,$all);return $row;}
  $branch=$emp['branchIds'][0]??DEFAULT_BRANCH;
@@ -117,6 +118,15 @@ function hrSalNumber(PDO $p,array $c,string $branch): string {
 // True when the person worked for at least one day of the month.
 function hrSalEmployed(array $emp,string $month): bool {return $emp['joining']<=hrSalMonthEnd($month)&&(empty($emp['leaving'])||$emp['leaving']>=$month.'-01');}
 
+// A stored slip, or the automatic draft behind an id that is not stored yet.
+function hrSalSlip(array $c,array $all,string $id): array {
+ $s=hrFind($all,$id);if($s)return $s;
+ if(preg_match('/^sal-(\d{4}-(?:0[1-9]|1[0-2]))-[0-9a-f]{40}$/D',$id,$m)&&$m[1]<=substr($c['today'],0,7))foreach($c['people'] as $uid=>$emp)if(hrSalSlipId((string)$uid,$m[1])===$id){
+  if(!hrSalEmployed($emp,$m[1])||!isset($emp['salary']))return [];
+  return ['id'=>$id,'userId'=>(string)$uid,'month'=>$m[1],'status'=>'Draft','extras'=>[],'adjustments'=>[],'createdAt'=>hrNow()->format(DATE_ATOM)];
+ }
+ return [];
+}
 function hrSalaryHandle(PDO $p,array $u,array $in,string $op): void {
  if(!admin($u))throw new DomainException('Only Main Admin can work with salary slips.');
  $bid='hr-global';
@@ -135,19 +145,10 @@ function hrSalaryHandle(PDO $p,array $u,array $in,string $op): void {
  $p->beginTransaction();branchWriteLock($p,'hr:global');$c=hrSalContext($p);$all=hrRows($p,'salary',$bid);$now=hrNow()->format(DATE_ATOM);
  $log=fn(array $s,string $action,string $reason='')=>array_merge($s['history']??[],[array_filter(['at'=>$now,'by'=>$u['name']??$u['id'],'action'=>$action,'reason'=>$reason,'net'=>$s['figures']['net']??null],fn($v)=>$v!==''&&$v!==null)]);
  $done=[];
- if($op==='salaryCreate'){
-  $month=hrSalMonth($in['month']??'');if($month>substr($c['today'],0,7))throw new DomainException('Salary slips cannot be made for a future month.');
-  $ids=$in['userIds']??[];if(!is_array($ids)||!$ids||count($ids)>1000)throw new DomainException('Choose whose slip to create.');
-  foreach(array_unique(array_map('strval',$ids)) as $uid){
-   $emp=$c['people'][$uid]??null;if(!$emp||!hrSalEmployed($emp,$month))throw new DomainException('This user did not work in the selected month.');
-   if(!isset($emp['salary']))throw new DomainException('Set a salary for '.$emp['name'].' first.');
-   if(hrFind($all,hrSalSlipId($uid,$month)))continue;
-   $s=['id'=>hrSalSlipId($uid,$month),'userId'=>$uid,'month'=>$month,'status'=>'Draft','extras'=>[],'adjustments'=>[],'createdAt'=>$now];$s['history']=$log($s,'Created');$done[]=hrPut($p,'salary',$bid,$s);
-  }
- }elseif($op==='salaryFinalise'){
+ if($op==='salaryFinalise'){
   $items=$in['items']??[];if(!is_array($items)||!$items||count($items)>1000)throw new DomainException('Choose a slip to finalise.');
   foreach($items as $item){
-   $s=hrFind($all,(string)($item['id']??''));if(!$s||$s['status']!=='Draft')throw new DomainException('This slip is no longer a draft. Refresh the page.');
+   $s=hrSalSlip($c,$all,(string)($item['id']??''));if(!$s||$s['status']!=='Draft')throw new DomainException('This slip is no longer a draft. Refresh the page.');
    $emp=$c['people'][$s['userId']]??null;if(!$emp)throw new DomainException('This user no longer exists.');$name=$emp['name'];
    if(!isset($emp['salary']))throw new DomainException('Set a salary for '.$name.' first.');
    $last=min(hrSalMonthEnd($s['month']),($emp['leaving']??'')?:'9999-12-31');if($c['today']<$last)throw new DomainException('The slip for '.$name.' can be finalised from '.(new DateTimeImmutable($last))->format('d/m/Y').'.');
@@ -159,7 +160,7 @@ function hrSalaryHandle(PDO $p,array $u,array $in,string $op): void {
    $s['history']=$log($s,'Finalised');$done[]=hrPut($p,'salary',$bid,$s);
   }
  }else{
-  $s=hrFind($all,(string)($in['id']??''));if(!$s)throw new DomainException('Salary slip not found.');$status=$s['status'];
+  $s=hrSalSlip($c,$all,(string)($in['id']??''));if(!$s)throw new DomainException('Salary slip not found.');$status=$s['status'];
   $reason=mb_substr(trim((string)($in['reason']??'')),0,300);
   if($op==='salaryExtras'){
    if($status!=='Draft')throw new DomainException('This slip is locked. Reopen it to make changes.');$d=(array)($in['data']??[]);$x=[];
@@ -167,9 +168,6 @@ function hrSalaryHandle(PDO $p,array $u,array $in,string $op): void {
    foreach(['otherEarnLabel','otherDedLabel','note'] as $k){$v=mb_substr(trim((string)($d[$k]??'')),0,$k==='note'?300:60);if($v!=='')$x[$k]=$v;}
    $s['extras']=$x;$drop=(array)($in['removeAdjustments']??[]);$s['adjustments']=array_values(array_filter($s['adjustments']??[],fn($a)=>!in_array($a['slipId'],$drop,true)));
    $s=hrPut($p,'salary',$bid,$s);
-  }elseif($op==='salaryDelete'){
-   if($status!=='Draft'||!empty($s['no']))throw new DomainException('Only a draft that was never finalised can be deleted.');
-   $p->prepare('DELETE FROM docs WHERE collection=? AND id=?')->execute(['hr_salary',sha1($bid.'|'.$s['id'])]);
   }elseif($op==='salaryReopen'){
    if($status!=='Final')throw new DomainException($status==='Paid'?'This slip is already paid. Add the difference to the next slip instead.':'This slip is not finalised.');
    if($reason==='')throw new DomainException('Enter a reason for reopening.');
@@ -188,11 +186,11 @@ function hrSalaryHandle(PDO $p,array $u,array $in,string $op): void {
    if($status!=='Paid')throw new DomainException('Only a paid slip carries a difference. Reopen this slip instead.');
    $diff=hrSalDifference($c,$s,$all);if(abs($diff)<0.005)throw new DomainException('There is no difference to add.');
    $emp=$c['people'][$s['userId']];$month=hrSalNextMonth($s['month']);$next=null;
-   // The next slip that is not locked yet; a draft is created when there is none.
+   // The next slip that is not locked yet.
    while($month<=substr($c['today'],0,7)&&($next=hrFind($all,hrSalSlipId($s['userId'],$month)))&&hrSalLocked($next))$month=hrSalNextMonth($month);
    if($month>substr($c['today'],0,7))throw new DomainException('Next month\'s slip cannot be made yet. Add the difference from '.hrSalMonthName($month).'.');
    if(!hrSalEmployed($emp,$month))throw new DomainException($emp['name'].' has no later salary slip to add this to.');
-   if(!$next){if(!isset($emp['salary']))throw new DomainException('Set a salary for '.$emp['name'].' first.');$next=['id'=>hrSalSlipId($s['userId'],$month),'userId'=>$s['userId'],'month'=>$month,'status'=>'Draft','extras'=>[],'adjustments'=>[],'createdAt'=>$now];$next['history']=$log($next,'Created');}
+   if(!$next&&!($next=hrSalSlip($c,$all,hrSalSlipId($s['userId'],$month))))throw new DomainException('Set a salary for '.$emp['name'].' first.');
    $adj=[];foreach($next['adjustments']??[] as $a)$adj[$a['slipId']]=$a;
    $total=round((float)($adj[$s['id']]['amount']??0)+$diff,2);if(abs($total)<0.005)unset($adj[$s['id']]);else $adj[$s['id']]=['slipId'=>$s['id'],'month'=>$s['month'],'amount'=>$total];
    $next['adjustments']=array_values($adj);hrPut($p,'salary',$bid,$next);
