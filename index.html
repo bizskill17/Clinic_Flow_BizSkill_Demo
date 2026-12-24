@@ -9124,7 +9124,7 @@ function drawDailyReport(){
     if(!b)return '<span class="dr-trend">▲ '+esc(money0(a))+' more'+esc(lbl)+'</span>';
     var pct=Math.round((a-b)/b*100),up=a>b,cls=(up?1:-1)*good>0?'good':'bad';
     return '<span class="dr-trend '+cls+'" title="'+esc(pr.label.charAt(0).toUpperCase()+pr.label.slice(1)+': '+money(b))+'">'+(up?'▲':'▼')+' '+Math.abs(pct)+'%'+esc(lbl)+'</span>'};
-  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(drPeriod(R))+rpHidden(R)+'</p>'+
+  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(drPeriod(R))+'</p>'+
     '<div class="dr-cards">'+cards.map(function(c){return '<div class="dr-card" role="button" tabindex="0" title="Click to see the details" data-dr-kpi="'+c[0]+'" style="--c:var('+c[2]+');--cs:var('+c[2]+'-soft)"><span class="dr-ic">'+drIcon(c[0])+'</span><div><span class="dr-ck">'+c[1]+'</span><strong>'+money(R.sum[c[0]].v)+'</strong>'+trend(c[0],c[3])+'</div></div>'}).join('')+'</div>'+
     '<div class="dr-charts">'+drBars('Top medicines','pill','--m11',T[0].groups,'total',R,'No medicines sold')+drBars('Top treatments','spark','--m2',T[2].groups,'total',R,'No treatments billed')+drDonut(T[3].groups,R)+'</div>'+
     drSection(T[0],R)+drSection(T[1],R)+drSection(T[2],R)+
@@ -9172,13 +9172,14 @@ function drawBranchDashboard(){
 }
 /* ---------- Reports (PKJ, 24 Dec 2026): Accounts › Reports ----------
    GST, employee sales, accrual sale with outstanding, petty cash, package liability, target vs achievement (month and daily).
-   Super Admin and Accountant: every branch. Branch Admin: the own branch, view and export only. Works on BRANCH_DASH, like the Daily Report.
+   Super Admin and Accountant: every branch. Branch Admin: the own branch, view, export and bank deposits. Works on BRANCH_DASH, like the Daily Report.
    Two small collections belong to this page: sales_targets (one record per month) and cash_entries (opening cash, cash added, bank deposits). */
 var RP={tab:'day',rep:null};
 var RP_TABS=[['day','Daily Report'],['gst','GST'],['staff','Employee Sales'],['accrual','Accrual Sale'],['cash','Petty Cash'],['liability','Package Liability'],['target','Target vs Achievement'],['daily','Daily Target vs Achievement']];
 var RP_CASH_TYPES=['Opening cash','Cash added','Bank deposit'];
-/* what this person may enter: the Accountant opening cash and bank deposits, a Branch Admin nothing (PKJ, 24 Dec 2026) */
-function rpCashTypes(){return isAdmin()?RP_CASH_TYPES:isAccountant()?['Opening cash','Bank deposit']:[]}
+/* what this person may enter: Super Admin and Accountant everything, a Branch Admin bank deposits of the own branch (PKJ, 24 Dec 2026) */
+function rpCashFull(){return isAdmin()||isAccountant()}
+function rpCashTypes(){return rpCashFull()?RP_CASH_TYPES:['Bank deposit']}
 function rpTab(k){RP.tab=k;try{sessionStorage.setItem('orgReport',k)}catch(e){}}
 function rpVal(id){var e=document.getElementById(id);return e?e.value:''}
 function rpMonthName(m){return parseD(m+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
@@ -9212,8 +9213,6 @@ function rpFillBranches(){
 }
 /* people for employee names and targets: the ones of the branches in the data */
 function rpUsers(){return (BRANCH_DASH&&BRANCH_DASH.staff)||[]}
-/* costs only the Super Admin sees (e.g. salaries) are left out for everyone else: say so where they would count */
-function rpHidden(R){var h=(BRANCH_DASH&&BRANCH_DASH.hiddenCosts)||[];return h.some(function(b){return !R.bid||b===R.bid})?' · Admin-only expenses are not included':''}
 /* run fn while S holds one branch's records up to a date */
 function rpWith(branch,to,fn){
   var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id&&(!to||(d.date?d.date<=to:!d.at||istDay(d.at)<=to))}).map(function(d){return branchProjection(c,d,branch.id)})});CLI_IX=null;
@@ -9416,7 +9415,7 @@ function drawReports(){
   document.getElementById('daily-report').hidden=tab!=='day';document.getElementById('rp-tools').hidden=el.hidden=tab==='day';
   if(tab==='day'){RP.rep=null;return}
   document.querySelectorAll('[data-rp-f]').forEach(function(f){f.hidden=f.dataset.rpF!==kind&&!(f.dataset.rpF==='who'&&tab==='daily')});
-  document.getElementById('rp-targets').hidden=kind!=='month'||!isAdmin();document.getElementById('rp-cash').hidden=tab!=='cash'||!rpCashTypes().length;
+  document.getElementById('rp-targets').hidden=kind!=='month'||!isAdmin();document.getElementById('rp-cash').hidden=tab!=='cash';
   RP.rep=null;
   if(!BRANCH_DASH||!ready()){el.innerHTML=loadingHTML();return}
   var F={bid:rpVal('rp-branch'),from:'',to:'',month:'',who:''};
@@ -9425,8 +9424,8 @@ function drawReports(){
   else{F.month=rpVal('rp-month');if(tab==='daily')F.who=rpFillWho(F.bid)}
   var R=F.R={bid:F.bid,from:F.month?F.month+'-01':F.from,to:F.month?F.month+'-'+rpDays(F.month):F.to,cards:[],tables:[]};
   RP_FN[tab](F);RP.rep={F:F,R:R};
-  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(rpPeriod(F))+(F.who?' · '+esc(rpStaffName(F.who)):'')+(tab==='cash'?rpHidden(R):'')+'</p>'+
-    '<div class="dr-cards">'+R.cards.map(function(c){return '<div class="dr-card rp-card" data-rp-card style="--c:var('+c[3]+');--cs:var('+c[3]+'-soft)"><span class="dr-ic">'+drIcon(c[2])+'</span><div><span class="dr-ck">'+esc(c[0])+'</span><strong>'+(c[1]==null?'—':c[4]?esc(c[1]):money(c[1]))+'</strong>'+(c[5]?'<span class="dr-trend">'+esc(c[5])+'</span>':'')+'</div></div>'}).join('')+'</div>'+
+  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(rpPeriod(F))+(F.who?' · '+esc(rpStaffName(F.who)):'')+'</p>'+
+    '<div class="dr-cards">'+R.cards.map(function(c){return '<div class="dr-card rp-card" data-rp-card style="--c:var('+c[3]+');--cs:var('+c[3]+'-soft)"><span class="dr-ic">'+drIcon(c[2])+'</span><div><span class="dr-ck">'+esc(c[0])+'</span><strong>'+(c[1]==null?'—':c[4]?esc(c[1]):drMoney(c[1]))+'</strong>'+(c[5]?'<span class="dr-trend">'+esc(c[5])+'</span>':'')+'</div></div>'}).join('')+'</div>'+
     R.tables.map(function(t){return rpSection(t,R)}).join('');
   el.querySelectorAll('[data-rp-row]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.rpRow.split(':'),g=R.tables.find(function(t){return t.id===p[0]}).groups[+p[1]];drOpen(g.name,g.entries,R)}});
   el.querySelectorAll('[data-rp-entry]').forEach(function(tr){tr.onclick=function(){rpCashForm(tr.dataset.rpEntry)}});
@@ -9468,16 +9467,16 @@ function rpCashForm(id){
     '<div class="field"><label for="ce-type">Type</label><select id="ce-type"'+(e?' disabled':'')+'>'+optList(rpCashTypes(),e?e.type:openOf(bid)?'Bank deposit':'Opening cash')+'</select></div>'+
     '<div class="field"><label for="ce-date">Date</label><input type="date" id="ce-date" value="'+esc(e?e.date:todayStr())+'"></div><div class="field"><label for="ce-amt">Amount <span class="req">*</span></label><input type="number" id="ce-amt" min="0" step="0.01" inputmode="decimal" value="'+(e?+e.amount:'')+'"></div>'+
     '<div class="field span2"><label for="ce-note">Note</label><input type="text" id="ce-note" maxlength="120" autocomplete="off" value="'+esc(e?e.note||'':'')+'"></div></div><p class="hint" id="ce-hint"></p><p class="err" hidden></p>'+
-    '<div class="m-actions">'+(e&&isAdmin()?'<button type="button" class="btn" data-del>Delete</button>':'')+'<button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save</button></div></form>','--m12',true);
+    '<div class="m-actions">'+(e&&rpCashFull()?'<button type="button" class="btn" data-cedel>Delete</button>':'')+'<button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save</button></div></form>','--m12',true);
   var q=function(s){return m.querySelector(s)},er=q('.err'),fail=function(x){er.textContent=typeof x==='string'?x:errText(x);er.hidden=false};
   /* each branch has one opening cash record: choosing it again edits that record */
   var sync=function(fill){var op=q('#ce-type').value==='Opening cash',o=op&&openOf(q('#ce-branch').value);q('#ce-hint').textContent=op?'Cash counted in hand at the start of this day. The cash book of the branch starts from here.':'';if(fill&&o){q('#ce-date').value=o.date;q('#ce-amt').value=+o.amount;q('#ce-note').value=o.note||''}};
   q('#ce-type').onchange=function(){sync(true)};q('#ce-branch').onchange=function(){sync(true)};sync(!e);
   q('[data-x]').onclick=closeModal;
-  if(e&&isAdmin())q('[data-del]').onclick=function(){confirmBox('Delete this cash entry?',e.type+' of '+money(e.amount)+' on '+fmtDate(e.date)+' leaves the cash book.','Delete',function(){return rpStore('DELETE','cash_entries',e.id).then(function(){closeModal();toast('Cash entry deleted.')}).catch(function(x){toast(errText(x))})})};
+  if(e&&rpCashFull())q('[data-cedel]').onclick=function(){confirmBox('Delete this cash entry?',e.type+' of '+money(e.amount)+' on '+fmtDate(e.date)+' leaves the cash book.','Delete',function(){return rpStore('DELETE','cash_entries',e.id).then(function(){closeModal();toast('Cash entry deleted.')}).catch(function(x){toast(errText(x))})})};
   q('form').onsubmit=function(ev){ev.preventDefault();er.hidden=true;
     var type=q('#ce-type').value,b=q('#ce-branch').value,raw=q('#ce-amt').value,amt=r2(raw),date=q('#ce-date').value,old=e||(type==='Opening cash'?openOf(b):null);
-    if(!date)return fail('Choose the date.');if(date>todayStr())return fail('The date can\u2019t be in the future.');if(!isAdmin()&&date<todayStr()&&date!==(old&&old.date))return fail('Only Admin can enter a back date. Please use today\u2019s date.');if(raw===''||amt<0||(!(amt>0)&&type!=='Opening cash'))return fail('Enter the amount.');
+    if(!date)return fail('Choose the date.');if(date>todayStr())return fail('The date can\u2019t be in the future.');if(!rpCashFull()&&date<todayStr()&&date!==(old&&old.date))return fail('Only Admin can enter a back date. Please use today\u2019s date.');if(raw===''||amt<0||(!(amt>0)&&type!=='Opening cash'))return fail('Enter the amount.');
     var d={branchId:b,type:type,date:date,amount:amt,note:q('#ce-note').value.trim(),createdAt:old?old.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),by:CURRENT_USER.name||''},btn=q('[type=submit]');btn.disabled=true;
     rpStore('POST','cash_entries',old?old.id:type==='Opening cash'?'open-'+b:newId('ce'),d).then(function(){closeModal();toast('Cash entry saved.')}).catch(function(x){btn.disabled=false;fail(x)})};
 }

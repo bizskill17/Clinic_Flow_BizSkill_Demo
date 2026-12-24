@@ -325,7 +325,8 @@ function branchStartupData(PDO $p,array $u,array $cols,string $bid): array {
 }
 
 /* Everything the Organization dashboard and Accounts > Reports calculate from. The Super Admin gets all records.
-   Accountant and Branch Admin get only their branches, without admin-only expenses (e.g. salaries) and without medical notes. */
+   Accountant and Branch Admin get only their branches, without medical notes.
+   Admin-only expenses (e.g. salaries) are included, so that expenses and cash match the Super Admin's (PKJ, 24 Dec 2026). */
 function branchReportData(PDO $p,array $u,array $cols): array {
     $full=admin($u);
     $rows=array_values(array_filter(branchRows($p),fn($b)=>$full||accountant($u)||branchAllowed($p,$u,$b['id'])));
@@ -336,7 +337,7 @@ function branchReportData(PDO $p,array $u,array $cols): array {
         'ae_consultations'=>array_merge($visit,['doctor','staffIds']),
         'ae_appointments'=>array_merge($visit,['quoteId','quoteLineId']),
         'ae_sessions'=>array_merge($visit,['quoteId','quoteLineId','apptId','procId','procName','units'])];
-    $staff=[];$own=[];$all=[];$hidden=[];
+    $staff=[];$own=[];$all=[];
     foreach($p->query("SELECT id,data FROM docs WHERE collection='spa_users'") as $r){
         $d=json_decode($r['data'],true)?:[];
         $mine=(bool)array_intersect(branchUserIds($d),$ids);if($mine)$own[$r['id']]=true;
@@ -348,7 +349,6 @@ function branchReportData(PDO $p,array $u,array $cols): array {
         $d=json_decode($r['data'],true)?:[];$d['id']=$r['id'];
         if(!$full){
             if((branchScoped($c)||$c==='cash_entries')&&!in_array(branchOf($d),$ids,true))continue;
-            if(in_array($c,['exp_expenses','exp_vendor_payments'],true)&&!empty($d['adminOnly'])){if(empty($d['cancelled']))$hidden[branchOf($d)]=true;continue;}
             if($c==='sales_targets'){
                 $d['branches']=(object)array_intersect_key((array)($d['branches']??[]),array_flip($ids));
                 $d['staff']=(object)array_intersect_key((array)($d['staff']??[]),$own);
@@ -362,16 +362,17 @@ function branchReportData(PDO $p,array $u,array $cols): array {
         }
         $all[$c][]=$d;
     }
-    return ['branches'=>branchSortByClients($p,$rows),'collections'=>$all,'staff'=>array_values($staff),'hiddenCosts'=>array_keys($hidden)];
+    return ['branches'=>branchSortByClients($p,$rows),'collections'=>$all,'staff'=>array_values($staff)];
 }
-/* Opening cash, cash added and bank deposits of the cash book. The Accountant enters opening cash and bank deposits only. */
+/* Opening cash, cash added and bank deposits of the cash book. Super Admin and Accountant: everything, any branch.
+   Branch Admin: bank deposits of the own branch, dated today (PKJ, 24 Dec 2026). */
 function cashEntryCheck(PDO $p,array $actor,string $id,array $d,array $old): void {
     $type=(string)($d['type']??'');$bid=(string)($d['branchId']??'');$date=(string)($d['date']??'');
     if(!in_array($type,['Opening cash','Cash added','Bank deposit'],true)||($type==='Opening cash')!==($id==='open-'.$bid))throw new DomainException('Choose a valid type of cash entry.');
     if($bid===''||!branchRaw($p,'branches',$bid))throw new DomainException('Choose an existing branch.');
     if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)||!is_numeric($d['amount']??null)||(float)$d['amount']<0)throw new DomainException('Enter the date and the amount.');
     if($old&&(($old['type']??'')!==$type||(string)($old['branchId']??'')!==$bid))throw new DomainException('The branch and type of a cash entry can’t be changed.');
-    if(admin($actor))return;
-    if($type==='Cash added')throw new DomainException('Only Admin can enter cash added.');
+    if(admin($actor)||accountant($actor))return;
+    if($type!=='Bank deposit'||!branchAllowed($p,$actor,$bid))throw new DomainException('You can enter bank deposits of your own branch only.');
     if($date!==($old['date']??'')&&$date<(new DateTime('now',new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'))throw new DomainException('Only Admin can enter a back date. Please use today’s date.');
 }

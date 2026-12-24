@@ -175,8 +175,9 @@ full=api(a,{'action':'branch_dashboard'});ar=api(ac,{'action':'branch_dashboard'
 ids=lambda r,c:{x['id'] for x in r['collections'].get(c,[])}
 check({'acsal-main','actea-north'}<=ids(full,'exp_expenses'),'Super Admin gets every expense')
 check({b['id'] for b in ar['branches']}=={'main','north'} and [b['id'] for b in br['branches']]==['main'],'report branches by role')
-check({'actea-main','actea-north'}<=ids(ar,'exp_expenses') and not {'acsal-main','acsal-north'}&ids(ar,'exp_expenses') and '54321' not in json.dumps(ar),'accountant: every branch, no salaries')
-check(set(ar['hiddenCosts'])=={'main','north'} and br['hiddenCosts']==['main'] and full['hiddenCosts']==[],'left-out costs are flagged, without amounts')
+check({'actea-main','actea-north','acsal-main','acsal-north'}<=ids(ar,'exp_expenses'),'accountant: every expense of every branch')
+check({'actea-main','acsal-main'}<=ids(br,'exp_expenses') and not {'actea-north','acsal-north'}&ids(br,'exp_expenses'),'Branch Admin: every expense of the own branch only')
+check('acsal-main' not in {x['id'] for x in get(ba,'exp_expenses')},'the Expenses page still hides admin-only expenses')
 check(ids(br,'cash_entries')=={'open-main','added'} and ids(ar,'cash_entries')=={'open-main','open-north','added'},'cash entries by branch')
 t=[x for x in br['collections']['sales_targets'] if x['id']=='2026-12'][0]
 check(t['branches']=={'main':111} and t['staff']=={'pharmacy':333},'Branch Admin gets the own targets only')
@@ -195,27 +196,27 @@ for c in ('spa_clients','spa_users','exp_expenses','exp_categories','ae_invoices
  api(ac,method='GET',query='?collection='+c,expected=403);put(ac,c,'acx',{'name':'x','date':TODAY},expected=403)
 check(set(api(ac,{'action':'bootstrap'})['collections'])=={'branches','spa_business'},'accountant start-up data')
 put(ac,'spa_business','profile',{'name':'x'},expected=403)
-# cash entries: opening cash and bank deposits, for any branch, dated today
+# cash entries: the accountant enters, back-dates and deletes any of them; a Branch Admin adds bank deposits of the own branch
 dep=lambda **k:{'branchId':'north','type':'Bank deposit','date':TODAY,'amount':40,**k}
-put(ac,'cash_entries','acdep',dep());put(ac,'cash_entries','acdep',dep(amount=45))
-put(ac,'cash_entries','open-north',{'branchId':'north','type':'Opening cash','date':TODAY,'amount':150})
-put(ac,'cash_entries','acdep',dep(date='2026-12-01'),expected=403)
-put(ac,'cash_entries','acold',dep(date='2026-12-01'),expected=403)
-put(ac,'cash_entries','acadd',dep(type='Cash added'),expected=403)
+put(ac,'cash_entries','acdep',dep());put(ac,'cash_entries','acdep',dep(amount=45,date='2026-12-01'))
+put(ac,'cash_entries','acold',dep(date='2026-12-01'));put(ac,'cash_entries','acadd',dep(type='Cash added',date='2026-12-02'))
+put(ac,'cash_entries','open-north',{'branchId':'north','type':'Opening cash','date':'2026-12-01','amount':150})
+for bad in (dep(type='Opening cash'),dep(type='Other'),dep(branchId='nowhere'),dep(amount=-1),dep(date='x')):put(ac,'cash_entries','acbad',bad,expected=403)
 put(ac,'cash_entries','added',dep(branchId='main'),expected=403)
-put(ac,'cash_entries','acbad',dep(type='Opening cash'),expected=403)
-put(ac,'cash_entries','acbad',dep(branchId='nowhere'),expected=403)
-put(ac,'cash_entries','acbad',dep(amount=-1),expected=403)
-api(ac,{'collection':'cash_entries','id':'acdep'},method='DELETE',expected=403)
-api(ac,{'action':'bulk','collection':'cash_entries','records':[{'id':'acbulk','data':dep(type='Cash added')}]},expected=403)
-put(ac,'sales_targets','2026-12',{'branches':{}},expected=403)
-for c,d in (('cash_entries',dep(branchId='main')),('sales_targets',{'branches':{}})):
- put(ba,c,'bax',d,expected=403);api(ba,{'collection':c,'id':'added'},method='DELETE',expected=403)
+for i in ('acold','acadd'):api(ac,{'collection':'cash_entries','id':i},method='DELETE')
+check(not {'acold','acadd'}&ids(api(a,{'action':'branch_dashboard'}),'cash_entries'),'accountant deletes cash entries')
+api(ac,{'collection':'spa_clients','id':'client1'},method='DELETE',expected=403)
+put(ac,'sales_targets','2026-12',{'branches':{}},expected=403);api(ac,{'collection':'sales_targets','id':'2026-12'},method='DELETE',expected=403)
+put(ba,'cash_entries','badep',dep(branchId='main'));put(ba,'cash_entries','badep',dep(branchId='main',amount=41))
+for i,bad in (('bax',dep()),('acdep',dep()),('acdep',dep(branchId='main')),('bax',dep(branchId='main',date='2026-12-01')),('bax',dep(branchId='main',type='Cash added')),('open-main',{'branchId':'main','type':'Opening cash','date':TODAY,'amount':1}),('added',dep(branchId='main'))):put(ba,'cash_entries',i,bad,expected=403)
+api(ba,{'action':'bulk','collection':'cash_entries','records':[{'id':'babulk','data':dep()}]},expected=403)
+api(ba,{'collection':'cash_entries','id':'badep'},method='DELETE',expected=403)
+put(ba,'sales_targets','bax',{'branches':{}},expected=403)
 # only the Super Admin gives, changes or removes the role
 api(ba,{'collection':'spa_users','id':'baacct','data':{'name':'B','userId':'baacct','role':'Accountant','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'}},expected=403)
 api(ba,{'collection':'spa_users','id':'acct1','data':{'name':'B','userId':'acct1','role':'HR','status':'Active','branchIds':['main'],'password':'ClinicTest-Only-123'}},expected=403)
 api(ba,{'collection':'spa_users','id':'acct1'},method='DELETE',expected=403)
-for c,i in (('cash_entries','open-main'),('cash_entries','open-north'),('cash_entries','added'),('cash_entries','acdep'),('sales_targets','2026-12'),('ae_consultations','acnote'),('exp_expenses','acsal-main'),('exp_expenses','actea-main')):api(a,{'collection':c,'id':i},method='DELETE')
+for c,i in (('cash_entries','open-main'),('cash_entries','open-north'),('cash_entries','added'),('cash_entries','acdep'),('cash_entries','badep'),('sales_targets','2026-12'),('ae_consultations','acnote'),('exp_expenses','acsal-main'),('exp_expenses','actea-main')):api(a,{'collection':c,'id':i},method='DELETE')
 for i in ('acsal-north','actea-north'):api(a,{'collection':'exp_expenses','id':i},branch='north',method='DELETE')
 # Appointments list doctors and therapists of every branch: a north-only user still sees main's.
 northusers={u['id'] for u in get(northaes,'spa_users',branch='north')}

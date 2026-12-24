@@ -88,7 +88,7 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  assert.deepEqual(await row('cash-book','Opening cash'),[dmy(D(1)),'','','Opening cash',rs(1000),'',rs(1000)]);await set('#rp-from',D(1));
  await cash('Opening cash',D(1),'1500');assert.equal((await cards())[0],rs(1500),'opening cash is changed, not added twice');
  await shot('4-petty-cash');
- await page.locator('[data-rp-entry]').first().click();await page.locator('.modal [data-del]').click();await page.locator('.modal [data-yes]').click();
+ await page.locator('[data-rp-entry]').first().click();await page.locator('.modal [data-cedel]').click();await page.locator('.modal [data-yes]').click();
  await page.waitForFunction(()=>!document.querySelector('[data-rp-entry]'));assert.equal((await cards())[3],rs(6440));
  // package liability
  await tab('liability');await set('#rp-asof',D(N));
@@ -132,7 +132,7 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  await tab('gst');assert.equal(await page.locator('#rp-branch option[value="rpt"]').textContent(),'Report Branch Two');
  await page.locator('[data-rp-tab="day"]').click();await page.locator('#dr-body .dr-cards').waitFor();
  assert.equal(await page.locator('#dr-branch option[value="rpt"]').textContent(),'Report Branch Two');
- // Accountant: tile, every branch, opening cash and bank deposits, no targets, no salaries
+ // Accountant: tile, every branch, every cash entry and expense, no targets
  await page.goto('http://127.0.0.1:8099/aesthetics/users');await page.getByRole('button',{name:'Add user',exact:true}).click();
  assert.ok((await page.locator('#mf-role option').allTextContents()).includes('Accountant'));
  await page.locator('.modal [data-x], .modal [data-close]').first().click().catch(()=>{});
@@ -151,23 +151,31 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  await ac.open('gst');await ac.p.locator('#rp-branch').selectOption('rpt');await ac.put('#rp-from',D(1));await ac.put('#rp-to',D(N));
  assert.deepEqual(await ac.cards(),[rs(13900),rs(1908),rs(240),rs(1668)],'same figures as the Super Admin');
  await ac.open('staff');assert.equal(await ac.p.locator('[data-rp-sec="staff"] tbody tr',{hasText:'Riya Sales'}).count(),1);
- await ac.open('cash');assert.match(await ac.p.locator('.dr-sub').last().textContent(),/Admin-only expenses are not included/);assert.doesNotMatch(await ac.p.locator('#rp-body').textContent(),/Salaries|9,999/);
- await ac.p.locator('#rp-cash').click();assert.deepEqual(await ac.p.locator('#ce-type option').allTextContents(),['Opening cash','Bank deposit']);
- await ac.p.locator('#ce-type').selectOption('Bank deposit');await ac.p.locator('#ce-amt').fill('250');
- await ac.p.locator('#ce-date').fill(D(1));await ac.p.locator('.modal [type=submit]').click();assert.match(await ac.p.locator('.modal .err').textContent(),/Only Admin can enter a back date/);
- const today=now.toISOString().slice(0,10);await ac.p.locator('#ce-date').fill(today);await ac.p.locator('.modal [type=submit]').click();await ac.p.locator('#ce-amt').waitFor({state:'detached'});
- await ac.put('#rp-to',today);await ac.p.locator('[data-rp-entry]').last().click();assert.equal(await ac.p.locator('.modal [data-del]').count(),0);await ac.p.locator('#ce-amt').fill('260');await ac.p.locator('.modal [type=submit]').click();await ac.p.locator('#ce-amt').waitFor({state:'detached'});
+ // admin-only expenses count, so the cash book is the same as the Super Admin's
+ await ac.open('cash');const book=async p=>(await p.locator('[data-rp-sec="cash-book"] tbody').textContent());
+ assert.match(await book(ac.p),/Salaries[\s\S]*₹9,999\.00/);assert.doesNotMatch(await ac.p.locator('#rp-body').textContent(),/not included/);
+ const today=now.toISOString().slice(0,10),entry=async(p,type,date,amt)=>{await p.locator('#rp-cash').click();if(type)await p.locator('#ce-type').selectOption(type);await p.locator('#ce-date').fill(date);await p.locator('#ce-amt').fill(amt);await p.locator('.modal [type=submit]').click()};
+ const done=p=>p.locator('#ce-amt').waitFor({state:'detached'});
+ await ac.p.locator('#rp-cash').click();assert.deepEqual(await ac.p.locator('#ce-type option').allTextContents(),['Opening cash','Cash added','Bank deposit']);await ac.p.locator('.modal [data-x]').click();
+ await entry(ac.p,'Cash added',D(2),'111');await done(ac.p);await entry(ac.p,'Bank deposit',D(3),'250');await done(ac.p);
+ await ac.p.locator('[data-rp-entry]',{hasText:'Cash added'}).click();await ac.p.locator('.modal [data-cedel]').click();await ac.p.locator('.modal [data-yes]').click();
+ await ac.p.waitForFunction(()=>!/Cash added/.test(document.querySelector('[data-rp-sec="cash-book"] tbody').textContent));
  if(SHOTS)await ac.p.screenshot({path:SHOTS+'/accountant-petty-cash.png'});
  await ac.open('target');assert.equal(await ac.p.locator('#rp-targets').isVisible(),false);
  await ac.p.reload();await ac.p.locator('#rp-body .dr-cards').waitFor();
- // Branch Admin: the own branch only, nothing to enter
+ // Branch Admin: the own branch only, bank deposits dated today
  const ba=await role('rpba');assert.ok(ba.t.includes('Accounts')&&!ba.t.includes('Organization'));
  for(const id of ['#dr-branch','#rp-branch']){assert.deepEqual(await ba.p.locator(id+' option').allTextContents(),['Report Branch Two']);assert.equal(await ba.p.locator(id).isDisabled(),true)}
  await ba.open('gst');await ba.put('#rp-from',D(1));await ba.put('#rp-to',D(N));
  assert.deepEqual(await ba.cards(),[rs(13900),rs(1908),rs(240),rs(1668)]);
  if(SHOTS)await ba.p.screenshot({path:SHOTS+'/branch-admin-gst.png'});
- await ba.open('cash');await ba.put('#rp-to',today);assert.equal(await ba.p.locator('#rp-cash').isVisible(),false);assert.equal(await ba.p.locator('[data-rp-entry]').count(),0);
- assert.match(await ba.p.locator('[data-rp-sec="cash-book"]').textContent(),/Bank deposit/);
+ await ba.open('cash');await ba.put('#rp-to',today);
+ await ac.open('cash');await ac.p.locator('#rp-branch').selectOption('rpt');await ac.put('#rp-from',D(1));await ac.put('#rp-to',today);assert.deepEqual(await ba.cards(),await ac.cards(),'same cash for the branch');
+ await entry(ba.p,'',D(4),'70');assert.match(await ba.p.locator('.modal .err').textContent(),/Only Admin can enter a back date/);
+ assert.deepEqual(await ba.p.locator('#ce-type option').allTextContents(),['Bank deposit']);assert.deepEqual(await ba.p.locator('#ce-branch option').allTextContents(),['Report Branch Two']);
+ await ba.p.locator('#ce-date').fill(today);await ba.p.locator('.modal [type=submit]').click();await done(ba.p);
+ await ba.p.locator('[data-rp-entry]').last().click();assert.equal(await ba.p.locator('.modal [data-cedel]').count(),0);await ba.p.locator('.modal [data-x]').click();
+ if(SHOTS)await ba.p.screenshot({path:SHOTS+'/branch-admin-petty-cash.png'});
  await ba.open('target');assert.equal(await ba.p.locator('#rp-targets').isVisible(),false);await ba.p.locator('#rp-month').selectOption(M);assert.equal((await ba.cards())[0],rs(N*1000));
  for(const t of ['staff','accrual','liability','daily']){await ba.open(t);assert.equal((await ba.cards()).length,4,t)}
  assert.equal(await ba.p.locator('#rp-export').isVisible(),true);
