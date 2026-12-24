@@ -773,10 +773,10 @@ input[type=month],input[type=time]{width:100%;background:var(--surface);border:1
           <ul class="submenu" id="ph-ops-sub">
             <li><button class="mi c2" data-key="ph-item-in">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span>
-              Item In</button></li>
+              Purchase</button></li>
             <li><button class="mi c3" data-key="ph-item-issue">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14V3M7.5 7.5 12 3l4.5 4.5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span>
-              Item Issue</button></li>
+              Sale</button></li>
             <li><button class="mi c11" data-key="ph-transfers">
               <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13M12 3l4 4-4 4"/><path d="M21 17H8M12 13l-4 4 4 4"/></svg></span>
               Stock Transfer</button></li>
@@ -3443,7 +3443,7 @@ SECTIONS['ph-suppliers']=simpleMaster({
 });
 
 /* =========================================================
-   PHARMACY OPERATIONS: Item In, Item Issue, Receipts
+   PHARMACY OPERATIONS: Purchase, Sale, Receipts
    ========================================================= */
 /* Spa department is switched off for this clinic. Set to true to bring Spa back (code and data are kept). */
 var SPA_ON=false;
@@ -3465,7 +3465,7 @@ function phPartyName(m){
 }
 /* stock by batch; excludeId leaves one document out (used while editing it) */
 function phBatches(excludeId){
-  /* one stock record per item: opening + Item In - Item Issue; keeps the latest purchase rate and MRP */
+  /* one stock record per item: opening + stock in - stock out; keeps the latest purchase rate and MRP */
   var m={};
   function get(itemId){var k=itemId+'|ALL';return m[k]=m[k]||{key:k,itemId:itemId,batch:'ALL',mrp:0,rate:0,qty:0,lastDate:''}}
   S.phItems.forEach(function(i){var q=+i.openingQty||0,rt=+i.openingRate||0;if(q||rt){var b=get(i.id);b.qty+=q;if(rt)b.rate=rt}});
@@ -3524,7 +3524,8 @@ function phSupplierPayable(sid){
   return {opening:r2(ob),purchases:r2(pur),paid:r2(paid),net:r2(ob+pur-paid)};
 }
 
-/* ---------- shared entry form for Item In / Item Issue ---------- */
+/* ---------- shared entry form for Purchase / Sale ---------- */
+var PH_PAGE={in:'Purchase',out:'Sale'}; /* page names; addresses stay /pharmacy/item-in and /pharmacy/item-issue */
 var phDraft={in:null,out:null}, phMode={in:'list',out:'list'};
 function phBlankLine(){return {itemId:'',name:'',hsn:'',batch:'ALL',qty:1,freeQty:0,rate:0,mrp:0,gst:12,discPct:0}}
 function phNewDraft(kind,type){return {id:null,kind:kind,type:type||(kind==='in'?'Purchase':'Sale'),date:todayStr(),supplierId:'',supplierBillNo:'',clientId:'',customerName:'',saleId:'',lines:[phBlankLine()],roundOn:true,payAmount:'',payMode:'Cash',payRef:''}}
@@ -3533,7 +3534,7 @@ var phCombos=[];
 function phEntryMount(kind){
   var d=phDraft[kind]; if(!d) d=phDraft[kind]=phNewDraft(kind);
   var types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']);
-  var title=kind==='in'?'Item In':'Item Issue', editing=!!d.id;
+  var title=PH_PAGE[kind], editing=!!d.id;
   if(d.type&&types.indexOf(d.type)<0)types=types.concat([d.type]); /* keep an old record's type (e.g. Spa Issue) when editing it */
   phCombos=[];
   if(readOnly){work.innerHTML=head(title,'')+'<div class="empty"><strong>View only</strong>You need Contributor access to add entries.</div>';return}
@@ -3630,7 +3631,7 @@ function phRenderLines(d){
         '<div class="field"><label>MRP (₹)</label><div class="ro-box">'+(l.mrp?money(l.mrp):'—')+'</div></div>'+
         '<div class="field"><label>'+(/Issue$/.test(phDraft.out&&phDraft.out.type||'')?'Issued at cost':'Loss at cost')+'</label><div class="ro-box strong pl-amt">'+money(c.total)+'</div></div><div></div><div></div>';
     }
-    var inn=true; /* Batch no + HSN on every Item In / Item Issue line */
+    var inn=true; /* Batch no + HSN on every Purchase / Sale line */
     return '<div class="line" data-i="'+i+'"><div class="line-top'+(inn?' lt5':'')+'"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       '<div class="field"><label for="pl-item-'+i+'">Item <span class="req">*</span></label><div class="h-item"></div></div>'+
       '<div class="field"><label>In stock</label><div class="ro-field">'+(l.itemId?sr.qty:'—')+'</div></div>'+(inn?'<div class="field"><label for="pl-bno-'+i+'">Batch no</label><input id="pl-bno-'+i+'" class="pl-bno" type="text" maxlength="30" value="'+esc(l.batchNo||'')+'" autocomplete="off"></div>':'')+(inn?'<div class="field"><label for="pl-hsn-'+i+'">HSN code</label><input id="pl-hsn-'+i+'" class="pl-hsn" type="text" inputmode="numeric" value="'+esc(l.hsn||'')+'" autocomplete="off" title="Comes from the item master. Change it if the supplier’s bill shows a different HSN."></div>':'<div></div>')+
@@ -3800,10 +3801,10 @@ function phItemsCsv(kind){
 function phListMoves(kind){return (S.phMoves||[]);}
 function phCancelledBadge(){return '<span style="display:inline-block;background:#b42318;color:white;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:600">Cancelled</span>';}
 function phListMount(kind){
-  var f=phListF[kind], types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']), title=kind==='in'?'Item In':'Item Issue';
+  var f=phListF[kind], types=kind==='in'?['Purchase','Return']:['Sale','Expiry','Damage'].concat(SPA_ON?['Spa Issue']:[],['Aesthetics Issue']), title=PH_PAGE[kind];
   var iv=f.view==='items', used={}; phListMoves(kind).forEach(function(m){if(m.kind===kind)(m.lines||[]).forEach(function(l){if(l.itemId)used[l.itemId]=l.name})});
   var itemOpts=Object.keys(used).map(function(k){var it=phItem(k);return [k,(it&&it.name)||used[k]]}).sort(function(a,c){return byText(a[1],c[1])});
-  work.innerHTML=head(title,'<button class="btn" id="pl-export">Export CSV</button><button class="btn primary w" id="pl-new">'+PLUS+' New '+(kind==='in'?'item in':'item issue')+'</button>')+
+  work.innerHTML=head(title,'<button class="btn" id="pl-export">Export CSV</button><button class="btn primary w" id="pl-new">'+PLUS+' New '+PH_PAGE[kind].toLowerCase()+'</button>')+
     '<div class="toolbar"><div class="actions" role="group" aria-label="View"><button class="btn'+(!iv?' primary':'')+'" data-phview="bills">Bills</button><button class="btn'+(iv?' primary':'')+'" data-phview="items">Items</button></div></div>'+
     '<div class="toolbar"><div class="field grow"><label for="pq">Search</label><input type="search" id="pq" placeholder="Number, '+(kind==='in'?'supplier, client, bill no.':'client, customer')+' or item" value="'+esc(f.q)+'"></div><div class="field"><label for="pt">Type</label><select id="pt">'+optList([['','All types']].concat(types,['Cancelled']),f.type)+'</select></div>'+(iv?'<div class="field"><label for="pi">Item</label><select id="pi">'+optList([['','All items']].concat(itemOpts),f.item)+'</select></div>':'')+dateFilters('p',f)+'</div><div id="body"></div>';
   $$('[data-phview]',work).forEach(function(x){x.onclick=function(){f.view=x.dataset.phview;phViewSet(kind,f.view);go(current)}});
@@ -3814,9 +3815,9 @@ function phListMount(kind){
   $('#p-to').onchange=function(e){f.to=e.target.value;phListUpdate(kind);bindCommon()};
   $('#pl-new').onclick=function(){phDraft[kind]=phNewDraft(kind,f.type==='Cancelled'?undefined:f.type||undefined);phMode[kind]='form';go(current)};
   $('#pl-export').onclick=function(){
-    if(f.view==='items'){saveFile(exportName((kind==='in'?'Item In':'Item Issue')+' Items',{dept:'Pharmacy'}),phItemsCsv(kind));return}
+    if(f.view==='items'){saveFile(exportName(PH_PAGE[kind]+' Items',{dept:'Pharmacy'}),phItemsCsv(kind));return}
     var al=phAllocate();
-    saveFile(exportName(kind==='in'?'Item In':'Item Issue',{dept:'Pharmacy'}),csv([['Number','Date','Type','Party','Item'].concat(['Batch no','HSN'],['Qty'],kind==='in'?['Free qty']:[],['Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total']).concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
+    saveFile(exportName(PH_PAGE[kind],{dept:'Pharmacy'}),csv([['Number','Date','Type','Party','Item'].concat(['Batch no','HSN'],['Qty'],kind==='in'?['Free qty']:[],['Rate','MRP','Discount %','GST %','Taxable','GST','Line total','Document total']).concat(kind==='out'?['Paid','Balance']:[],['Status'])].concat(
       phFiltered(kind).reduce(function(rows,m){var x=m.type==='Sale'?phSaleInfo(m,al):null;(m.lines||[]).forEach(function(l){rows.push([m.no,m.date,m.type,phPartyName(m),l.name].concat([l.batchNo||'',l.hsn||''],[l.qty]).concat(kind==='in'?[+l.freeQty||0]:[],[l.rate,l.mrp,l.discPct,l.gst,l.taxable,l.tax,l.total,m.total]).concat(kind==='out'?[x?x.paid:'',x?Math.max(0,x.bal):'']:[],[m.cancelled?'Cancelled':'Active']))});return rows},[]))));
   };
 }
@@ -4137,7 +4138,7 @@ SECTIONS['ph-inventory']={
     var b=$('#body',work); if(!b) return;
     var cs=$('#pi-cat',work); if(cs) cs.innerHTML=optList([['','All categories']].concat(S.phCats.slice().sort(function(a,c){return byText(a.name,c.name)}).map(function(c){return [c.id,c.name]})),phInvF.cat);
     if(!ready()){b.innerHTML=loadingHTML();return}
-    if(!S.phItems.length){b.innerHTML='<div class="empty"><strong>No items yet</strong>Add items in Masters › Items, then record purchases in Item In.</div>';return}
+    if(!S.phItems.length){b.innerHTML='<div class="empty"><strong>No items yet</strong>Add items in Masters › Items, then record purchases in Operations › Purchase.</div>';return}
     var all=phInvRows(true), rows=phInvRows();
     var val=0,mrpVal=0,low=0,outN=0;
     all.forEach(function(r){val+=Math.max(0,r.value);mrpVal+=Math.max(0,r.mrpValue);if(r.low)low++;if(r.isOut)outN++});
@@ -5961,7 +5962,7 @@ function deptInvSection(dk){
       var f=diF[dk], q=norm(f.q);
       if(f.view==='stock'){
         var st=deptStock(dk), rows=Object.keys(st).map(function(k){return st[k]}).filter(function(r){return !q||norm(r.name).indexOf(q)>=0}).sort(function(a,b){return byText(a.name,b.name)});
-        if(!Object.keys(st).length){b.innerHTML='<div class="empty"><strong>No stock yet</strong>Add your opening stock, or record a '+esc(type)+' in Pharmacy › Item Issue.</div>';return}
+        if(!Object.keys(st).length){b.innerHTML='<div class="empty"><strong>No stock yet</strong>Add your opening stock, or record a '+esc(type)+' in Pharmacy › Sale.</div>';return}
         if(!rows.length){b.innerHTML='<div class="empty"><strong>No matches</strong>No item matches this search.</div>';return}
         b.innerHTML='<div class="tbl"><table><thead><tr><th>Item</th><th>Unit</th><th class="num">Qty per unit</th><th class="num">Opening</th><th class="num">Received</th><th class="num">Used</th><th class="num">Balance</th></tr></thead><tbody>'+
           rows.map(function(r){var it=phItem(r.itemId)||{};return '<tr class="click-row" data-dled="'+esc(r.itemId)+'"><td><button class="link" style="color:inherit"><strong>'+esc(r.name)+'</strong></button></td><td>'+esc(it.unit||'—')+'</td><td class="num">'+secQty(it)+'</td><td class="num">'+r.opening+'</td><td class="num">'+r.received+'</td><td class="num">'+r.used+'</td><td class="num'+(r.bal<0?' due':'')+'"><strong>'+fmtSec(r.itemId,r.bal)+'</strong></td></tr>'}).join('')+
@@ -5984,7 +5985,7 @@ function deptInvSection(dk){
         return;
       }
       var all=(S.phMoves||[]).filter(function(m){return m.type===type});
-      if(!all.length){b.innerHTML='<div class="empty"><strong>Nothing received yet</strong>Items appear here when Pharmacy records an '+esc(type)+' in Item Issue.</div>';return}
+      if(!all.length){b.innerHTML='<div class="empty"><strong>Nothing received yet</strong>Items appear here when Pharmacy records an '+esc(type)+' in Pharmacy › Sale.</div>';return}
       var list=moves();
       if(!list.length){b.innerHTML='<div class="empty"><strong>No matches</strong>Nothing matches these filters.</div>';return}
       var T=0;

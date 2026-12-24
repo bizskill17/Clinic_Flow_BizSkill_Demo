@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 /* The × on an item line: with one line it clears the line, with several it removes that line.
-   Covers the Pharmacy Item In / Item Issue form and Aesthetics Quotations. */
+   Covers the Pharmacy Purchase / Sale form and Aesthetics Quotations. */
 const BASE='http://127.0.0.1:8099';
 const SHOTS=process.env.CF_SHOTS||'';
 (async()=>{
@@ -18,7 +18,7 @@ const SHOTS=process.env.CF_SHOTS||'';
  await ready();
  async function pick(id,text){await page.locator('#'+id).fill(text);await page.locator('li[data-i]',{hasText:text}).first().dispatchEvent('mousedown')}
 
- // Pharmacy: Item In and Item Issue share one form
+ // Pharmacy: Purchase and Sale share one form
  for(const path of ['item-in','item-issue']){
   await page.goto(BASE+'/pharmacy/'+path);await ready();
   await page.locator('#pl-new').click();await page.locator('#pe-form').waitFor();

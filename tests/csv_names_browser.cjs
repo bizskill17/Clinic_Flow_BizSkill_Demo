@@ -27,9 +27,24 @@ const assert=require('node:assert/strict');
   ['/aesthetics/users','#sm-export',new RegExp('^Aesthetics-Users-[A-Za-z0-9_-]+\\.csv$')],
   ['/aesthetics/appointments','#ap-export',new RegExp('^Aesthetics-Appointments-'+branch+'\\.csv$')],
   ['/pharmacy/suppliers','#sm-export',new RegExp('^Pharmacy-Suppliers-'+branch+'\\.csv$')],
+  ['/pharmacy/item-in','#pl-export',new RegExp('^Pharmacy-Purchase-'+branch+'\\.csv$')],
+  ['/pharmacy/item-issue','#pl-export',new RegExp('^Pharmacy-Sale-'+branch+'\\.csv$')],
   ['/pharmacy/expenses','#ex-export',new RegExp('^Pharmacy-Expenses-'+branch+'\\.csv$')],
  ];
  for(const [path,btn,re] of cases){const n=await name(path,btn);assert.match(n,re,path+' gave '+n);assert.doesNotMatch(n,/^spa-/i);assert.doesNotMatch(n,/\d{4}-\d{2}-\d{2}/,'no date in '+n)}
+ /* PKJ, 24 Dec 2026: Item In is called Purchase and Item Issue is called Sale; the page addresses did not change */
+ for(const [path,title] of [['item-in','Purchase'],['item-issue','Sale']]){
+  await page.goto('http://127.0.0.1:8099/pharmacy/'+path);
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
+  await page.locator('#pl-new').waitFor();
+  assert.equal((await page.locator('#pl-new').innerText()).trim(),'New '+title.toLowerCase());
+  assert.equal((await page.locator('[data-key="ph-'+path+'"]').textContent()).trim(),title);
+  await page.getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.doesNotMatch(await page.locator('body').innerText(),/item (in|issue)\b/i);
+  if(process.env.CF_SHOTS)await page.screenshot({path:process.env.CF_SHOTS+'/'+title.toLowerCase()+'.png'});
+  await page.locator('#pl-new').click();await page.locator('#pe-form').waitFor();
+  if(process.env.CF_SHOTS)await page.screenshot({path:process.env.CF_SHOTS+'/new-'+title.toLowerCase()+'.png'});
+ }
  const hr=await name('/hr/monthly-sheet','[data-hr="export"]');
  assert.match(hr,/^HR-Monthly-[A-Za-z0-9_-]+\.csv$/,'HR monthly gave '+hr);
  assert.doesNotMatch(hr,/\d{4}-\d{2}/,'no month in '+hr);assert.doesNotMatch(hr,/-main\./,'HR uses the branch name, not its id');
