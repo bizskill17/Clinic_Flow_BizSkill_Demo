@@ -2,6 +2,7 @@
 // HR uses dedicated actions so generic collection writes cannot bypass approval or GPS rules.
 declare(strict_types=1);
 require_once __DIR__.'/incentive.php';
+require_once __DIR__.'/salary.php';
 function hrNow(): DateTimeImmutable {return new DateTimeImmutable('now',new DateTimeZone('Asia/Kolkata'));}
 function hrDate(string $v): string {$d=DateTimeImmutable::createFromFormat('!Y-m-d',$v,new DateTimeZone('Asia/Kolkata'));if(!$d||$d->format('Y-m-d')!==$v)throw new DomainException('Enter a valid date.');return $v;}
 // HR is organisation-wide. Legacy branch rows remain stored in their original keys.
@@ -46,6 +47,7 @@ function hrReportBranch(array $row,array $assignments): string {
 }
 function hrValidateEmployeeDetails(PDO $p,array $u,array $target,array $d,array $other,string $bid): array {
    hrDate((string)($d['joining']??''));
+   $d['leaving']=trim((string)($d['leaving']??''));if($d['leaving']==='')unset($d['leaving']);elseif(hrDate($d['leaving'])<$d['joining'])throw new DomainException('Last Working Day cannot be before the Joining Date.');
    $applicable=$d['attendanceApplicable']??$other['attendanceApplicable']??true;
    if(!in_array($applicable,[true,false,'Yes','No'],true))throw new DomainException('Choose Yes or No for Attendance Applicable.');
    $d['attendanceApplicable']=($applicable===true||$applicable==='Yes');
@@ -78,7 +80,7 @@ function hrUserFormDetails(PDO $p,array $actor,string $id): array {
 function hrSaveUserFormDetails(PDO $p,array $actor,string $id,array $target,array $details): void {
  $bid='hr-global';$other=hrEmployee($p,$bid,$id);
  if(!$other)foreach(hrRows($p,'employees',$bid) as $row)if($row['userId']===$id){$other=$row;break;}
- $d=array_merge($other,array_intersect_key($details,array_flip(['attendanceApplicable','joining','scheduledIn','scheduledOut','salary','weeklyOffHistory','clHistory'])));
+ $d=array_merge($other,array_intersect_key($details,array_flip(['attendanceApplicable','joining','leaving','scheduledIn','scheduledOut','salary','weeklyOffHistory','clHistory'])));
  $d['id']=!empty($other['id'])&&empty($other['automatic'])?$other['id']:bin2hex(random_bytes(12));$d['userId']=$id;unset($d['automatic']);
  $target['id']=$id;$d=hrValidateEmployeeDetails($p,$actor,$target,$d,$other,$bid);
  hrPut($p,'employees',$other['branchId']??$bid,$d);
@@ -103,6 +105,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   $clean=hrIncClean((array)($in['data']??[]),array_column(branchRows($p),'id'));
   $p->beginTransaction();$rec=hrPut($p,'settings',$bid,$clean);$p->commit();respond(200,['record'=>hrIncSettings([$rec])]);
  }
+ if(str_starts_with($op,'salary'))hrSalaryHandle($p,$u,$in,$op);
  if($op==='personalAttendance'){
   $today=hrNow()->format('Y-m-d');$now=hrNow()->format(DATE_ATOM);$emp=hrEmployee($p,$bid,$uid);
   $own=array_values(array_filter(hrRows($p,'attendance',$bid),fn($r)=>empty($r['isDeleted'])&&($r['userId']??'')===$uid));
@@ -113,7 +116,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   $todayRows=array_values(array_filter($own,fn($r)=>($r['date']??'')===$today));
   $r=$open[0]??$todayRows[0]??[];$breaks=[];
   foreach($r['breaks']??[] as $b)$breaks[]=['outAt'=>$b['outAt']??null,'inAt'=>$b['inAt']??null];
-  respond(200,['today'=>$today,'now'=>$now,'attendanceApplicable'=>($emp['attendanceApplicable']??true),'eligible'=>($emp['attendanceApplicable']??true)&&!empty($emp)&&($emp['status']??'Active')==='Active'&&($emp['joining']??'9999-12-31')<=$today,'needsReview'=>count($open)>1,'missedCheckoutDate'=>$missed[0]['date']??null,'activeBranch'=>$activeBranch,'record'=>['date'=>$r['date']??null,'inAt'=>$r['inAt']??null,'outAt'=>$r['outAt']??null,'branchId'=>$r?$recordBranch($r):null,'breaks'=>$breaks,'locationCaptured'=>!empty($r['inLocation'])]]);
+  respond(200,['today'=>$today,'now'=>$now,'attendanceApplicable'=>($emp['attendanceApplicable']??true),'eligible'=>($emp['attendanceApplicable']??true)&&!empty($emp)&&($emp['status']??'Active')==='Active'&&($emp['joining']??'9999-12-31')<=$today&&(($emp['leaving']??'')===''||$emp['leaving']>=$today),'needsReview'=>count($open)>1,'missedCheckoutDate'=>$missed[0]['date']??null,'activeBranch'=>$activeBranch,'record'=>['date'=>$r['date']??null,'inAt'=>$r['inAt']??null,'outAt'=>$r['outAt']??null,'branchId'=>$r?$recordBranch($r):null,'breaks'=>$breaks,'locationCaptured'=>!empty($r['inLocation'])]]);
  }
  if($op==='state'){
   $branches=array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name']],array_values(array_filter(branchSortByClients($p,branchRows($p)),fn($r)=>$allReports||$r['id']===$activeBranch)));
@@ -179,7 +182,7 @@ function hrHandle(PDO $p,array $u,array $in,string $method): void {
   $rec=hrPut($p,'attendance',$rec['branchId']??$bid,$rec);
  }elseif($op==='punch'){
   if(($emp['attendanceApplicable']??true)===false)throw new DomainException('Attendance is not applicable to this user.');
-  if(!$emp||($emp['status']??'Active')!=='Active'||$emp['joining']>$today)throw new DomainException('Ask your Branch Admin to set up your active employee record first.');
+  if(!$emp||($emp['status']??'Active')!=='Active'||$emp['joining']>$today)throw new DomainException('Ask your Branch Admin to set up your active employee record first.');if(($emp['leaving']??'')!==''&&$emp['leaving']<$today&&($in['type']??'')==='in')throw new DomainException('Your Last Working Day has passed. Ask your Branch Admin if this is wrong.');
   $type=(string)($in['type']??'');if(!in_array($type,['in','out','breakOut','breakIn'],true))throw new DomainException('Choose check in or check out.');$rows=array_values(array_filter(hrRows($p,'attendance',$bid),fn($r)=>empty($r['isDeleted'])));$open=array_values(array_filter($rows,fn($r)=>$r['userId']===$uid&&!empty($r['inAt'])&&empty($r['outAt'])&&empty($r['missedCheckout'])));$loc=hrGeo((array)($in['location']??[]),[],array_merge(hrFind(hrRows($p,'settings',$bid),'policy'),['strictRadius'=>false]));
   if($type==='in'){foreach($open as $old){if(($old['date']??'')>=$today)continue;$old['missedCheckout']=true;foreach($old['breaks']??[] as $bi=>$br)if(!empty($br['outAt'])&&empty($br['inAt'])){$old['breaks'][$bi]['inAt']=$br['outAt'];$old['breaks'][$bi]['autoClosed']=true;}$old['missedCheckoutMarkedAt']=$now->format(DATE_ATOM);hrPut($p,'attendance',$old['branchId']??$bid,$old);}$open=array_values(array_filter($open,fn($r)=>($r['date']??'')>=$today));if($open)throw new DomainException('Check out of your existing attendance first.');$id=bin2hex(random_bytes(12));if(array_filter($rows,fn($r)=>$r['userId']===$uid&&$r['date']===$today))throw new DomainException('Attendance already exists for today.');$shift=hrFind(hrRows($p,'shifts',$bid),(string)($emp['shiftId']??''));$policy=hrFind(hrRows($p,'settings',$bid),'policy');if(empty($emp['scheduledIn'])&&empty($emp['scheduledOut'])&&!$shift){$emp['scheduledIn']=$policy['defaultIn']??'09:00';$emp['scheduledOut']=$policy['defaultOut']??'18:00';}if(!empty($emp['scheduledIn'])&&!empty($emp['scheduledOut']))$shift=['start'=>$emp['scheduledIn'],'end'=>$emp['scheduledOut'],'grace'=>hrFind(hrRows($p,'settings',$bid),'policy')['lateGrace']??15,'earlyGrace'=>hrFind(hrRows($p,'settings',$bid),'policy')['earlyGrace']??15];$late=!empty($shift['start'])&&$now>new DateTimeImmutable($today.' '.$shift['start'].' +'.($shift['grace']??0).' minutes',new DateTimeZone('Asia/Kolkata'));$rec=['id'=>$id,'userId'=>$uid,'date'=>$today,'reportBranchId'=>$activeBranch,'inAt'=>$now->format(DATE_ATOM),'inLocation'=>$loc,'late'=>$late,'shift'=>$shift,'breaks'=>[]];}
   else{if(!$open)throw new DomainException('No open check-in was found.');if(count($open)>1)throw new DomainException('Multiple legacy open attendance records exist. Ask Admin to review them.');$rec=$open[0];if($now->getTimestamp()-strtotime($rec['inAt'])>86400*2)throw new DomainException('Ask Admin to correct your missing checkout.');$breaks=array_values($rec['breaks']??[]);$last=count($breaks)-1;$onBreak=$last>=0&&empty($breaks[$last]['inAt']);

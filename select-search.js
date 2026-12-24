@@ -41,7 +41,7 @@
     '#cf-gender','#cf-marital','#cf-wa','#cf-obtype','.cm-dose','.sm-dose','.cm-food','.sm-food',
     '#mf-validityUnit','#mf-billing','#mf-unit','#mf-role','#mf-visible','#mf-subvOn',
     '#ex-dept','#ex-fd','#er-d','#emi-l','#es-l','#mf-lenderId','#rs-sel','#wa-ttpl',
-    '#hr-field-theme','#hr-field-locationProvider','#hr-field-attendanceApplicable'
+    '#hr-field-theme','#hr-field-locationProvider','#hr-field-attendanceApplicable','#hr-field-salStatus','#hr-field-salaryMode'
   ].join(',');
   function plain(sel){
     if(sel.matches(PLAIN))return true;
