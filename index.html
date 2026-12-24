@@ -1575,7 +1575,7 @@ function canEdit(){return !readOnly&&(isAdmin()||!!CURRENT_USER&&CURRENT_USER.ro
 
 function ready(){return storeMode==='local'||Object.keys(loaded).every(function(k){return loaded[k]})}
 var refreshQueued=false;
-function scheduleRefresh(){ if(refreshQueued) return; refreshQueued=true; requestAnimationFrame(function(){refreshQueued=false; refresh();}); }
+function scheduleRefresh(){ if(refreshQueued) return; refreshQueued=true; requestAnimationFrame(function(){refreshQueued=false; refresh(); if(!RP.rep)drawReports(); /* Reports may have been waiting for this branch's records */}); }
 
 function initStore(){
   var c=window.claude;
