@@ -218,7 +218,7 @@ tbody tr:last-child td{border-bottom:1px solid var(--line)}
 tfoot td{font-weight:700;background:var(--surface-2);border:1px solid var(--line)}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nowrap{white-space:nowrap}
-.row-acts{display:flex;gap:6px;justify-content:flex-end}
+.row-acts{display:flex;gap:6px;justify-content:flex-start}
 .sub{font-size:11px;line-height:1.2;margin-top:2px}
 .ae-invoice-compact td:nth-child(4){min-width:80px;overflow-wrap:anywhere}
 .ae-invoice-compact .row-acts{gap:3px;flex-wrap:nowrap;align-items:center;justify-content:flex-start;white-space:nowrap}
@@ -7566,7 +7566,7 @@ function occasionsPanel(){
   var list=occasions(7), clinic=biz().name||'us';
   return '<div class="panel"><h3>Birthdays &amp; anniversaries</h3>'+(list.length?'<div class="tbl"><table><thead><tr><th>Client</th><th>Occasion</th><th>Action</th></tr></thead><tbody>'+
     list.map(function(o){var first=(o.c.name||'').split(' ')[0], msg=o.kind==='Birthday'?'Happy Birthday '+first+'! Warm wishes from all of us at '+clinic+'.':'Happy Anniversary '+first+'! Warm wishes from all of us at '+clinic+'.', wa=waLink(o.c.phone,msg);
-      return '<tr><td><button class="link" style="color:inherit" data-client-view="'+esc(o.c.id)+'"><strong>'+esc(o.c.name)+'</strong></button><div class="sub">'+esc(o.c.phone||'')+'</div></td><td>'+esc(o.kind)+(o.years>0&&o.years<120?' <span class="sub">('+o.years+')</span>':'')+'<div class="sub">'+(o.days===0?'<strong style="color:var(--ink)">Today</strong>':o.days===1?'Tomorrow':fmtDate(o.date))+'</div></td><td class="num">'+(wa?'<a class="btn sm" style="text-decoration:none;color:inherit" href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</td></tr>'}).join('')+
+      return '<tr><td><button class="link" style="color:inherit" data-client-view="'+esc(o.c.id)+'"><strong>'+esc(o.c.name)+'</strong></button><div class="sub">'+esc(o.c.phone||'')+'</div></td><td>'+esc(o.kind)+(o.years>0&&o.years<120?' <span class="sub">('+o.years+')</span>':'')+'<div class="sub">'+(o.days===0?'<strong style="color:var(--ink)">Today</strong>':o.days===1?'Tomorrow':fmtDate(o.date))+'</div></td><td>'+(wa?'<a class="btn sm" style="text-decoration:none;color:inherit" href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</td></tr>'}).join('')+
     '</tbody></table></div>':'<p class="hint">None in the next 7 days.</p>')+'</div>';
 }
 /* ---------- Aesthetics dashboard ---------- */
@@ -7741,7 +7741,7 @@ function pendSection(d){return {
     var html='<div class="pend-top"><span></span><span class="pend-sum">Open tasks <strong>'+openN+'</strong>'+(amtT>0.004?' · Amount pending <strong>'+money0(amtT)+'</strong>':'')+'</span></div>'+
       '<div class="tbl pend-tbl"><table><thead><tr><th>Task</th><th class="num">Count</th><th class="num">Amount</th><th>'+colH+'</th><th>Action</th></tr></thead><tbody>'+
       tasks.map(function(x,ix){var on=!!op[x.key], c=['--m6','--m5','--m4','--m3','--m2','--m11','--m13','--m7'][ix%8];
-        var row='<tr class="pend-row'+(x.rows.length?'':' zero')+(on?' open':'')+'" data-pk="'+esc(x.key)+'" tabindex="0" role="button" aria-expanded="'+on+'"><td><span class="pdot" style="background:var('+c+')"></span><strong>'+esc(x.label)+'</strong></td><td class="num"><span class="pcnt'+(x.upcoming?' info':'')+'">'+x.rows.length+'</span></td><td class="num">'+(x.hasAmt&&x.rows.length?money(x.amt):'—')+'</td><td>'+(x.rows.length?pendAge(x):'—')+'</td><td class="num"><span class="pcar">▸</span></td></tr>';
+        var row='<tr class="pend-row'+(x.rows.length?'':' zero')+(on?' open':'')+'" data-pk="'+esc(x.key)+'" tabindex="0" role="button" aria-expanded="'+on+'"><td><span class="pdot" style="background:var('+c+')"></span><strong>'+esc(x.label)+'</strong></td><td class="num"><span class="pcnt'+(x.upcoming?' info':'')+'">'+x.rows.length+'</span></td><td class="num">'+(x.hasAmt&&x.rows.length?money(x.amt):'—')+'</td><td>'+(x.rows.length?pendAge(x):'—')+'</td><td><span class="pcar">▸</span></td></tr>';
         if(on) row+='<tr class="pend-detail"><td colspan="5"><div class="pin"><p class="sub" style="margin:0 0 6px">'+esc(x.hint)+'</p>'+(x.rows.length?x.rows.map(function(r,i){return '<div class="pit"><div class="pwho"><strong>'+(r.view?'<button class="link" style="color:inherit" data-pview="'+esc(x.key)+'|'+i+'">'+esc(r.main)+'</button>':esc(r.main))+'</strong><span class="sub">'+esc(r.sub)+'</span></div>'+(r.amt!=null?'<span class="pamt">'+money(r.amt)+'</span>':'')+((readOnly&&!r.ro)||!r.btn?'':'<button class="btn sm primary w" data-prun="'+esc(x.key)+'|'+i+'">'+esc(r.btn)+'</button>')+(r.btn2&&r.run2&&isMgr()&&!readOnly?' <button class="btn sm" data-prun2="'+esc(x.key)+'|'+i+'">'+esc(r.btn2)+'</button>':'')+'</div>'}).join(''):'<p class="hint" style="margin:6px 0 0">Nothing pending here.</p>')+'</div></td></tr>';
         return row}).join('')+'</tbody></table></div>';
     b.innerHTML=html;
