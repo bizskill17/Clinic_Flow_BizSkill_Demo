@@ -47,20 +47,28 @@ const D='2025-03-10';
 
  await page.goto('http://127.0.0.1:8099/organization/dashboard');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
- // its own page: the Daily Report button next to Branches opens it, the dashboard is hidden
+ // the first report of the Reports page (PKJ, 24 Dec 2026); the dashboard has one Reports button
  await page.locator('#daily-report').waitFor({state:'attached'});
  assert.equal(await page.locator('#daily-report').isHidden(),true);
  if(SHOTS){await page.locator('#branch-overview').waitFor();await page.screenshot({path:SHOTS+'/0-button-next-to-branches.png'})}
- await page.locator('#branch-daily-report').click();
- await page.waitForURL('**/organization/daily-report');
+ assert.equal(await page.locator('#branch-daily-report').count(),0);
+ await page.locator('#branch-reports').click();
+ await page.waitForURL('**/organization/reports');
  await page.locator('#daily-report').waitFor();
  assert.equal(await page.locator('#branch-overview').isHidden(),true);
  await page.locator('#dr-back').click();await page.waitForURL('**/organization/dashboard');
  assert.equal(await page.locator('#branch-overview').isVisible(),true);
- await page.goBack();await page.waitForURL('**/organization/daily-report');await page.locator('#daily-report').waitFor();
+ await page.goBack();await page.waitForURL('**/organization/reports');await page.locator('#daily-report').waitFor();
+ // while its data loads, only its own dates show
+ await page.route('**/api/index.php',async r=>{if((r.request().postData()||'').includes('branch_dashboard'))await new Promise(f=>setTimeout(f,1500));await r.continue()});
+ await page.locator('#dr-back').click();await page.locator('#branch-reports').click();
+ assert.equal(await page.locator('#rp-tools').isHidden(),true);await page.unroute('**/api/index.php');
+ // another report hides it; the old address still opens it, whichever report was open last
+ await page.locator('[data-rp-tab="gst"]').click();assert.equal(await page.locator('#daily-report').isHidden(),true);
  await page.goto('http://127.0.0.1:8099/organization/daily-report');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
- await page.locator('#daily-report').waitFor();
+ await page.locator('#daily-report').waitFor();await page.waitForURL('**/organization/reports');
+ assert.equal(await page.locator('#rp-tools').isHidden(),true);assert.equal(await page.locator('#rp-body').isHidden(),true);
  assert.equal(await page.locator('#branch-overview').isHidden(),true);
  await page.locator('#dr-from').fill(D);await page.locator('#dr-from').dispatchEvent('change');
  await page.locator('#dr-to').fill(D);await page.locator('#dr-to').dispatchEvent('change');

@@ -8670,7 +8670,7 @@ var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organi
 var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
 var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-con-fees':'consultation-fees','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
-function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/'+({daily:'daily-report',reports:'reports'}[ORG_PAGE]||'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
+function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/'+(ORG_PAGE==='reports'?'reports':'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
 function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
 function allowedMenu(view,key){var nav=$('#nav-'+view);if(!nav||!SECTIONS[key])return false;return Array.from(nav.querySelectorAll('.mi[data-key]')).some(function(b){return b.dataset.key===key&&!b.closest('li').hidden;});}
 function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view,key:'dashboard'}:slug==='daily-report'?{view:view,key:'daily'}:slug==='reports'?{view:view,key:'reports'}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
@@ -8681,7 +8681,7 @@ function show(view,hrResume,targetKey){
   if(view==='spa'&&!SPA_ON)view='home';
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
-  if(view==='org'){ORG_PAGE=targetKey==='daily'||targetKey==='reports'?targetKey:'dashboard';orgPage()}
+  if(view==='org'){if(targetKey==='daily')rpTab('day');ORG_PAGE=targetKey==='daily'||targetKey==='reports'?'reports':'dashboard';orgPage()}
   if(view==='home'||view==='org')writeRoute(routePath(view));
   if(view==='hr'){hrResume=hrResume||{tab:'Dashboard'};writeRoute(routePath('hr',hrResume.tab));}
   if(view==='org'&&isAdmin())loadBranchDashboard();
@@ -8832,10 +8832,9 @@ function mountBranchSelectors(){
     var host=document.getElementById('organization-content');
     if(host&&!document.getElementById('branch-overview')){
       var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview dr';
-      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-daily-report">Daily Report</button><button class="btn" id="branch-reports">Reports</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
+      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-reports">Reports</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
       host.appendChild(dash);
-      drMount(host);rpMount(host);
-      document.getElementById('branch-daily-report').onclick=function(){show('org',undefined,'daily')};
+      rpMount(host);
       document.getElementById('branch-reports').onclick=function(){show('org',undefined,'reports')};
       orgPage();
       ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
@@ -8895,13 +8894,12 @@ function branchDashOpen(key,title,isMoney){
    collection by payment mode, expenses by category and cash in hand.
    Uses the all-branches data the Organization page already loads (BRANCH_DASH). */
 var DR={rep:null}, ORG_PAGE='dashboard';
-/* Organization has three pages: the dashboard, the Daily Report (PKJ, 18 Dec 2026: its own page, no scrolling) and Reports */
-function orgPage(){[['dashboard','branch-overview'],['daily','daily-report'],['reports','org-reports']].forEach(function(p){var e=document.getElementById(p[1]);if(e)e.hidden=ORG_PAGE!==p[0]});window.scrollTo(0,0)}
+/* Organization has two pages: the dashboard and Reports. Daily Report is the first report there (PKJ, 24 Dec 2026); /organization/daily-report still opens it */
+function orgPage(){[['dashboard','branch-overview'],['reports','org-reports']].forEach(function(p){var e=document.getElementById(p[1]);if(e)e.hidden=ORG_PAGE!==p[0]});drawReports();window.scrollTo(0,0)}
 function drMount(host){
   if(document.getElementById('daily-report'))return;
-  var t=todayStr(),sec=document.createElement('section');sec.id='daily-report';sec.className='branch-overview dr';
-  sec.innerHTML='<div class="w-head"><h1>Daily Report</h1></div>'+
-    '<div class="toolbar branch-toolbar"><div class="field"><label for="dr-branch">Branch</label><select id="dr-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
+  var t=todayStr(),sec=document.createElement('div');sec.id='daily-report';
+  sec.innerHTML='<div class="toolbar branch-toolbar"><div class="field"><label for="dr-branch">Branch</label><select id="dr-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
     '<div class="field"><label for="dr-from">From</label><input type="date" id="dr-from" value="'+t+'"></div><div class="field"><label for="dr-to">To</label><input type="date" id="dr-to" value="'+t+'"></div>'+
     '<div class="actions"><button class="btn" id="dr-back">← Dashboard</button><button class="btn" id="dr-export">Export CSV</button></div></div>'+
     '<div id="dr-body" aria-live="polite">'+loadingHTML()+'</div>';
@@ -9124,9 +9122,10 @@ function drawBranchDashboard(){
    GST, employee sales, accrual sale with outstanding, petty cash, package liability, target vs achievement (month and daily).
    Main Admin only. Works on the all-branches data of the Organization page (BRANCH_DASH), like the Daily Report.
    Two small collections belong to this page: sales_targets (one record per month) and cash_entries (opening cash, cash added, bank deposits). */
-var RP={tab:'gst',rep:null};
-var RP_TABS=[['gst','GST'],['staff','Employee Sales'],['accrual','Accrual Sale'],['cash','Petty Cash'],['liability','Package Liability'],['target','Target vs Achievement'],['daily','Daily Target vs Achievement']];
+var RP={tab:'day',rep:null};
+var RP_TABS=[['day','Daily Report'],['gst','GST'],['staff','Employee Sales'],['accrual','Accrual Sale'],['cash','Petty Cash'],['liability','Package Liability'],['target','Target vs Achievement'],['daily','Daily Target vs Achievement']];
 var RP_CASH_TYPES=['Opening cash','Cash added','Bank deposit'];
+function rpTab(k){RP.tab=k;try{sessionStorage.setItem('orgReport',k)}catch(e){}}
 function rpVal(id){var e=document.getElementById(id);return e?e.value:''}
 function rpMonthName(m){return parseD(m+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
 function rpMonths(){var t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7)+2,out=[];for(var i=0;i<27;i++){var k=new Date(Date.UTC(y,m-1-i,1)).toISOString().slice(0,7);out.push([k,rpMonthName(k)])}return out}
@@ -9136,15 +9135,15 @@ function rpMount(host){
   try{var k=sessionStorage.getItem('orgReport');if(RP_TABS.some(function(x){return x[0]===k}))RP.tab=k}catch(e){}
   var t=todayStr(),sec=document.createElement('section');sec.id='org-reports';sec.className='branch-overview dr';
   sec.innerHTML='<div class="w-head"><h1>Reports</h1></div><div class="rp-tabs" role="group" aria-label="Choose a report">'+RP_TABS.map(function(x){return '<button class="btn" data-rp-tab="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div>'+
-    '<div class="toolbar branch-toolbar"><div class="field"><label for="rp-branch">Branch</label><select id="rp-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
+    '<div class="toolbar branch-toolbar" id="rp-tools"><div class="field"><label for="rp-branch">Branch</label><select id="rp-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
     '<div class="field" data-rp-f="range"><label for="rp-from">From</label><input type="date" id="rp-from" value="'+monthStart()+'"></div><div class="field" data-rp-f="range"><label for="rp-to">To</label><input type="date" id="rp-to" value="'+t+'"></div>'+
     '<div class="field" data-rp-f="asof"><label for="rp-asof">As on</label><input type="date" id="rp-asof" value="'+t+'"></div>'+
     '<div class="field" data-rp-f="month"><label for="rp-month">Month</label><select id="rp-month">'+optList(rpMonths(),t.slice(0,7))+'</select></div>'+
     '<div class="field" data-rp-f="who"><label for="rp-who">Target of</label><select id="rp-who"><option value="">Whole branch</option></select></div>'+
     '<div class="actions"><button class="btn" id="rp-back">← Dashboard</button><button class="btn" id="rp-export">Export CSV</button><button class="btn primary" id="rp-targets">Set targets</button><button class="btn primary" id="rp-cash">Add cash entry</button></div></div>'+
     '<div id="rp-body" aria-live="polite">'+loadingHTML()+'</div>';
-  host.appendChild(sec);
-  sec.querySelectorAll('[data-rp-tab]').forEach(function(b){b.onclick=function(){RP.tab=b.dataset.rpTab;try{sessionStorage.setItem('orgReport',RP.tab)}catch(e){}drawReports()}});
+  host.appendChild(sec);drMount(sec);
+  sec.querySelectorAll('[data-rp-tab]').forEach(function(b){b.onclick=function(){rpTab(b.dataset.rpTab);drawReports()}});
   ['rp-branch','rp-from','rp-to','rp-asof','rp-month','rp-who'].forEach(function(id){document.getElementById(id).onchange=drawReports});
   document.getElementById('rp-back').onclick=function(){show('org')};
   document.getElementById('rp-export').onclick=rpExport;
@@ -9349,6 +9348,9 @@ function drawReports(){
   var el=document.getElementById('rp-body');if(!el||ORG_PAGE!=='reports')return;
   var tab=RP.tab,kind=tab==='liability'?'asof':tab==='target'||tab==='daily'?'month':'range';
   document.querySelectorAll('[data-rp-tab]').forEach(function(b){var on=b.dataset.rpTab===tab;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',String(on))});
+  /* Daily Report brings its own dates and body */
+  document.getElementById('daily-report').hidden=tab!=='day';document.getElementById('rp-tools').hidden=el.hidden=tab==='day';
+  if(tab==='day'){RP.rep=null;return}
   document.querySelectorAll('[data-rp-f]').forEach(function(f){f.hidden=f.dataset.rpF!==kind&&!(f.dataset.rpF==='who'&&tab==='daily')});
   document.getElementById('rp-targets').hidden=kind!=='month';document.getElementById('rp-cash').hidden=tab!=='cash';
   RP.rep=null;
@@ -9431,7 +9433,7 @@ function editBranch(id){
   m.querySelector('[data-close]').onclick=closeModal;
   m.querySelector('#branch-logo-remove').onclick=function(){logo=null;m.querySelector('#branch-logo-preview').textContent='Company logo will be used'};
   m.querySelector('#branch-logo').onchange=function(){var f=this.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>2*1024*1024){toast('Choose a logo image under 2 MB.');return}var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){logo={data:rd.result,w:im.width,h:im.height,fmt:f.type==='image/jpeg'?'JPEG':'PNG'};m.querySelector('#branch-logo-preview').innerHTML='<img alt="Branch logo" src="'+esc(rd.result)+'" style="max-width:160px;max-height:70px">'};im.src=rd.result};rd.readAsDataURL(f)};
-  m.querySelector('#branch-form').onsubmit=function(e){e.preventDefault();var obj={id:id||newId('br'),prefixes:Object.assign({},r.prefixes||{}),logo:logo,createdAt:r.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};fields.forEach(function(f){obj[f[0]]=m.querySelector('#branch-'+f[0]).value.trim()});obj.code=obj.code.toUpperCase();obj.status=m.querySelector('#branch-status').value;m.querySelectorAll('[data-prefix]').forEach(function(inp){if(inp.value.trim())obj.prefixes[inp.dataset.prefix]=inp.value.trim().toUpperCase();else delete obj.prefixes[inp.dataset.prefix]});var btn=m.querySelector('[type=submit]');btn.disabled=true;put('branches',obj).then(function(){closeModal();toast('Branch saved');authCall('branch_context').then(function(c){BRANCHES=c.branches;document.querySelectorAll('[data-branch-select]').forEach(function(el){el.innerHTML=optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH);el.disabled=BRANCHES.length===1});BRANCH_DASH=null;var dash=document.getElementById('branch-overview');if(dash)dash.remove();var drs=document.getElementById('daily-report');if(drs)drs.remove();mountBranchSelectors()})}).catch(function(err){btn.disabled=false;var el=m.querySelector('#branch-error');el.textContent=err.message;el.hidden=false})};
+  m.querySelector('#branch-form').onsubmit=function(e){e.preventDefault();var obj={id:id||newId('br'),prefixes:Object.assign({},r.prefixes||{}),logo:logo,createdAt:r.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};fields.forEach(function(f){obj[f[0]]=m.querySelector('#branch-'+f[0]).value.trim()});obj.code=obj.code.toUpperCase();obj.status=m.querySelector('#branch-status').value;m.querySelectorAll('[data-prefix]').forEach(function(inp){if(inp.value.trim())obj.prefixes[inp.dataset.prefix]=inp.value.trim().toUpperCase();else delete obj.prefixes[inp.dataset.prefix]});var btn=m.querySelector('[type=submit]');btn.disabled=true;put('branches',obj).then(function(){closeModal();toast('Branch saved');authCall('branch_context').then(function(c){BRANCHES=c.branches;document.querySelectorAll('[data-branch-select]').forEach(function(el){el.innerHTML=optList(BRANCHES.map(function(b){return [b.id,b.name]}),ACTIVE_BRANCH);el.disabled=BRANCHES.length===1});BRANCH_DASH=null;var dash=document.getElementById('branch-overview');if(dash)dash.remove();var drs=document.getElementById('org-reports');if(drs)drs.remove();mountBranchSelectors()})}).catch(function(err){btn.disabled=false;var el=m.querySelector('#branch-error');el.textContent=err.message;el.hidden=false})};
 }
 
 function startApp(){
