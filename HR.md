@@ -77,3 +77,16 @@ Incentives are worked out live from Aesthetics invoices by `api/incentive.php`; 
 - All rates are a flat % of the line amount before GST, after discount. Rates are per role, with optional per-branch overrides; a role with 0% gets nothing.
 - HR › Incentives shows the monthly summary and bill lines with branch and staff filters and Excel export. Employees see only their own incentive. HR › Settings › Incentive Settings is Main Admin only; its "Add incentive to the Monthly Sheet" option adds Incentive and Total Payable columns to the Monthly Sheet for Main Admin.
 - Client refunds are not linked to bill lines, so they do not change incentives.
+
+## Salary slips (24/12/2026)
+
+HR › Salary Slips (Main Admin only) turns the month into one slip per user. `api/salary.php` calculates and stores them in the `hr_salary` collection, which the generic record API cannot read.
+
+- A **draft** is recalculated from live attendance, casual leave, salary and incentives. Only the extras (bonus, advance, PF, ESI, professional tax, TDS, other) are stored.
+- **Finalise** stores a locked copy and gives a number per branch (`CODE-SAL-0001`). It is allowed from the last day of the month, or from the user's Last Working Day.
+- If attendance is changed later, the slip shows the difference at the salary printed on it. An unpaid slip can be **reopened** with a reason; for a paid slip the difference is **added to the next open slip**.
+- The day rules exist twice and must stay the same: `hrSalDays()`/`hrSalClUsed()` in `api/salary.php` and `dayData()`/`monthlySummary()`/`clLedger()` in `hr.js`.
+- A day with a punch-in but no punch-out is a paid day. A day worked during approved leave counts as present.
+- Leave applied without a leave type (the form has none) uses the casual leave balance.
+- Users with Attendance Applicable = No get every day of the month between Joining Date and Last Working Day.
+- Marking a slip as paid does not create an expense.

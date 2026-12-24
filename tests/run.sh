@@ -15,6 +15,7 @@ if(preg_match('~^/(?:login|(?:hr|aesthetics|pharmacy|spa|accounts|organization)(
 return false;
 PHP
 php -l api/hr.php
+php -l api/salary.php
 node --check hr.js
 node tests/hr_cl.cjs
 php -l api/index.php
@@ -50,6 +51,8 @@ node tests/hr_browser.cjs
 node tests/import_browser.cjs
 node tests/cheque_browser.cjs
 python3 tests/incentive_http.py
+python3 tests/salary_http.py
+node tests/salary_browser.cjs
 node tests/payment_speed_browser.cjs
 node tests/table_drag_browser.cjs
 node tests/csv_names_browser.cjs

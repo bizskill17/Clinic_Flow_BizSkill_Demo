@@ -55,10 +55,11 @@
 #hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="breakOut"]{--hr-action:#a45d08}
 #hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="breakIn"]{--hr-action:#175fa8}
 #hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="correct"]{--hr-action:#7452a3}
-#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="dailyExport"],#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="export"],#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="incExport"]{--hr-action:#146d73}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="dailyExport"],#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="export"],#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="incExport"],#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="salExport"]{--hr-action:#146d73}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="salFinaliseAll"]{--hr-action:#7452a3}
 #hr-shell[data-hr-theme] .hr-panel .w-head .btn[data-hr="dailyPrint"]{--hr-action:#475569}
-#hr-shell[data-hr-theme] .hr-panel .w-head .btn:is([data-hr="in"],[data-hr="out"],[data-hr="breakOut"],[data-hr="breakIn"],[data-hr="correct"],[data-hr="dailyExport"],[data-hr="export"],[data-hr="incExport"],[data-hr="dailyPrint"]){background:var(--hr-action);border-color:var(--hr-action);color:#fff;font-weight:600}
-#hr-shell[data-hr-theme] .hr-panel .w-head .btn:is([data-hr="in"],[data-hr="out"],[data-hr="breakOut"],[data-hr="breakIn"],[data-hr="correct"],[data-hr="dailyExport"],[data-hr="export"],[data-hr="incExport"],[data-hr="dailyPrint"]):hover:not(:disabled){filter:brightness(.9)}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn:is([data-hr="in"],[data-hr="out"],[data-hr="breakOut"],[data-hr="breakIn"],[data-hr="correct"],[data-hr="dailyExport"],[data-hr="export"],[data-hr="incExport"],[data-hr="salExport"],[data-hr="salFinaliseAll"],[data-hr="dailyPrint"]){background:var(--hr-action);border-color:var(--hr-action);color:#fff;font-weight:600}
+#hr-shell[data-hr-theme] .hr-panel .w-head .btn:is([data-hr="in"],[data-hr="out"],[data-hr="breakOut"],[data-hr="breakIn"],[data-hr="correct"],[data-hr="dailyExport"],[data-hr="export"],[data-hr="incExport"],[data-hr="salExport"],[data-hr="salFinaliseAll"],[data-hr="dailyPrint"]):hover:not(:disabled){filter:brightness(.9)}
 
 .hr-form .hr-history{grid-column:1/-1;min-width:0}.hr-history-row{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}.hr-history-top,.hr-cl-row{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.hr-history-top label,.hr-cl-row label{flex:1;min-width:140px}.hr-history-top input,.hr-cl-row input{display:block;width:100%;margin-top:5px}.hr-history-days{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.hr-history-days .hr-check{display:inline-flex;align-items:center;gap:4px;margin:0}.hr-history-days input{width:auto}.hr-history .sub{margin-top:10px}
 
@@ -144,3 +145,9 @@
   #hr-shell .hr-compact-report .hr-icon-action{width:40px;min-width:40px;height:40px}
   #hr-shell .hr-compact-report .hr-compact-punch{flex-wrap:wrap;justify-content:flex-start}
 }
+
+/* Salary slips */
+.hr-sal-badge{display:inline-block;padding:3px 8px;border-radius:6px;font-size:12px;white-space:nowrap}.hr-status.hr-sal-badge.hr-present{color:#166534;background:#dcfce7}.hr-status.hr-sal-badge.hr-absent{color:#991b1b;background:#fee2e2}.hr-status.hr-sal-badge.hr-other{color:#475569;background:#e2e8f0}
+.hr-sal-changed{margin-top:4px;font-size:12px;font-weight:600;color:#991b1b}.hr-sal-net{font-size:16px;margin:12px 0}.hr-sal-net strong{font-size:20px}.hr-sal-review{margin-bottom:14px}.hr-sal-review summary{cursor:pointer}.hr-sal-review .tbl{margin-top:10px}
+.hr-sal-table th,.hr-sal-table td{padding:9px 8px;font-size:13px}.hr-sal-table th{font-size:11px;letter-spacing:.02em;white-space:normal}.hr-sal-table td:not(:first-child):not(:last-child):not(:nth-last-child(2)){white-space:nowrap}.hr-sal-table td:first-child{min-width:130px}.hr-sal-table .row-acts{flex-wrap:wrap;gap:4px;min-width:200px}.hr-sal-table .sub span{white-space:nowrap}.hr-sal-table .btn{padding:4px 8px}.hr-sal-changed span{white-space:nowrap}
+@media(max-width:600px){#hr-shell .hr-sal-tiles .tile .v{font-size:18px}}

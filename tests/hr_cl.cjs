@@ -28,4 +28,8 @@ policy.clLimit = 2;
 policy.clEffective = '2026-12-01';
 assert.equal(context.calculate(employee, '2026-11'), null);
 assert.equal(calculate('2026-12').opening, 2);
+leaves.push({userId: 'u', status: 'Approved', typeId: '', dayUnits: {'2026-12-09': 1}}, {userId: 'u', status: 'Approved', typeId: 'sick', dayUnits: {'2026-12-10': 1}});
+assert.equal(calculate('2026-12').used, 2);
+employee.leaving = '2026-12-08';
+assert.equal(calculate('2026-12').used, 1);
 console.log('CL ledger checks passed');
