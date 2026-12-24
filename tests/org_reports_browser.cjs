@@ -125,6 +125,13 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  assert.equal((await row('tg-branch','Report Branch'))[1],rs(N*1000));
  for(const t of ['gst','staff','accrual','cash','liability','target','daily']){await tab(t);assert.equal((await cards()).length,4,t)}
  assert.equal(await page.locator('#rp-body .dr-panel > p.hint').count(),0);
+ // saving a branch rebuilds the Organization pages with the new branch list, and Reports still opens
+ await page.goto('http://127.0.0.1:8099/aesthetics/branches');await page.locator('[data-branch-edit="rpt"]').click();
+ await page.locator('#branch-name').fill('Report Branch Two');await page.locator('#branch-form [type=submit]').click();await page.locator('#branch-form').waitFor({state:'detached'});
+ await page.locator('#back-home-aes').click();await page.locator('#btn-org').click();await page.locator('#branch-reports').click();
+ await tab('gst');assert.equal(await page.locator('#rp-branch option[value="rpt"]').textContent(),'Report Branch Two');
+ await page.locator('[data-rp-tab="day"]').click();await page.locator('#dr-body .dr-cards').waitFor();
+ assert.equal(await page.locator('#dr-branch option[value="rpt"]').textContent(),'Report Branch Two');
  // Main Admin only
  const ba=await signIn(await browser.newContext(),'branchadmin');
  for(const c of ['sales_targets','cash_entries']){assert.match(await post(ba,'main',c,'x',{amount:1}),/Not permitted/);
