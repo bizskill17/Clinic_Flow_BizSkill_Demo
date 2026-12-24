@@ -115,6 +115,10 @@ const rs=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFract
  const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#rp-export').click()]);
  assert.equal(dl.suggestedFilename(),'Organization-Daily-Target-vs-Achievement-Report-Report-Branch.csv');
  assert.match(require('fs').readFileSync(await dl.path(),'utf8'),/Target of,Riya Sales/);
+ // the page opens whichever of its two requests answers last
+ for(const slow of ['bootstrap','branch_dashboard']){
+  const hold=async r=>{if((r.request().postData()||'').includes('"action":"'+slow+'"'))await new Promise(f=>setTimeout(f,1500));await r.continue()};
+  await page.route('**/api/index.php',hold);await page.reload();await page.locator('#rp-body .dr-cards').waitFor({timeout:15000});await page.unroute('**/api/index.php',hold)}
  // saved on the server, and every report opens for all branches
  await page.reload();await page.locator('#rp-body .dr-cards').waitFor();await tab('target');await page.locator('#rp-month').selectOption(M);
  assert.equal((await row('tg-branch','Report Branch'))[1],rs(N*1000));
