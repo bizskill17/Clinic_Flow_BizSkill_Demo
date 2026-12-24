@@ -16,11 +16,11 @@ window.setCompanyTabBrand=function(name,src){
 
 <script>document.documentElement.classList.add('booting');try{if(sessionStorage.getItem('resume-v1'))document.documentElement.className+=' resuming'}catch(e){}</script>
 <style>[hidden]{display:none!important}.booting .wrap{visibility:hidden!important}.booting body::before{content:'Loading…';position:fixed;inset:0;display:grid;place-items:center;font:16px system-ui;color:#5d6d70;background:#f3f6f5;z-index:9000}.booting body:has(#auth-overlay)::before{display:none}.resuming #view-home{visibility:hidden}.split-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto;gap:12px;align-items:end;margin-bottom:10px}.split-row.has-bank{grid-template-columns:minmax(90px,1fr) minmax(100px,1fr) minmax(100px,1fr) minmax(100px,1fr) auto}.cheque-off{display:none!important}.split-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.split-row>.emi-info{grid-column:1/-1;display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 12px;align-items:end;padding:10px 12px;border-radius:10px;background:var(--m5-soft);border:1px solid var(--line)}.split-row>.emi-info .hint{margin:0;grid-column:1/-1}.emi-plan-f{grid-column:1/-1;order:2}.split-row>.emi-info .hint{order:3}.emi-plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.emi-lender{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--muted,#5d6d70);margin-top:2px}.emi-card{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer}.emi-card strong{font-size:13px}.emi-card span{font-size:12px;color:var(--muted,#5d6d70)}.emi-card:hover{border-color:var(--m5)}.emi-card.on{border-color:var(--m5);box-shadow:0 0 0 2px var(--m5);background:var(--m5-soft)}.ro-in{font-weight:600;cursor:default}.emi-row{padding-top:4px}@media (max-width:640px){.split-row>.emi-info{grid-template-columns:1fr;grid-row:auto}}.split-row>.btn{margin-bottom:2px}@media(max-width:600px){.split-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.split-row>.field:nth-child(3){grid-column:1/3;grid-row:2}.split-row>[data-sp-remove]{grid-column:3;grid-row:1/3}.split-row.has-bank>.field:nth-child(4){grid-column:1/3;grid-row:3}.split-row.has-bank>[data-sp-remove]{grid-row:1/4}}
-.branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-kpi-card{cursor:pointer;transition:box-shadow .15s,transform .15s}.branch-kpi-card:hover,.branch-kpi-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.dr{--dr-c1:#257de0;--dr-c2:#f47230;--dr-c3:#00b894;--dr-c4:#f2a600;--dr-c5:#ee7fac;--dr-c6:#008a17;--dr-c7:#8a969b}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dr{--dr-c1:#338ced;--dr-c2:#e76624;--dr-c3:#00a888;--dr-c4:#d28e05;--dr-c5:#e24d8b;--dr-c6:#0aac23;--dr-c7:#7d8a8f}}:root[data-theme="dark"] .dr{--dr-c1:#338ced;--dr-c2:#e76624;--dr-c3:#00a888;--dr-c4:#d28e05;--dr-c5:#e24d8b;--dr-c6:#0aac23;--dr-c7:#7d8a8f}.dr .dr-sub{margin:-8px 0 14px}.dr-ic{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--cs);color:var(--c)}.dr-ic.sm{width:28px;height:28px;border-radius:8px}.dr-ic.sm svg{width:16px;height:16px}.dr-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}.dr-card{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,var(--cs) 0%,var(--surface) 70%);cursor:pointer;min-width:0;transition:box-shadow .15s,transform .15s}.dr-card:hover,.dr-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.dr-card>div{min-width:0}.dr-ck{display:block;font-size:13px;color:var(--muted)}.dr-card strong{display:block;font-size:22px;margin:2px 0 4px;color:var(--ink);white-space:nowrap}.dr-trend{display:block;font-size:12px;color:var(--muted)}.dr-trend.good{color:var(--m5)}.dr-trend.bad{color:var(--m6)}.dr-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}.dr-chart{margin:0;padding:16px 18px;min-width:0}.dr-chart h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}.dr-bars{display:grid;gap:8px}.dr-bar{display:grid;grid-template-columns:minmax(70px,38%) 1fr auto;gap:10px;align-items:center;font-size:12px}.dr-bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dr-bar-t{height:12px;background:var(--surface-2,#f2f3f5);border-radius:4px;overflow:hidden}.dr-bar-t i{display:block;height:100%;border-radius:0 4px 4px 0}.dr-bar-v{font-weight:600;white-space:nowrap}.dr-donut{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dr-dn-k{font-size:9px;fill:var(--muted)}.dr-dn-v{font-size:12px;font-weight:700;fill:var(--ink)}.dr-legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;flex:1;min-width:140px;font-size:12px}.dr-legend li{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center}.dr-legend i{width:10px;height:10px;border-radius:3px}.dr-legend em{font-style:normal;color:var(--muted);min-width:34px;text-align:right}.dr .dr-panel{margin:0 0 14px;padding:0;min-width:0;overflow:hidden}.dr-panel>summary{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;list-style:none;user-select:none}.dr-panel>summary::-webkit-details-marker{display:none}.dr-h{font-weight:600;font-size:16px}.dr-tot{margin-left:auto;font-weight:700;font-size:16px;white-space:nowrap}.dr-chev{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 6px;transition:transform .15s}.dr-panel:not([open]) .dr-chev{transform:rotate(-45deg);margin-bottom:0}.dr-sbody{padding:0 18px 16px}.dr .dr-panel .tbl table{min-width:0}.dr-tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 22%,transparent)}.dr-tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}.dr-neg{color:var(--m6)}.dr-flat .dr-sum{display:flex;align-items:center;gap:10px;padding:14px 18px}.dr-tot.sm{font-size:13px;color:var(--muted);font-weight:600}.dr-chart h3 .dr-tot{margin-left:auto}.branch-overview .branch-metrics .dr-card{margin:0}.branch-overview .dr-tbl{min-width:850px}.dr-empty{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:14px}.dr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dr-two .dr-panel{margin-bottom:14px}@media(max-width:1100px){.dr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-charts,.dr-two{grid-template-columns:1fr}}@media(max-width:520px){.dr-cards,.branch-overview .branch-metrics{grid-template-columns:1fr}}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
+.branch-overview{margin:0 0 30px;background:var(--surface);border:1px solid var(--line);border-top:6px solid #ae3479;border-radius:16px;padding:26px}.branch-overview .w-head{margin-bottom:18px}.branch-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.branch-kpi-card{cursor:pointer;transition:box-shadow .15s,transform .15s}.branch-kpi-card:hover,.branch-kpi-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.branch-metrics .panel{margin:0;padding:14px 18px;border-left:5px solid var(--metric-color);border-radius:12px;min-width:0}.branch-metrics strong{display:block;font-size:24px;margin:4px 0}.branch-metrics .hint{margin:0;font-size:12px}.branch-toolbar{background:#faf2f7;border:1px solid #f0e4ec;border-radius:12px;padding:12px;align-items:flex-end;margin:0 0 16px;gap:12px}.branch-toolbar .actions{margin-left:auto}.branch-toolbar .field{min-width:145px}.branch-insights{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px}.branch-insights .panel{margin:0;padding:18px;min-width:0}.branch-insights h3{margin:0 0 5px}.branch-chart-row{display:grid;grid-template-columns:minmax(70px,110px) 1fr auto;align-items:center;gap:10px;margin:12px 0;font-size:12px}.branch-chart-track{height:14px;background:#f2f3f5;border-radius:4px;overflow:hidden}.branch-chart-track i{display:block;height:100%;border-radius:4px}.branch-chart-value{white-space:nowrap;font-weight:600}.dr{--dr-c1:#257de0;--dr-c2:#f47230;--dr-c3:#00b894;--dr-c4:#f2a600;--dr-c5:#ee7fac;--dr-c6:#008a17;--dr-c7:#8a969b}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dr{--dr-c1:#338ced;--dr-c2:#e76624;--dr-c3:#00a888;--dr-c4:#d28e05;--dr-c5:#e24d8b;--dr-c6:#0aac23;--dr-c7:#7d8a8f}}:root[data-theme="dark"] .dr{--dr-c1:#338ced;--dr-c2:#e76624;--dr-c3:#00a888;--dr-c4:#d28e05;--dr-c5:#e24d8b;--dr-c6:#0aac23;--dr-c7:#7d8a8f}.dr .dr-sub{margin:-8px 0 14px}.dr-ic{display:inline-grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--cs);color:var(--c)}.dr-ic.sm{width:28px;height:28px;border-radius:8px}.dr-ic.sm svg{width:16px;height:16px}.dr-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}.dr-card{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,var(--cs) 0%,var(--surface) 70%);cursor:pointer;min-width:0;transition:box-shadow .15s,transform .15s}.dr-card:hover,.dr-card:focus-visible{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px)}.dr-card>div{min-width:0}.dr-ck{display:block;font-size:13px;color:var(--muted)}.dr-card strong{display:block;font-size:22px;margin:2px 0 4px;color:var(--ink);white-space:nowrap}.dr-trend{display:block;font-size:12px;color:var(--muted)}.dr-trend.good{color:var(--m5)}.dr-trend.bad{color:var(--m6)}.dr-charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}.dr-chart{margin:0;padding:16px 18px;min-width:0}.dr-chart h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}.dr-bars{display:grid;gap:8px}.dr-bar{display:grid;grid-template-columns:minmax(70px,38%) 1fr auto;gap:10px;align-items:center;font-size:12px}.dr-bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dr-bar-t{height:12px;background:var(--surface-2,#f2f3f5);border-radius:4px;overflow:hidden}.dr-bar-t i{display:block;height:100%;border-radius:0 4px 4px 0}.dr-bar-v{font-weight:600;white-space:nowrap}.dr-donut{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.dr-dn-k{font-size:9px;fill:var(--muted)}.dr-dn-v{font-size:12px;font-weight:700;fill:var(--ink)}.dr-legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;flex:1;min-width:140px;font-size:12px}.dr-legend li{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center}.dr-legend i{width:10px;height:10px;border-radius:3px}.dr-legend em{font-style:normal;color:var(--muted);min-width:34px;text-align:right}#org-reports{--wc:var(--m10);--wsoft:var(--m10-soft)}.rp-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.dr-card.rp-card{cursor:default}.dr-card.rp-card:hover{box-shadow:none;transform:none}.rp-bar{display:inline-block;vertical-align:middle;width:70px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.rp-pct{display:inline-block;min-width:52px}.rp-bar i{display:block;height:100%;border-radius:4px}.rp-tg{max-height:300px;overflow-y:auto;margin:0 0 14px}.rp-tg input{width:160px;text-align:right}.dr .dr-panel{margin:0 0 14px;padding:0;min-width:0;overflow:hidden}.dr-panel>summary{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;list-style:none;user-select:none}.dr-panel>summary::-webkit-details-marker{display:none}.dr-h{font-weight:600;font-size:16px}.dr-tot{margin-left:auto;font-weight:700;font-size:16px;white-space:nowrap}.dr-chev{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 4px 6px;transition:transform .15s}.dr-panel:not([open]) .dr-chev{transform:rotate(-45deg);margin-bottom:0}.dr-sbody{padding:0 18px 16px}.dr .dr-panel .tbl table{min-width:0}.dr-tbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 22%,transparent)}.dr-tbl tfoot td{font-weight:700;border-top:2px solid var(--line)}.dr-neg{color:var(--m6)}.dr-flat .dr-sum{display:flex;align-items:center;gap:10px;padding:14px 18px}.dr-tot.sm{font-size:13px;color:var(--muted);font-weight:600}.dr-chart h3 .dr-tot{margin-left:auto}.branch-overview .branch-metrics .dr-card{margin:0}.branch-overview .dr-tbl{min-width:850px}.dr-empty{display:flex;align-items:center;gap:10px;padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:14px}.dr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.dr-two .dr-panel{margin-bottom:14px}@media(max-width:1100px){.dr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-charts,.dr-two{grid-template-columns:1fr}}@media(max-width:520px){.dr-cards,.branch-overview .branch-metrics{grid-template-columns:1fr}}.branch-overview .tbl{margin:0}.branch-overview .tbl table{min-width:850px}@media(max-width:760px){.branch-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.branch-overview{padding:16px}.branch-insights{grid-template-columns:1fr}.branch-toolbar .actions{margin-left:0}.branch-toolbar .field{min-width:120px}}
 </style>
 <link rel="stylesheet" href="hr.css?v=25">
 <script src="hr.js?v=80"></script>
-<script src="select-search.js?v=4"></script>
+<script src="select-search.js?v=5"></script>
 </head>
 <body>
 <title>Clinic Management System</title>
@@ -8670,10 +8670,10 @@ var ROUTE_MODULES={spa:'spa',aes:'aesthetics',pha:'pharmacy',hr:'hr',org:'organi
 var HR_ROUTES={'Dashboard':'dashboard','Attendance':'attendance','Leave':'leave','Pending Leave Approval':'pending-leave','Holidays':'holidays','Monthly Sheet':'monthly-sheet','Incentives':'incentives','Incentive Settings':'incentive-settings','Users':'users','HR Settings':'settings'};
 var ROUTE_ALIASES={'spa-pending':'pending-tasks','ae-pending':'pending-tasks','ph-pending':'pending-tasks','ae-sessions':'completed-sessions','ae-procedures':'sessions-tracker','ae-proc-master':'procedures','ae-con-fees':'consultation-fees','ae-work-report':'work-report','ph-sup-pay':'supplier-payments','ph-transfers':'stock-transfers','vendor-pay':'vendor-payments','exp-report':'expense-report','exp-cats':'expense-categories','wa-settings':'whatsapp','ph-items':'items','ph-item-categories':'item-categories'};
 function routeSlug(key){return ROUTE_ALIASES[key]||key.replace(/^(ae|ph|spa)-/,'')}
-function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/'+(ORG_PAGE==='daily'?'daily-report':'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
+function routePath(view,key){if(view==='home')return '/';if(view==='org')return '/organization/'+({daily:'daily-report',reports:'reports'}[ORG_PAGE]||'dashboard');if(view==='hr')return '/hr/'+(HR_ROUTES[key]||'dashboard');return '/'+ROUTE_MODULES[view]+'/'+routeSlug(key);}
 function writeRoute(path,replace){if(location.pathname===path)return;history[replace||routeReplacing?'replaceState':'pushState'](null,'',path);}
 function allowedMenu(view,key){var nav=$('#nav-'+view);if(!nav||!SECTIONS[key])return false;return Array.from(nav.querySelectorAll('.mi[data-key]')).some(function(b){return b.dataset.key===key&&!b.closest('li').hidden;});}
-function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view,key:'dashboard'}:slug==='daily-report'?{view:view,key:'daily'}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
+function readRoute(){var parts=location.pathname.split('/').filter(Boolean);if(!parts.length||parts[0]==='index.html'||parts[0]==='login')return {view:'home'};var view=Object.keys(ROUTE_MODULES).find(function(v){return ROUTE_MODULES[v]===parts[0]});if(!view||parts.length>2||!allowedDept(view))return {view:'home'};var slug=parts[1]||'dashboard';if(view==='org')return slug==='dashboard'?{view:view,key:'dashboard'}:slug==='daily-report'?{view:view,key:'daily'}:slug==='reports'?{view:view,key:'reports'}:{view:'home'};if(view==='hr'){var tab=Object.keys(HR_ROUTES).find(function(k){return HR_ROUTES[k]===slug});return tab?{view:view,tab:tab}:{view:'home'};}var nav=$('#nav-'+view);var key=nav&&Array.from(nav.querySelectorAll('.mi[data-key]')).map(function(b){return b.dataset.key}).find(function(k){return routeSlug(k)===slug&&allowedMenu(view,k)});return key?{view:view,key:key}:{view:'home'};}
 function openRoute(){var r=readRoute();routeReplacing=true;try{show(r.view,r.tab?{tab:r.tab}:undefined,r.key);}finally{routeReplacing=false;}}
 window.addEventListener('popstate',function(){if(CURRENT_USER&&ACTIVE_BRANCH&&!$('#auth-overlay'))openRoute();});
 function show(view,hrResume,targetKey){
@@ -8681,7 +8681,7 @@ function show(view,hrResume,targetKey){
   if(view==='spa'&&!SPA_ON)view='home';
   if(view==='org'&&!isAdmin())view='home';
   curView=view; document.documentElement.classList.remove('resuming');
-  if(view==='org'){ORG_PAGE=targetKey==='daily'?'daily':'dashboard';orgPage()}
+  if(view==='org'){ORG_PAGE=targetKey==='daily'||targetKey==='reports'?targetKey:'dashboard';orgPage()}
   if(view==='home'||view==='org')writeRoute(routePath(view));
   if(view==='hr'){hrResume=hrResume||{tab:'Dashboard'};writeRoute(routePath('hr',hrResume.tab));}
   if(view==='org'&&isAdmin())loadBranchDashboard();
@@ -8832,10 +8832,11 @@ function mountBranchSelectors(){
     var host=document.getElementById('organization-content');
     if(host&&!document.getElementById('branch-overview')){
       var dash=document.createElement('section');dash.id='branch-overview';dash.className='branch-overview dr';
-      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-daily-report">Daily Report</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
+      dash.innerHTML='<div class="w-head"><h1>All Branches at a Glance</h1></div><div class="toolbar branch-toolbar"><div class="field"><label for="branch-dash-filter">Branch</label><select id="branch-dash-filter">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div><div class="field"><label for="branch-dash-from">From</label><input type="date" id="branch-dash-from" value="'+todayStr().slice(0,7)+'-01"></div><div class="field"><label for="branch-dash-to">To</label><input type="date" id="branch-dash-to" value="'+todayStr()+'"></div><div class="actions"><button class="btn" id="branch-daily-report">Daily Report</button><button class="btn" id="branch-reports">Reports</button></div></div><div id="branch-kpi" class="branch-metrics" aria-live="polite"></div><div id="branch-dash-body" aria-live="polite"></div>';
       host.appendChild(dash);
-      drMount(host);
+      drMount(host);rpMount(host);
       document.getElementById('branch-daily-report').onclick=function(){show('org',undefined,'daily')};
+      document.getElementById('branch-reports').onclick=function(){show('org',undefined,'reports')};
       orgPage();
       ['branch-dash-filter','branch-dash-from','branch-dash-to'].forEach(function(id){document.getElementById(id).onchange=drawBranchDashboard});
       if(curView==='org')loadBranchDashboard();
@@ -8850,7 +8851,7 @@ function branchIsScoped(c){return ['spa_invoices','spa_receipts','ph_moves','ph_
 function loadBranchDashboard(){
   var el=document.getElementById('branch-dash-body');if(!el)return;document.getElementById('branch-kpi').innerHTML='';el.innerHTML=loadingHTML();
   BRANCH_DASH_LOADING=true;
-  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;drawBranchDashboard();drawDailyReport()}).catch(function(e){el.textContent=e.message}).finally(function(){BRANCH_DASH_LOADING=false;finishBoot()});
+  authCall('branch_dashboard').then(function(r){BRANCH_DASH=r;drawBranchDashboard();drawDailyReport();drawReports()}).catch(function(e){el.textContent=e.message;var r=document.getElementById('rp-body');if(r)r.textContent=e.message}).finally(function(){BRANCH_DASH_LOADING=false;finishBoot()});
 }
 function branchDashboardMetrics(branch,from,to,want){
   var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id}).map(function(d){return branchProjection(c,d,branch.id)})});
@@ -8894,8 +8895,8 @@ function branchDashOpen(key,title,isMoney){
    collection by payment mode, expenses by category and cash in hand.
    Uses the all-branches data the Organization page already loads (BRANCH_DASH). */
 var DR={rep:null}, ORG_PAGE='dashboard';
-/* Organization has two pages: the dashboard and the Daily Report (PKJ, 18 Dec 2026: its own page, no scrolling) */
-function orgPage(){var d=ORG_PAGE==='daily',a=document.getElementById('branch-overview'),b=document.getElementById('daily-report');if(a)a.hidden=d;if(b)b.hidden=!d;window.scrollTo(0,0)}
+/* Organization has three pages: the dashboard, the Daily Report (PKJ, 18 Dec 2026: its own page, no scrolling) and Reports */
+function orgPage(){[['dashboard','branch-overview'],['daily','daily-report'],['reports','org-reports']].forEach(function(p){var e=document.getElementById(p[1]);if(e)e.hidden=ORG_PAGE!==p[0]});window.scrollTo(0,0)}
 function drMount(host){
   if(document.getElementById('daily-report'))return;
   var t=todayStr(),sec=document.createElement('section');sec.id='daily-report';sec.className='branch-overview dr';
@@ -9118,6 +9119,301 @@ function drawBranchDashboard(){
     (rows.length>1?'<tfoot><tr><td>Total</td>'+['billing','collected','outstanding','expenses'].map(function(k){return '<td class="num">'+money(total[k])+'</td>'}).join('')+['appointments','sessions','pending','low'].map(function(k){return '<td class="num">'+total[k]+'</td>'}).join('')+'<td></td></tr></tfoot>':'')+'</table></div>';
   el.innerHTML=insights+'<div class="panel dr-panel dr-flat"><div class="dr-sum"><span class="dr-ic" style="--c:var(--m0);--cs:var(--m0-soft)">'+drIcon('branch')+'</span><span class="dr-h">Branches</span><span class="dr-tot">'+rows.length+' branch'+(rows.length===1?'':'es')+'</span></div><div class="dr-sbody">'+tbl+'</div></div>';
   el.querySelectorAll('[data-open-branch]').forEach(function(b){b.onclick=function(){if(b.dataset.openBranch===ACTIVE_BRANCH){show('aes');return}sessionStorage.setItem('clinicBranch:'+CURRENT_USER.id,b.dataset.openBranch);sessionStorage.removeItem(RESUME_KEY);location.reload()}});
+}
+/* ---------- Reports (PKJ, 24 Dec 2026): Organization › Reports ----------
+   GST, employee sales, accrual sale with outstanding, petty cash, package liability, target vs achievement (month and daily).
+   Main Admin only. Works on the all-branches data of the Organization page (BRANCH_DASH), like the Daily Report.
+   Two small collections belong to this page: sales_targets (one record per month) and cash_entries (opening cash, cash added, bank deposits). */
+var RP={tab:'gst',rep:null};
+var RP_TABS=[['gst','GST'],['staff','Employee Sales'],['accrual','Accrual Sale'],['cash','Petty Cash'],['liability','Package Liability'],['target','Target vs Achievement'],['daily','Daily Target vs Achievement']];
+var RP_CASH_TYPES=['Opening cash','Cash added','Bank deposit'];
+function rpVal(id){var e=document.getElementById(id);return e?e.value:''}
+function rpMonthName(m){return parseD(m+'-01').toLocaleDateString('en-IN',{month:'long',year:'numeric'})}
+function rpMonths(){var t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7)+2,out=[];for(var i=0;i<27;i++){var k=new Date(Date.UTC(y,m-1-i,1)).toISOString().slice(0,7);out.push([k,rpMonthName(k)])}return out}
+function rpDays(m){return new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate()}
+function rpMount(host){
+  if(document.getElementById('org-reports'))return;
+  try{var k=sessionStorage.getItem('orgReport');if(RP_TABS.some(function(x){return x[0]===k}))RP.tab=k}catch(e){}
+  var t=todayStr(),sec=document.createElement('section');sec.id='org-reports';sec.className='branch-overview dr';
+  sec.innerHTML='<div class="w-head"><h1>Reports</h1></div><div class="rp-tabs" role="group" aria-label="Choose a report">'+RP_TABS.map(function(x){return '<button class="btn" data-rp-tab="'+x[0]+'">'+esc(x[1])+'</button>'}).join('')+'</div>'+
+    '<div class="toolbar branch-toolbar"><div class="field"><label for="rp-branch">Branch</label><select id="rp-branch">'+optList([['','All Branches']].concat(BRANCHES.map(function(b){return [b.id,b.name]})),'')+'</select></div>'+
+    '<div class="field" data-rp-f="range"><label for="rp-from">From</label><input type="date" id="rp-from" value="'+monthStart()+'"></div><div class="field" data-rp-f="range"><label for="rp-to">To</label><input type="date" id="rp-to" value="'+t+'"></div>'+
+    '<div class="field" data-rp-f="asof"><label for="rp-asof">As on</label><input type="date" id="rp-asof" value="'+t+'"></div>'+
+    '<div class="field" data-rp-f="month"><label for="rp-month">Month</label><select id="rp-month">'+optList(rpMonths(),t.slice(0,7))+'</select></div>'+
+    '<div class="field" data-rp-f="who"><label for="rp-who">Target of</label><select id="rp-who"><option value="">Whole branch</option></select></div>'+
+    '<div class="actions"><button class="btn" id="rp-back">← Dashboard</button><button class="btn" id="rp-export">Export CSV</button><button class="btn primary" id="rp-targets">Set targets</button><button class="btn primary" id="rp-cash">Add cash entry</button></div></div>'+
+    '<div id="rp-body" aria-live="polite">'+loadingHTML()+'</div>';
+  host.appendChild(sec);
+  sec.querySelectorAll('[data-rp-tab]').forEach(function(b){b.onclick=function(){RP.tab=b.dataset.rpTab;try{sessionStorage.setItem('orgReport',RP.tab)}catch(e){}drawReports()}});
+  ['rp-branch','rp-from','rp-to','rp-asof','rp-month','rp-who'].forEach(function(id){document.getElementById(id).onchange=drawReports});
+  document.getElementById('rp-back').onclick=function(){show('org')};
+  document.getElementById('rp-export').onclick=rpExport;
+  document.getElementById('rp-targets').onclick=rpTargetsForm;
+  document.getElementById('rp-cash').onclick=function(){rpCashForm(null)};
+}
+/* run fn while S holds one branch's records up to a date */
+function rpWith(branch,to,fn){
+  var original={};Object.keys(COL).forEach(function(k){original[k]=S[k];var c=COL[k];S[k]=(BRANCH_DASH.collections[c]||[]).filter(function(d){return !branchIsScoped(c)||(d.branchId||'main')===branch.id&&(!to||(d.date?d.date<=to:!d.at||istDay(d.at)<=to))}).map(function(d){return branchProjection(c,d,branch.id)})});CLI_IX=null;
+  try{return fn()}finally{Object.keys(original).forEach(function(k){S[k]=original[k]});CLI_IX=null}
+}
+function rpBranches(bid){return BRANCH_DASH.branches.filter(function(b){return !bid||b.id===bid})}
+function rpWithin(from,to){return function(d){return (!from||(d.date||'')>=from)&&(!to||(d.date||'')<=to)}}
+function rpClient(r){var c=r.clientId&&clientById(r.clientId);return (c&&c.name)||r.clientName||r.customerName||''}
+/* every sale line of the branch in S: treatments, spa and pharmacy (client returns are negative) */
+function rpSaleLines(within){
+  var out=[],add=function(v,mod,l,net,tax,x){out.push(Object.assign({date:v.date||'',no:v.no||'',client:rpClient(v),module:mod,docId:v.id,name:l.name||'',code:String(l.sac||l.hsn||'').trim(),qty:+l.qty||0,gst:+l.gst||0,net:r2(net),tax:r2(tax),ref:l.referredBy||'',refName:l.referredByName||''},x))};
+  activeVouchers('aeInvoices').filter(within).forEach(function(v){
+    (v.lines||[]).forEach(function(l){var c=l.net!=null?{net:+l.net||0,tax:+l.tax||0}:aiCalc(l);add(v,'Aesthetics',l,c.net,c.tax,{con:aiIsConsult(l)})});
+    if(+v.other)add(v,'Aesthetics',{name:v.otherDesc||'Other charges',qty:1,gst:v.otherGst},v.other,v.otherTax)});
+  activeVouchers('invoices').filter(within).forEach(function(v){(v.items||[]).forEach(function(l){add(v,'Spa',l,l.amount,l.tax)})});
+  activeVouchers('phMoves').filter(function(m){return (m.type==='Sale'||m.type==='Return')&&within(m)}).forEach(function(m){var s=m.type==='Return'?-1:1;
+    (m.lines||[]).forEach(function(l){if(l.itemId||l.name)add(m,'Pharmacy',Object.assign({},l,{qty:s*(+l.qty||0)}),s*(+l.taxable||0),s*(+l.tax||0),{ret:s<0,client:phPartyName(m)})})});
+  return out;
+}
+function rpSum(a,f){return r2(a.reduce(function(n,x){return n+(+x[f]||0)},0))}
+function rpPct(a,t){return t>0?Math.round(a/t*100)+'%':'—'}
+function rpGroup(map,key,init){return map[key]||(map[key]=Object.assign({entries:[]},init))}
+
+/* ----- GST ----- */
+function rpGst(F){
+  var out=[],inp=[],R=F.R,main=(BRANCH_DASH.collections.spa_business||[]).find(function(b){return b.id==='profile'})||{},GCOLS=['Before GST','CGST','SGST','IGST','Total GST','Amount'];
+  rpBranches(F.bid).forEach(function(b){var own=String(b.gstin||main.gstin||'').slice(0,2);rpWith(b,F.to,function(){
+    var within=rpWithin(F.from,F.to),other=function(g){g=String(g||'').slice(0,2);return !!own&&/^\d\d$/.test(g)&&g!==own};
+    rpSaleLines(within).forEach(function(l){out.push(Object.assign(l,{branch:b.name,gstin:'',ig:false}))});
+    /* stock sent to a branch with another GSTIN is a taxable supply */
+    activeVouchers('phMoves').filter(function(m){return m.type==='Transfer Out'&&m.docKind==='invoice'&&within(m)}).forEach(function(m){(m.lines||[]).forEach(function(l){out.push({branch:b.name,date:m.date,no:m.no,docId:m.id,client:m.toBranchName||'',gstin:m.toGstin||'',module:'Stock transfer',name:l.name,code:String(l.hsn||''),qty:+l.qty||0,gst:+l.gst||0,net:+l.taxable||0,tax:+l.tax||0,ig:!!m.igst})})});
+    activeVouchers('phMoves').filter(function(m){return m.type==='Purchase'&&within(m)}).forEach(function(m){var sup=findIn('phSuppliers',m.supplierId)||{};(m.lines||[]).forEach(function(l){inp.push({branch:b.name,date:m.date,no:m.no,docId:m.id,bill:m.supplierBillNo||'',client:m.supplierName||sup.name||'',gstin:sup.gstin||'',module:'Purchase',gst:+l.gst||0,net:+l.taxable||0,tax:+l.tax||0,ig:m.igst!=null?!!m.igst:other(sup.gstin)})})});
+    activeVouchers('expenses').filter(function(e){return within(e)&&+e.tax}).forEach(function(e){var v=findIn('vendors',e.vendorId)||{};inp.push({branch:b.name,date:e.date,no:e.no,docId:e.id,bill:e.billNo||'',client:e.vendorName||'',gstin:v.gstin||'',module:'Expense',gst:+e.gst||0,net:+e.amount||0,tax:+e.tax||0,ig:other(v.gstin)})});
+  })});
+  var group=function(list,keyf,initf){var m={};list.forEach(function(l){var g=rpGroup(m,keyf(l),initf(l));g.net=r2((g.net||0)+l.net);g.tax=r2((g.tax||0)+l.tax);g[l.ig?'itax':'ctax']=r2((g[l.ig?'itax':'ctax']||0)+l.tax);g.qty=r2((g.qty||0)+(l.qty||0));
+      g.entries.push({branch:l.branch,date:l.date,no:l.no,name:l.client,info:l.module+(l.name?' · '+l.name:'')+(l.ret?' · return':''),amt:r2(l.net+l.tax)})});
+    return Object.keys(m).map(function(k){var g=m[k],c=gstSplit(g.ctax||0);g.vals=[g.net,c[0],c[1],r2(g.itax||0),g.tax,r2(g.net+g.tax)];return g})};
+  /* totals split the whole tax once, so every table ends on the same CGST and SGST */
+  var foot=function(gs){var net=rpSum(gs,'net'),tax=rpSum(gs,'tax'),c=gstSplit(rpSum(gs,'ctax'));return [net,c[0],c[1],rpSum(gs,'itax'),tax,r2(net+tax)]};
+  var table=function(id,short,icon,color,title,empty,lead,gs,open){var f=foot(gs),n=lead.length;return {id:id,short:short,icon:icon,color:color,title:title,empty:empty,cols:lead.map(function(x){return x[0]}).concat(GCOLS),text:lead.map(function(_,i){return i}),money:[n,n+1,n+2,n+3,n+4,n+5],tot:/^gst-(out|in)$/.test(id)?n+4:n+5,groups:gs,
+      rows:gs.map(function(g){return lead.map(function(x){return x[1](g)}).concat(g.vals)}),foot:lead.map(function(_,i){return i?'':'Total'}).concat(f),closed:!open}};
+  var rate=function(l){return {gst:l.gst,name:l.gst?l.gst+'%':'0% / exempt'}},byRate=function(a,b){return a.gst-b.gst},byBill=function(a,b){return (a.date||'').localeCompare(b.date||'')||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})};
+  var bill=function(l){return {name:l.no,no:l.no,date:l.date,client:l.client,gstin:l.gstin,bill:l.bill,module:l.module,branch:l.branch}},bkey=function(l){return l.module+'|'+l.docId};
+  var or=group(out,function(l){return l.gst},rate).sort(byRate),ir=group(inp,function(l){return l.gst},rate).sort(byRate),
+      hs=group(out,function(l){return l.code+'|'+l.gst},function(l){return {name:l.code||'No code',gst:l.gst}}).sort(function(a,b){return byText(a.name,b.name)||a.gst-b.gst}),
+      ob=group(out,bkey,bill).sort(byBill),ib=group(inp,bkey,bill).sort(byBill);
+  var D=[['Date',function(g){return fmtDate(g.date)}],['No.',function(g){return g.no}]];
+  R.tables=[table('gst-out','GST on sales, by rate','billed','--m4','GST on sales, by rate','No sales',[['GST rate',function(g){return g.name}]],or,true),
+    table('gst-in','GST on purchases and expenses, by rate','box','--m3','GST on purchases and expenses, by rate','No purchases or expenses with GST',[['GST rate',function(g){return g.name}]],ir,true),
+    table('gst-hsn','HSN / SAC summary','receipt','--m11','HSN / SAC summary of sales','No sales',[['HSN / SAC',function(g){return g.name}],['GST rate',function(g){return g.gst+'%'}],['Qty',function(g){return drNum(g.qty)}]],hs,true),
+    table('gst-sales','Sales bills','billed','--m5','Sales bills','No sales',D.concat([['Client',function(g){return g.client}],['GSTIN',function(g){return g.gstin}],['Type',function(g){return g.module}]]),ob,false),
+    table('gst-purch','Purchase and expense bills','box','--m13','Purchase and expense bills','No purchases or expenses with GST',D.concat([['Bill no.',function(g){return g.bill||''}],['Supplier',function(g){return g.client}],['GSTIN',function(g){return g.gstin}]]),ib,false)];
+  var fo=foot(or),fi=foot(ir),net=r2(fo[4]-fi[4]);
+  R.cards=[['Sales before GST',fo[0],'billed','--m4'],['GST on sales',fo[4],'receipt','--m5'],['GST on purchases and expenses',fi[4],'box','--m3'],[net<0?'GST credit left':'GST to pay',Math.abs(net),'wallet','--m6']];
+}
+
+/* ----- Employee sales: Aesthetics and Spa bill lines by their "Referred by" staff ----- */
+function rpStaffName(id,fallback){var u=(S.users||[]).find(function(x){return x.id===id});return u?u.name:(fallback||id)}
+function rpStaff(F){
+  var m={},R=F.R,lines=[];
+  rpBranches(F.bid).forEach(function(b){rpWith(b,F.to,function(){rpSaleLines(rpWithin(F.from,F.to)).forEach(function(l){if(l.module!=='Pharmacy')lines.push(Object.assign(l,{branch:b.name}))})})});
+  lines.forEach(function(l){var k=l.ref||(l.con?'__con':'__none'),g=rpGroup(m,k,{key:k,name:l.ref?rpStaffName(l.ref,l.refName):l.con?'Consultations':'No staff chosen',bills:{},n:0,net:0,tax:0});
+    g.bills[l.docId]=1;g.n++;g.net=r2(g.net+l.net);g.tax=r2(g.tax+l.tax);g.entries.push({branch:l.branch,date:l.date,no:l.no,name:l.client,info:l.name,amt:r2(l.net+l.tax)})});
+  var last=function(g){return g.key==='__con'?1:g.key==='__none'?2:0},gs=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return last(a)-last(b)||b.net-a.net||byText(a.name,b.name)}),tot=rpSum(gs,'net'),staff=gs.filter(function(g){return !last(g)}),all={};
+  gs.forEach(function(g){g.total=r2(g.net+g.tax);g.billN=Object.keys(g.bills).length;Object.keys(g.bills).forEach(function(x){all[x]=1})});
+  R.cards=[['Sales by employees',rpSum(staff,'net'),'collected','--m5',null,'Before GST'],['Consultations',rpSum(gs.filter(function(g){return g.key==='__con'}),'net'),'steth','--m10',null,'Before GST'],['No staff chosen',rpSum(gs.filter(function(g){return g.key==='__none'}),'net'),'due','--m6',null,'Before GST'],['Total sales',tot,'billed','--m4',null,'Before GST']];
+  R.tables=[{id:'staff',short:'Sales by employee',icon:'collected',color:'--m5',title:'Employee sales',empty:'No sales',cols:['Employee','Bills','Items sold','Before GST','GST','Amount','Share'],money:[3,4,5],tot:5,groups:gs,
+    rows:gs.map(function(g){return [g.name,g.billN,g.n,g.net,g.tax,g.total,rpPct(g.net,tot)]}),foot:['Total',Object.keys(all).length,rpSum(gs,'n'),tot,rpSum(gs,'tax'),rpSum(gs,'total'),'']}];
+}
+
+/* ----- Accrual sale: sales on their bill date, with what is still to be received on the To date ----- */
+function rpAccrual(F){
+  var now=[],old=[],R=F.R;
+  rpBranches(F.bid).forEach(function(b){rpWith(b,F.to,function(){
+    var al=allocate(),within=rpWithin(F.from,F.to),add=function(v,mod,name,total,paid){var x={branch:b.name,date:v.date||'',no:v.no||'',name:name,module:mod,total:r2(total),paid:r2(Math.min(total,paid)),due:r2(Math.max(0,total-paid))};if(!v.opening&&within(v))now.push(x);else if(x.due>0.004)old.push(x)};
+    allBills().forEach(function(v){add(v,v.opening?'Opening balance':v.module,rpClient(v),+v.total||0,al.paid[v.id]||0)});
+    activeVouchers('phMoves').filter(function(m){return m.type==='Sale'&&!m.clientId}).forEach(function(m){add(m,'Pharmacy',phPartyName(m),+m.total||0,phSaleInfo(m,al).paid)});
+  })});
+  var by=function(a,b){return (a.date||'').localeCompare(b.date||'')||byText(a.branch,b.branch)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})};now.sort(by);old.sort(by);
+  var dep={};now.forEach(function(x){var g=rpGroup(dep,x.module,{name:x.module,n:0,total:0,paid:0,due:0});g.n++;['total','paid','due'].forEach(function(k){g[k]=r2(g[k]+x[k])});g.entries.push({branch:x.branch,date:x.date,no:x.no,name:x.name,info:x.due>0.004?'Outstanding '+money(x.due):'Paid',amt:x.total})});
+  var ds=Object.keys(dep).map(function(k){return dep[k]}).sort(function(a,b){return b.total-a.total}),many=!F.bid&&BRANCH_DASH.branches.length>1,lead=many?['Branch']:[];
+  var list=function(id,short,color,empty,xs){var n=lead.length+4;return {id:id,short:short,icon:id==='acc-bills'?'billed':'due',color:color,title:short,empty:empty,cols:lead.concat(['Date','No.','Client','Department','Billed','Received','Outstanding']),text:[0,1,2,3,4].slice(0,n),money:[n,n+1,n+2],
+    rows:xs.map(function(x){return (many?[x.branch]:[]).concat([fmtDate(x.date),x.no,x.name,x.module,x.total,x.paid,x.due])}),foot:['Total'].concat(lead.map(function(){return ''}),['','',''],[rpSum(xs,'total'),rpSum(xs,'paid'),rpSum(xs,'due')])}};
+  var due=rpSum(now,'due'),odue=rpSum(old,'due');
+  R.cards=[['Sales billed',rpSum(now,'total'),'billed','--m4'],['Received on these bills',rpSum(now,'paid'),'collected','--m5'],['Outstanding on these bills',due,'due','--m6'],['Older outstanding',odue,'pending','--m3',null,'Total '+money(r2(due+odue))]];
+  R.tables=[{id:'acc-dept',short:'By department',icon:'branch',color:'--m0',title:'Accrual sale by department',empty:'No sales',cols:['Department','Bills','Billed','Received','Outstanding'],money:[2,3,4],groups:ds,rows:ds.map(function(g){return [g.name,g.n,g.total,g.paid,g.due]}),foot:['Total',now.length,rpSum(ds,'total'),rpSum(ds,'paid'),rpSum(ds,'due')]},
+    list('acc-bills','Bills of this period','--m4','No bills',now),list('acc-old','Older bills still outstanding','--m6','Nothing outstanding from before',old)];
+}
+
+/* ----- Petty cash: every cash receipt and cash payment, with a running balance ----- */
+function rpCashEntries(){return (BRANCH_DASH.collections.cash_entries||[])}
+function rpCash(F){
+  var rows=[],opening=0,noOpen=[],R=F.R;
+  rpBranches(F.bid).forEach(function(b){
+    var mine=rpCashEntries().filter(function(e){return e.branchId===b.id}),op=mine.find(function(e){return e.type==='Opening cash'}),start=op?op.date:'';
+    if(!op)noOpen.push(b.name);
+    /* counted at the start of its day: part of the opening balance unless the report starts earlier */
+    if(op&&(!F.to||op.date<=F.to)){if(!F.from||op.date<=F.from)opening+=+op.amount||0;else rows.push({branch:b.name,date:op.date,no:'',name:'',info:op.type+(op.note?' · '+op.note:''),amt:r2(op.amount),entry:op.id,first:1})}
+    var add=function(d,no,name,info,amt,entry){if(!amt||(start&&(d||'')<start)||(F.to&&(d||'')>F.to))return;if(F.from&&(d||'')<F.from){opening+=amt;return}rows.push({branch:b.name,date:d||'',no:no||'',name:name||'',info:info,amt:r2(amt),entry:entry})};
+    mine.forEach(function(e){if(e!==op)add(e.date,'','',e.type+(e.note?' · '+e.note:''),(e.type==='Bank deposit'?-1:1)*(+e.amount||0),e.id)});
+    rpWith(b,F.to,function(){
+      allReceipts().filter(function(r){return r.mode==='Cash'}).forEach(function(r){add(r.date,r.no,rpClient(r),'Received · '+(r.invoiceNo||r.saleNo||r.aeInvNo||'Advance'),+r.amount||0)});
+      activeVouchers('expenses').filter(function(x){return x.paidNow&&x.mode==='Cash'}).forEach(function(x){add(x.date,x.no,x.vendorName||'','Expense · '+(x.catName||'')+(x.note?' · '+x.note:''),-(+x.total||0))});
+      [['vpays','Vendor payment','vendorName'],['phPays','Supplier payment','supplierName'],['refunds','Refund to client','clientName']].forEach(function(p){activeVouchers(p[0]).filter(function(x){return x.mode==='Cash'}).forEach(function(x){add(x.date,x.no,x[p[2]],p[1],-(+x.amount||0))})});
+    })});
+  opening=r2(opening);
+  rows.sort(function(a,b){return a.date.localeCompare(b.date)||(b.first||0)-(a.first||0)||(b.amt>0)-(a.amt>0)||byText(a.branch,b.branch)||String(a.no).localeCompare(String(b.no),undefined,{numeric:true})});
+  var bal=opening,inn=r2(rows.reduce(function(n,x){return n+Math.max(0,x.amt)},0)),out=r2(rows.reduce(function(n,x){return n+Math.max(0,-x.amt)},0));
+  var many=!F.bid&&BRANCH_DASH.branches.length>1,lead=many?['Branch']:[],n=lead.length+4,first=(many?['']:[]).concat([F.from?fmtDate(F.from):'','','','Opening balance','','',opening]);
+  R.cards=[['Opening balance',opening,'wallet','--m0',null,noOpen.length?'Opening cash not entered'+(many?' for '+noOpen.length+' branch'+(noOpen.length===1?'':'es'):''):''],['Cash in',inn,'collected','--m5'],['Cash out',out,'expenses','--m3'],['Closing balance',r2(opening+inn-out),'cash','--m12']];
+  R.tables=[{id:'cash-book',short:'Cash book',icon:'cash',color:'--m12',title:'Petty cash book',empty:'No cash entries',cols:lead.concat(['Date','No.','Name','Details','Cash in','Cash out','Balance']),text:[0,1,2,3,4].slice(0,n),money:[n,n+1,n+2],
+    entryIds:[null].concat(rows.map(function(x){return x.entry||null})),
+    rows:[first].concat(rows.map(function(x){bal=r2(bal+x.amt);return (many?[x.branch]:[]).concat([fmtDate(x.date),x.no,x.name,x.info,x.amt>0?x.amt:'',x.amt<0?-x.amt:'',bal])})),foot:['Total'].concat(lead.map(function(){return ''}),['','',''],[inn,out,r2(opening+inn-out)])}];
+}
+
+/* ----- Package liability: money received for treatment that is not done yet, per quotation.
+   Received = paid on the quotation's bills + the client's advance (oldest quotation first). ----- */
+function rpLiability(F){
+  var xs=[],R=F.R;
+  rpBranches(F.bid).forEach(function(b){rpWith(b,F.to,function(){
+    var pm=qtPayMap(),byC={},adv={},cn=function(r){return rpClient(r)||'Client'};
+    activeVouchers('aeQuotes').forEach(function(q){(byC[q.clientId]=byC[q.clientId]||[]).push(q)});
+    Object.keys(pm.al.advance).forEach(function(cid){if(cid&&pm.al.advance[cid]>0.004)adv[cid]=r2(pm.al.advance[cid])});
+    Object.keys(byC).forEach(function(cid){byC[cid].sort(function(a,c){return (a.date||'').localeCompare(c.date||'')||(+a.seq||0)-(+c.seq||0)}).forEach(function(q){
+      var eff=qtEffTotal(q),paid=pm.paid[q.id]||0,use=Math.min(adv[cid]||0,Math.max(0,r2(eff-paid)));if(use>0)adv[cid]=r2(adv[cid]-use);
+      var got=r2(paid+use);if(!(got>0.004))return;
+      var sum=0,did=0,left=[],nLeft=0;
+      (q.lines||[]).forEach(function(l,i){var t=qtLine(l).total,st=qtLineStats(q,i),all=st.perUnit?st.unitsQ:(+l.sessions||0),used=st.perUnit?st.unitsUsed:st.done;
+        sum+=t;did+=t*(all>0?Math.min(1,used/all):1);
+        var lf=st.stopped||st.closed?0:r2(Math.max(0,all-used));if(lf>0){left.push(l.name+': '+lf+' of '+all+(st.perUnit?' '+qlUnit(l):' session'+(all===1?'':'s')));if(!st.perUnit)nLeft+=lf}});
+      did=sum>0?r2((+q.total||0)*did/sum):eff;
+      var owe=r2(Math.max(0,got-did));if(owe>0.004)xs.push({branch:b.name,cid:cid,client:cn(q),no:q.no||'',date:q.date||'',left:left.join(', ')||'Paid extra',n:nLeft,got:got,did:did,owe:owe})})});
+    Object.keys(adv).forEach(function(cid){if(adv[cid]>0.004)xs.push({branch:b.name,cid:cid,client:cn({clientId:cid}),no:'',date:'',left:'Advance, not used yet',n:0,got:adv[cid],did:0,owe:adv[cid],adv:true})});
+  })});
+  xs.sort(function(a,b){return b.owe-a.owe||byText(a.client,b.client)});
+  var many=!F.bid&&BRANCH_DASH.branches.length>1,n=(many?1:0)+4,cl={};xs.forEach(function(x){cl[x.branch+'|'+x.cid]=1});
+  R.cards=[['Total liability',rpSum(xs,'owe'),'due','--m6'],['Treatment still to give',rpSum(xs.filter(function(x){return !x.adv}),'owe'),'spark','--m2',null,rpSum(xs,'n')+' sessions left'],['Advance not used yet',rpSum(xs.filter(function(x){return x.adv}),'owe'),'wallet','--m5'],['Clients',Object.keys(cl).length,'steth','--m10','n']];
+  R.tables=[{id:'liab',short:'Package liability by client',icon:'due',color:'--m6',title:'Package liability',empty:'No liability',cols:(many?['Branch']:[]).concat(['Client','Quotation','Date','Treatment left','Received','Treatment given','Still owed']),text:[0,1,2,3,4].slice(0,n),money:[n,n+1,n+2],
+    rows:xs.map(function(x){return (many?[x.branch]:[]).concat([x.client,x.no,x.date?fmtDate(x.date):'',x.left,x.got,x.did,x.owe])}),foot:['Total'].concat(many?['']:[],['','',''],[rpSum(xs,'got'),rpSum(xs,'did'),rpSum(xs,'owe')])}];
+}
+
+/* ----- Targets: sales before GST. Branch = all its sales less returns; employee = bill lines they are "Referred by" on ----- */
+function rpTargetDoc(m){return (BRANCH_DASH.collections.sales_targets||[]).find(function(d){return d.id===m})||{id:m,branches:{},staff:{}}}
+function rpUserBranch(u){return (u.branchIds&&u.branchIds[0])||(u.branchIds?'':'main')}
+function rpMonthSales(F){
+  var out=[];rpBranches(F.bid).forEach(function(b){rpWith(b,F.month+'-31',function(){rpSaleLines(rpWithin(F.month+'-01',F.month+'-31')).forEach(function(l){out.push(Object.assign(l,{branch:b.name,bid:b.id}))})})});return out;
+}
+function rpEntry(l){return {branch:l.branch,date:l.date,no:l.no,name:l.client,info:l.module+' · '+l.name+(l.ret?' · return':''),amt:l.net}}
+function rpTarget(F){
+  var T=rpTargetDoc(F.month),lines=rpMonthSales(F),R=F.R;
+  var row=function(name,t,xs){var a=rpSum(xs,'net');return {name:name,t:+t||0,a:a,entries:xs.map(rpEntry)}};
+  var br=rpBranches(F.bid).map(function(b){return row(b.name,(T.branches||{})[b.id],lines.filter(function(l){return l.bid===b.id}))}).filter(function(g){return g.t||g.a||F.bid});
+  var ids={};Object.keys(T.staff||{}).forEach(function(id){var u=(S.users||[]).find(function(x){return x.id===id});if(+T.staff[id]>0&&(!F.bid||(u&&rpUserBranch(u)===F.bid)))ids[id]=''});lines.forEach(function(l){if(l.ref)ids[l.ref]=l.refName});
+  var st=Object.keys(ids).map(function(id){return row(rpStaffName(id,ids[id]),(T.staff||{})[id],lines.filter(function(l){return l.ref===id}))}).sort(function(a,b){return b.a-a.a||byText(a.name,b.name)});
+  var tbl=function(id,short,icon,color,first,empty,gs){var t=rpSum(gs,'t'),a=rpSum(gs,'a');return {id:id,short:short,icon:icon,color:color,title:short,empty:empty,cols:[first,'Target','Achieved','Difference','Achievement'],money:[1,2,3],bar:4,tot:2,groups:gs,
+    rows:gs.map(function(g){return [g.name,g.t||'',g.a,g.t?r2(g.a-g.t):'',rpPct(g.a,g.t)]}),foot:['Total',t||'',a,t?r2(a-t):'',rpPct(a,t)]}};
+  var t=rpSum(br,'t'),a=rpSum(br,'a');
+  R.cards=[['Target',t||null,'pending','--m0',null,t?rpMonthName(F.month):'Not set yet'],['Achieved',a,'collected','--m5'],['Achievement',rpPct(a,t),'spark','--m2','t'],[t&&a>=t?'Above target':'Left to achieve',t?Math.abs(r2(t-a)):null,'due','--m6']];
+  R.tables=[tbl('tg-branch','Branches','branch','--m0','Branch','No target and no sales',br),tbl('tg-staff','Employees','collected','--m5','Employee','No employee target and no employee sales',st)];
+}
+function rpDaily(F){
+  var T=rpTargetDoc(F.month),n=rpDays(F.month),today=todayStr(),lines=rpMonthSales(F).filter(function(l){return !F.who||l.ref===F.who}),R=F.R;
+  var target=F.who?(+(T.staff||{})[F.who]||0):rpSum(rpBranches(F.bid).map(function(b){return {t:(T.branches||{})[b.id]}}),'t');
+  var rows=[],gs=[],cum=0,upto=0,day=0;
+  for(var d=1;d<=n;d++){var ds1=F.month+'-'+String(d).padStart(2,'0'),future=ds1>today,xs=lines.filter(function(l){return l.date===ds1}),a=rpSum(xs,'net'),ct=r2(target*d/n),dt=r2(ct-r2(target*(d-1)/n));
+    if(future&&!xs.length){rows.push([fmtDate(ds1),dt||'','','','',ct||'','']);gs.push({name:fmtDate(ds1),entries:[]});continue}
+    cum=r2(cum+a);if(!future){upto=ct;day=d}rows.push([fmtDate(ds1),dt||'',a,target?r2(a-dt):'',rpPct(a,dt),ct||'',cum]);gs.push({name:fmtDate(ds1),entries:xs.map(rpEntry)})}
+  var left=n-day,need=r2(Math.max(0,target-cum)),isNow=today.slice(0,7)===F.month,dayT=target?r2(target/n):null,todayA=isNow?rpSum(lines.filter(function(l){return l.date===today}),'net'):0;
+  R.cards=[['Daily target',dayT,'pending','--m0',null,target?money(target)+' in '+n+' days':'Not set yet'],isNow?['Achieved today',todayA,'collected','--m5',null,rpPct(todayA,dayT)+' of the daily target']:['Average per day',day?r2(cum/day):0,'collected','--m5'],
+    ['Achieved so far',cum,'billed','--m4',null,upto?rpPct(cum,upto)+' of '+money(upto)+' due by now':''],[left?'Needed per day now':'Short of target',target?(left?r2(need/left):need):null,'due','--m6',null,left?left+' day'+(left===1?'':'s')+' left':'Month is over']];
+  R.tables=[{id:'tg-day',short:'Day by day',icon:'appt',color:'--m8',title:'Daily target vs achievement',empty:'No days',cols:['Date','Target','Achieved','Difference','Achievement','Target so far','Achieved so far'],money:[1,2,3,5,6],bar:4,tot:2,groups:gs,rows:rows,
+    foot:['Total',target||'',cum,target?r2(cum-target):'',rpPct(cum,target),target||'',cum]}];
+}
+
+/* ----- page ----- */
+var RP_FN={gst:rpGst,staff:rpStaff,accrual:rpAccrual,cash:rpCash,liability:rpLiability,target:rpTarget,daily:rpDaily};
+function rpCell(t,v,i,foot){
+  if((t.text||[0]).indexOf(i)>=0)return '<td>'+(i===0&&!foot&&!t.entryIds&&!t.plain?'<strong>'+esc(v)+'</strong>':esc(v))+'</td>';
+  if(t.bar===i){var p=parseInt(v,10);return '<td class="num">'+(isNaN(p)?esc(v):'<span class="rp-bar"><i style="width:'+Math.max(0,Math.min(100,p))+'%;background:var('+(p>=100?'--m5':'--m4')+')"></i></span><span class="rp-pct">'+esc(v)+'</span>')+'</td>'}
+  return '<td class="num">'+(v===''||v==null?'':t.money.indexOf(i)>=0?drMoney(v):esc(v))+'</td>';
+}
+function rpSection(t,R){
+  var tx=t.text||[0],shown=t.rows.slice(0,500),tot=t.foot[t.tot!=null?t.tot:t.money[t.money.length-1]];
+  var click=function(i){return t.groups&&t.groups[i].entries.length?' class="tr-click" data-rp-row="'+t.id+':'+i+'" title="Click to see the bills"':t.entryIds&&t.entryIds[i]?' class="tr-click" data-rp-entry="'+esc(t.entryIds[i])+'" title="Click to change this entry"':''};
+  return '<details class="panel dr-panel" data-rp-sec="'+t.id+'"'+(t.closed?'':' open')+'><summary><span class="dr-ic" style="--c:var('+t.color+');--cs:var('+t.color+'-soft)">'+drIcon(t.icon)+'</span><span class="dr-h">'+esc(t.short)+'</span><span class="dr-tot">'+(tot===''?'':drMoney(tot))+'</span><span class="dr-chev" aria-hidden="true"></span></summary><div class="dr-sbody">'+
+    (t.rows.length?'<div class="tbl"><table class="dr-tbl"><thead><tr>'+t.cols.map(function(c,i){return '<th'+(tx.indexOf(i)>=0?'':' class="num"')+'>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+shown.map(function(r,ri){return '<tr'+click(ri)+'>'+r.map(function(v,i){return rpCell(t,v,i)}).join('')+'</tr>'}).join('')+'</tbody><tfoot><tr>'+t.foot.map(function(v,i){return rpCell(t,v,i,true)}).join('')+'</tr></tfoot></table></div>'+
+      (t.rows.length>shown.length?'<p class="hint">Showing the first 500 of '+t.rows.length.toLocaleString('en-IN')+'. Export CSV has all of them.</p>':''):drEmptyHTML(t,R))+'</div></details>';
+}
+function rpPeriod(F){return RP.tab==='liability'?'As on '+fmtDate(F.to||todayStr()):F.month?rpMonthName(F.month):drPeriod(F)}
+function rpFillWho(bid){
+  var el=document.getElementById('rp-who'),cur=el.value,T=rpTargetDoc(rpVal('rp-month')).staff||{},us=(S.users||[]).filter(function(u){return ((u.status||'Active')==='Active'||+T[u.id]>0)&&(!bid||rpUserBranch(u)===bid)}).sort(function(a,b){return byText(a.name,b.name)});
+  if(!us.some(function(u){return u.id===cur}))cur='';
+  el.innerHTML=optList([['',bid?'Whole branch':'All sales']].concat(us.map(function(u){return [u.id,u.name]})),cur);return cur;
+}
+function drawReports(){
+  var el=document.getElementById('rp-body');if(!el||ORG_PAGE!=='reports')return;
+  var tab=RP.tab,kind=tab==='liability'?'asof':tab==='target'||tab==='daily'?'month':'range';
+  document.querySelectorAll('[data-rp-tab]').forEach(function(b){var on=b.dataset.rpTab===tab;b.classList.toggle('primary',on);b.setAttribute('aria-pressed',String(on))});
+  document.querySelectorAll('[data-rp-f]').forEach(function(f){f.hidden=f.dataset.rpF!==kind&&!(f.dataset.rpF==='who'&&tab==='daily')});
+  document.getElementById('rp-targets').hidden=kind!=='month';document.getElementById('rp-cash').hidden=tab!=='cash';
+  RP.rep=null;
+  if(!BRANCH_DASH||!ready()){el.innerHTML=loadingHTML();return}
+  var F={bid:rpVal('rp-branch'),from:'',to:'',month:'',who:''};
+  if(kind==='range'){F.from=rpVal('rp-from');F.to=rpVal('rp-to');if(F.from&&F.to&&F.from>F.to){el.innerHTML='<p class="hint">From date must be before To date.</p>';return}}
+  else if(kind==='asof')F.to=rpVal('rp-asof')||todayStr();
+  else{F.month=rpVal('rp-month');if(tab==='daily')F.who=rpFillWho(F.bid)}
+  var R=F.R={bid:F.bid,from:F.month?F.month+'-01':F.from,to:F.month?F.month+'-'+rpDays(F.month):F.to,cards:[],tables:[]};
+  RP_FN[tab](F);RP.rep={F:F,R:R};
+  el.innerHTML='<p class="hint dr-sub">'+esc(drBranchName(R))+' · '+esc(rpPeriod(F))+(F.who?' · '+esc(rpStaffName(F.who)):'')+'</p>'+
+    '<div class="dr-cards">'+R.cards.map(function(c){return '<div class="dr-card rp-card" data-rp-card style="--c:var('+c[3]+');--cs:var('+c[3]+'-soft)"><span class="dr-ic">'+drIcon(c[2])+'</span><div><span class="dr-ck">'+esc(c[0])+'</span><strong>'+(c[1]==null?'—':c[4]?esc(c[1]):money(c[1]))+'</strong>'+(c[5]?'<span class="dr-trend">'+esc(c[5])+'</span>':'')+'</div></div>'}).join('')+'</div>'+
+    R.tables.map(function(t){return rpSection(t,R)}).join('');
+  el.querySelectorAll('[data-rp-row]').forEach(function(tr){tr.onclick=function(){var p=tr.dataset.rpRow.split(':'),g=R.tables.find(function(t){return t.id===p[0]}).groups[+p[1]];drOpen(g.name,g.entries,R)}});
+  el.querySelectorAll('[data-rp-entry]').forEach(function(tr){tr.onclick=function(){rpCashForm(tr.dataset.rpEntry)}});
+}
+function rpExport(){
+  if(!RP.rep){toast('The report is still loading.');return}
+  var R=RP.rep.R,F=RP.rep.F,name=RP_TABS.find(function(x){return x[0]===RP.tab})[1]+' Report',out=[[name],['Branch',drBranchName(R)],['Period',rpPeriod(F)]];
+  if(F.who)out.push(['Target of',rpStaffName(F.who)]);out.push([]);
+  R.cards.forEach(function(c){out.push([c[0],c[1]==null?'':c[1]])});
+  R.tables.forEach(function(t){out.push([],[t.title],t.cols);t.rows.forEach(function(r){out.push(r)});out.push(t.foot)});
+  saveFile(exportName(name,{dept:'Organization',branch:drBranchName(R)}),csv(out));
+}
+/* keep the page's copy of its own two collections in step with the server */
+function rpStore(method,col,id,data){
+  return apiCall(method,{collection:col,id:id,data:data}).then(function(){var L=(BRANCH_DASH.collections[col]||[]).filter(function(d){return d.id!==id});if(method==='POST')L.push(Object.assign({},data,{id:id}));BRANCH_DASH.collections[col]=L;drawReports()});
+}
+function rpTargetsForm(){
+  if(!BRANCH_DASH||!ready())return;
+  var month=rpVal('rp-month'),T=rpTargetDoc(month),bid=rpVal('rp-branch'),prev=new Date(Date.UTC(+month.slice(0,4),+month.slice(5,7)-2,1)).toISOString().slice(0,7),P=rpTargetDoc(prev);
+  var users=(S.users||[]).filter(function(u){return ((u.status||'Active')==='Active'||+(T.staff||{})[u.id]>0)&&(!bid||rpUserBranch(u)===bid)}).sort(function(a,b){return byText(a.name,b.name)}),branches=rpBranches(bid).filter(function(b){return (b.status||'Active')==='Active'||+(T.branches||{})[b.id]>0});
+  var inp=function(kind,id,name,sub,v){return '<tr><td><label for="tg-'+kind+'-'+esc(id)+'"><strong>'+esc(name)+'</strong></label>'+(sub?'<div class="sub">'+esc(sub)+'</div>':'')+'</td><td class="num"><input type="number" min="0" step="0.01" inputmode="decimal" id="tg-'+kind+'-'+esc(id)+'" data-tg="'+kind+'" data-id="'+esc(id)+'" value="'+(+v>0?+v:'')+'"></td></tr>'};
+  var tbl=function(h,rows){return '<div class="tbl rp-tg"><table><thead><tr><th>'+h+'</th><th class="num">Target before GST (₹)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'};
+  var m=openModal('<h2>Targets for '+esc(rpMonthName(month))+'</h2><form novalidate>'+tbl('Branch',branches.map(function(b){return inp('branches',b.id,b.name,'',(T.branches||{})[b.id])}).join(''))+tbl('Employee',users.map(function(u){return inp('staff',u.id,u.name,u.role,(T.staff||{})[u.id])}).join(''))+
+    '<p class="err" hidden></p><div class="m-actions"><button type="button" class="btn" data-copy>Copy from '+esc(rpMonthName(prev))+'</button><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save targets</button></div></form>','--m0',true);
+  var er=m.querySelector('.err'),all=Array.from(m.querySelectorAll('[data-tg]'));
+  m.querySelector('[data-x]').onclick=closeModal;
+  m.querySelector('[data-copy]').onclick=function(){var n=0;all.forEach(function(i){var v=+(P[i.dataset.tg]||{})[i.dataset.id]||0;if(v>0){i.value=v;n++}});toast(n?'Copied. Check them and save.':'No targets were set for '+rpMonthName(prev)+'.')};
+  m.querySelector('form').onsubmit=function(e){e.preventDefault();er.hidden=true;
+    var bad=all.find(function(i){return !i.validity.valid||+i.value<0});if(bad){er.textContent='Enter each target as an amount, or leave it blank.';er.hidden=false;bad.focus();return}
+    var d={month:month,branches:Object.assign({},T.branches),staff:Object.assign({},T.staff),updatedAt:new Date().toISOString(),updatedBy:CURRENT_USER.name||''};
+    all.forEach(function(i){var v=r2(i.value);if(v>0)d[i.dataset.tg][i.dataset.id]=v;else delete d[i.dataset.tg][i.dataset.id]});
+    var b=m.querySelector('[type=submit]');b.disabled=true;rpStore('POST','sales_targets',month,d).then(function(){closeModal();toast('Targets saved.')}).catch(function(x){b.disabled=false;er.textContent=errText(x);er.hidden=false})};
+}
+function rpCashForm(id){
+  if(!BRANCH_DASH)return;
+  var e=id?rpCashEntries().find(function(x){return x.id===id}):null,openOf=function(b){return rpCashEntries().find(function(x){return x.type==='Opening cash'&&x.branchId===b})};
+  var bid=e?e.branchId:(rpVal('rp-branch')||ACTIVE_BRANCH);
+  var m=openModal('<h2>'+(e?'Change':'Add')+' cash entry</h2><form novalidate><div class="f-grid"><div class="field"><label for="ce-branch">Branch</label><select id="ce-branch"'+(e?' disabled':'')+'>'+optList(BRANCH_DASH.branches.map(function(b){return [b.id,b.name]}),bid)+'</select></div>'+
+    '<div class="field"><label for="ce-type">Type</label><select id="ce-type"'+(e?' disabled':'')+'>'+optList(RP_CASH_TYPES,e?e.type:openOf(bid)?'Bank deposit':'Opening cash')+'</select></div>'+
+    '<div class="field"><label for="ce-date">Date</label><input type="date" id="ce-date" value="'+esc(e?e.date:todayStr())+'"></div><div class="field"><label for="ce-amt">Amount <span class="req">*</span></label><input type="number" id="ce-amt" min="0" step="0.01" inputmode="decimal" value="'+(e?+e.amount:'')+'"></div>'+
+    '<div class="field span2"><label for="ce-note">Note</label><input type="text" id="ce-note" maxlength="120" autocomplete="off" value="'+esc(e?e.note||'':'')+'"></div></div><p class="hint" id="ce-hint"></p><p class="err" hidden></p>'+
+    '<div class="m-actions">'+(e?'<button type="button" class="btn" data-del>Delete</button>':'')+'<button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">Save</button></div></form>','--m12',true);
+  var q=function(s){return m.querySelector(s)},er=q('.err'),fail=function(x){er.textContent=typeof x==='string'?x:errText(x);er.hidden=false};
+  /* each branch has one opening cash record: choosing it again edits that record */
+  var sync=function(fill){var op=q('#ce-type').value==='Opening cash',o=op&&openOf(q('#ce-branch').value);q('#ce-hint').textContent=op?'Cash counted in hand at the start of this day. The cash book of the branch starts from here.':'';if(fill&&o){q('#ce-date').value=o.date;q('#ce-amt').value=+o.amount;q('#ce-note').value=o.note||''}};
+  q('#ce-type').onchange=function(){sync(true)};q('#ce-branch').onchange=function(){sync(true)};sync(!e);
+  q('[data-x]').onclick=closeModal;
+  if(e)q('[data-del]').onclick=function(){confirmBox('Delete this cash entry?',e.type+' of '+money(e.amount)+' on '+fmtDate(e.date)+' leaves the cash book.','Delete',function(){return rpStore('DELETE','cash_entries',e.id).then(function(){closeModal();toast('Cash entry deleted.')}).catch(function(x){toast(errText(x))})})};
+  q('form').onsubmit=function(ev){ev.preventDefault();er.hidden=true;
+    var type=q('#ce-type').value,b=q('#ce-branch').value,raw=q('#ce-amt').value,amt=r2(raw),date=q('#ce-date').value,old=e||(type==='Opening cash'?openOf(b):null);
+    if(!date)return fail('Choose the date.');if(date>todayStr())return fail('The date can\u2019t be in the future.');if(raw===''||amt<0||(!(amt>0)&&type!=='Opening cash'))return fail('Enter the amount.');
+    var d={branchId:b,type:type,date:date,amount:amt,note:q('#ce-note').value.trim(),createdAt:old?old.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),by:CURRENT_USER.name||''},btn=q('[type=submit]');btn.disabled=true;
+    rpStore('POST','cash_entries',old?old.id:type==='Opening cash'?'open-'+b:newId('ce'),d).then(function(){closeModal();toast('Cash entry saved.')}).catch(function(x){btn.disabled=false;fail(x)})};
 }
 SECTIONS.branches={
   mount:function(){work.innerHTML=head('Branches','<button class="btn primary" id="branch-add">Add branch</button>')+'<div id="branch-list"></div>';document.getElementById('branch-add').onclick=function(){editBranch(null)};this.update()},
