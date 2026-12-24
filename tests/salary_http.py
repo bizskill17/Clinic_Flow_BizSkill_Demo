@@ -91,6 +91,9 @@ call(admin,op='salaryExtras',id=feb['id'],data={},removeAdjustments=[sid]);asser
 # undo paid needs a reason; history keeps every step
 call(admin,ok=False,op='salaryUnpay',id=sid);call(admin,op='salaryUnpay',id=sid,reason='By mistake')
 h=[x['action'] for x in rows()['salone']['history']];assert h[:6]==['Finalised','Reopened','Finalised','Marked as paid','Difference of -2,000.00 added to February 2025','Difference of 1,000.00 added to February 2025'] and h[-1]=='Payment removed',h
+# two missed punch-outs in a draft month (used by the browser test)
+for day in ('03','04'):call(admin,op='correct',userId='salone',date='2025-02-'+day,inAt='2025-02-'+day+'T09:00',reason='Forgot')
+assert rows('2025-02')['salone']['missing']==['2025-02-03','2025-02-04']
 # a month that is not over cannot be finalised (except on its last day)
 now=TODAY.strftime('%Y-%m');cur=rows(now)['salfixed']
 import calendar

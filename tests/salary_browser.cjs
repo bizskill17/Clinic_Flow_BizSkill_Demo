@@ -23,6 +23,9 @@ const assert=require('node:assert/strict');
  const payable=cells.find(t=>/^\d+(\.5)? \/ 28$/.test(t)).split(' / ')[0],pay=cells[cells.indexOf(payable+' / 28')+1].replace(/,/g,'').replace('.00','');
  assert.ok(sheet.includes(pay)&&sheet.includes(payable),'Monthly Sheet '+sheet+' matches slip '+cells);
  assert.match(await row('salnone').innerText(),/Salary Not Set/i);assert.equal(await row('salnone').getByRole('button').count(),0);
+ /* missed punch-outs are separated by a comma, and each date opens that day */
+ const review=work.locator('.hr-sal-review tbody tr').filter({hasText:'salone'});assert.equal((await review.locator('td').nth(1).innerText()).trim(),'03/02/2025, 04/02/2025');
+ await review.getByRole('button',{name:'04/02/2025',exact:true}).click();const day=page.locator('#modal');await day.getByRole('heading',{name:'Attendance Details'}).waitFor();assert.match(await day.innerText(),/salone · 04\/02\/2025/);await day.getByRole('button',{name:/close/i}).first().click();
  /* everyone with a salary has a draft without a create step */
  assert.equal(await work.getByRole('button',{name:/^Create|Excel|^Delete$/}).count(),0);assert.match(await row('salone').innerText(),/Draft/);
  await act('salfixed','Edit').click();const form=page.locator('#hr-form');await form.locator('[name=bonus]').fill('1000');await form.locator('[name=advance]').fill('2500');await form.locator('[name=otherDed]').fill('100');await form.locator('[name=otherDedLabel]').fill('<b>Uniform</b>');
