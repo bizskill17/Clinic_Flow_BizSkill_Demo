@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-/* In every list the Action buttons start at the left, under the "Action" heading */
+/* In every list the Action cell starts at the left, under the "Action" heading. Cancelled rows show a badge before the button */
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CF_CHROMIUM||chromium.executablePath(),headless:true,args:['--no-sandbox']});
  const errors=[];
@@ -20,7 +20,7 @@ const assert=require('node:assert/strict');
    const th=[...t.querySelectorAll('thead th')].find(h=>/^actions?$/i.test(h.textContent.trim()));
    if(!th||!th.offsetWidth)return [];
    const start=th.getBoundingClientRect().left+parseFloat(getComputedStyle(th).paddingLeft);
-   return [...t.querySelectorAll('tbody tr')].filter(r=>r.children.length===th.parentElement.children.length).map(r=>[...r.children[th.cellIndex].querySelectorAll('button,a,.pcar')].filter(x=>x.offsetWidth)).filter(b=>b.length).map(b=>Math.round(Math.min(...b.map(x=>x.getBoundingClientRect().left))-start));
+   return [...t.querySelectorAll('tbody tr')].filter(r=>r.children.length===th.parentElement.children.length).map(r=>[...r.children[th.cellIndex].querySelectorAll('button,a,span')].filter(x=>x.offsetWidth)).filter(b=>b.length).map(b=>Math.round(Math.min(...b.map(x=>x.getBoundingClientRect().left))-start));
   }));
   for(const g of gaps)assert.ok(Math.abs(g)<=3,path+': Action button starts '+g+'px from its heading');
   if(gaps.length)seen.push(path+' '+gaps.length);
