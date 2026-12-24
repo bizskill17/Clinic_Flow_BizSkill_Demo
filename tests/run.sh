@@ -11,7 +11,7 @@ cp index.html hr.js hr.css select-search.js "$SITE/"
 cat > "$SITE/router.php" <<'PHP'
 <?php
 $path=parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-if(preg_match('~^/(?:login|(?:hr|aesthetics|pharmacy|spa|organization)(?:/[a-z0-9-]+)?)/?$~D', $path)){header('Content-Type: text/html; charset=utf-8');readfile(__DIR__.'/index.html');return true;}
+if(preg_match('~^/(?:login|(?:hr|aesthetics|pharmacy|spa|accounts|organization)(?:/[a-z0-9-]+)?)/?$~D', $path)){header('Content-Type: text/html; charset=utf-8');readfile(__DIR__.'/index.html');return true;}
 return false;
 PHP
 php -l api/hr.php
@@ -67,3 +67,4 @@ node tests/con_followup_browser.cjs
 node tests/proc_delete_cancelled_browser.cjs
 node tests/dose_optional_browser.cjs
 node tests/org_reports_browser.cjs
+node tests/accounts_browser.cjs
