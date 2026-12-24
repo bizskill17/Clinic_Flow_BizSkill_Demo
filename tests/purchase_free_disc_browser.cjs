@@ -78,7 +78,7 @@ const assert=require('node:assert/strict');
  await page.locator('[data-type="Expiry"]').click();
  await pick('pl-item-0','Test Medicine');
  assert.match(await page.locator('.line-nums .ro-box').first().textContent(),/81\.82/);
- // Item Issue lines (Sale, Expiry, Damage, Aesthetics Issue) also have Batch no before HSN code
+ // lines on the Sale page (Sale, Expiry, Damage, Aesthetics Issue) also have Batch no before HSN code
  const il=await page.locator('.line-top label').allTextContents();
  assert.ok(il.indexOf('Batch no')>=0&&il.indexOf('Batch no')<il.indexOf('HSN code'),'Batch no before HSN on issue');
  assert.equal(await page.locator('#pl-hsn-0').inputValue(),'3004');

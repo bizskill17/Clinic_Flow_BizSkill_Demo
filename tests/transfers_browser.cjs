@@ -126,7 +126,7 @@ const BASE='http://127.0.0.1:8099';
  const sup=(await list('ph_suppliers','west')).find(s=>s.id===wpur.supplierId);
  assert.equal(sup.branchLinkId,'main');assert.equal(sup.gstin,'18AABCI1234A1Z5');assert.match(sup.name,/Main Branch/);
  await shot('4-received-accepted');
- // the purchase shows in Item In
+ // it shows on the Purchase page
  await page.goto(BASE+'/pharmacy/item-in');await page.waitForFunction(()=>!document.documentElement.classList.contains('booting'));
  await page.locator('#body tbody tr',{hasText:'TRW-PUR-0001'}).waitFor();
  await shot('4b-west-item-in-purchase');
