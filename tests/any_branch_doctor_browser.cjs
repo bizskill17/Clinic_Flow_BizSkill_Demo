@@ -45,7 +45,7 @@ const assert=require('node:assert/strict');
  await pick('#apf-client','Visit Client');await pick('#apf-staff','Dr Nora North');
  await page.locator('#apf-date').fill(today);await page.locator('#apf-from').fill('20:00');await page.locator('#apf-to').fill('20:15');
  await shot('1-other-branch-doctor');
- await page.locator('#apf-bill').click();await page.locator('#af-lines .al-rate').waitFor();
+ await page.locator('#apf [type=submit]').click();await page.locator('.ap-tbl tbody tr',{hasText:'Visit Client'}).first().locator('[data-apbill]').click();await page.locator('#af-lines .al-rate').waitFor();
  assert.equal(+(await page.locator('#af-lines .al-rate').inputValue()),900,'the doctor’s own fee');
  assert.equal(await offers('#al-perf-0','Dr Nora North'),true,'Performed by lists the doctor');
  assert.equal(await offers('#al-perf-0','Tina North'),true,'and therapists');
@@ -94,7 +94,7 @@ const assert=require('node:assert/strict');
  await go('appointments');await page.locator('#ap-new').click();
  await pick('#apf-client','Visit Client');await pick('#apf-staff','Dr Nora North');
  await page.locator('#apf-date').fill(day(2));await page.locator('#apf-from').fill('11:00');await page.locator('#apf-to').fill('11:15');
- await page.locator('#apf-save, #apf [type=submit]:not(#apf-bill)').first().click();
+ await page.locator('#apf [type=submit]').click();
  await page.locator('#apf-err',{hasText:clash}).waitFor();await shot('4-already-booked');
  await ok(page,'ae_appointments','xb-m2',visit(['xb-doc'],day(2),'11:30','11:45')); // right after is fine
  await ok(page,'ae_appointments','xb-m3',visit(['xb-ther'],day(2),'11:00','11:30')); // so is another person
