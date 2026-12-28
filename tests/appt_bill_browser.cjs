@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-/* Bill as soon as the appointment is taken: Book & Make Bill, Make Bill in the list, the later consultation counts as
+/* Bill as soon as the appointment is taken: Make Bill in the list, the later consultation counts as
    billed, no second bill, rescheduling keeps the bill, cancelling turns the payment into an advance */
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CF_CHROMIUM||chromium.executablePath(),headless:true,args:['--no-sandbox']});
@@ -34,12 +34,15 @@ const assert=require('node:assert/strict');
  // the consultation procedure left by earlier tests carries GST; the amounts below are without it
  for(const p of await S(()=>S.aeProcs.filter(p=>/consultation/i.test(p.name))))await ok('ae_procedures',p.id,{...p,gst:0});
 
- // 1. Book & Make Bill opens the bill filled in; payment is taken there
+ // 1. book, then Make Bill in the list opens the bill filled in; payment is taken there
  await go('appointments');await page.locator('#ap-new').click();
  await pick('#apf-client','Riya Sen');await pick('#apf-staff','Dr Asha');
  await page.locator('#apf-date').fill(d2);await page.locator('#apf-from').fill('17:00');await page.locator('#apf-to').fill('17:15');
- await shot('1-book-and-make-bill');
- await page.locator('#apf-bill').click();
+ assert.deepEqual(await page.locator('#apf .m-actions button').allInnerTexts(),['Cancel','Book appointment'],'no billing button in the form (PKJ, 28 Dec 2026)');
+ await shot('5-new-appointment-form');
+ await page.locator('#apf [type=submit]').click();
+ await page.locator('#toast',{hasText:'booked for'}).waitFor();
+ await row('Riya Sen').locator('[data-apbill]').click();
  await page.locator('#af-lines .al-rate').waitFor();
  assert.equal(+(await page.locator('#af-lines .al-rate').inputValue()),1000);
  assert.equal(await page.locator('#af-client').inputValue(),'Riya Sen');

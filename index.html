@@ -4557,7 +4557,7 @@ function editAppt(id,preset){
     '<div class="field"><label for="apf-from">From (IST) <span class="req">*</span></label><input type="time" id="apf-from" step="300" value="'+esc(st.from)+'"></div>'+
     '<div class="field"><label for="apf-to">To (IST) <span class="req">*</span></label><input type="time" id="apf-to" step="300" value="'+esc(st.to)+'"></div>'+
     '<div class="field span2"><label>Available slots</label><div id="apf-slots"></div></div>'+
-    '</div><p class="err" id="apf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn'+(id||!apCanBill()?' primary':'')+'">'+(id?'Save changes':'Book appointment')+'</button>'+(!id&&apCanBill()?'<button type="submit" class="btn primary" id="apf-bill">Book &amp; Make Bill</button>':'')+'</div></form>','--m2',true,function(m){
+    '</div><p class="err" id="apf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">'+(id?'Save changes':'Book appointment')+'</button></div></form>','--m2',true,function(m){
       if(st.clientId) m.setAttribute('data-nofocus','');
       var q=function(x){return m.querySelector(x)}, err=q('#apf-err'), show=function(t){err.textContent=t;err.hidden=false}, clear=function(){err.hidden=true};
       combo(q('#apf-client-host'),{id:'apf-client',label:'Client',placeholder:'Type to search name or phone',value:st.clientId,
@@ -4662,11 +4662,10 @@ function editAppt(id,preset){
         if(hit.length){var h=hit[0].appt,who=apStaff(h).filter(function(u){return st.staffIds.indexOf(u)>=0}).map(userName).join(', ');return show(who+' is already booked from '+fmtTime(apFrom(h))+' to '+fmtTime(apTo(h))+' ('+h.no+', '+h.clientName+'). Choose another time.')}
         var onBill=id?activeVouchers('aeInvoices').find(function(v){return apLineOf(v,id)}):null;
         if(onBill&&(c.id!==base.clientId||type!==base.type||(type==='Procedure'?pr.id:'')!==(base.procedureId||'')||(it?it.q.id+'|'+it.st.key:'')!==(base.quoteId?base.quoteId+'|'+base.quoteLineId:''))) return show(base.no+' is billed on '+onBill.no+'. You can change its date, time and doctor. To change the client, type or procedure, cancel that bill first.');
-        var toBill=!id&&!!e.submitter&&e.submitter.id==='apf-bill';
         var now=new Date().toISOString(), seq=id?base.seq:nextSeq(S.aeAppts);
         var obj={id:id||newId('ap'),seq:seq,no:id?base.no:branchPreviewNo('APT',seq),date:d,from:f,to:t,type:type,procedureId:type==='Procedure'?pr.id:'',procedureName:type==='Procedure'?pr.name:'',quoteId:it?it.q.id:'',quoteLineId:it?it.st.key:'',quoteNo:it?it.q.no:'',clientId:c.id,clientName:c.name,clientPhone:c.phone||'',staffIds:meIfDoc(st.staffIds.slice()),status:base?(a._resched?'Booked':(base.status||'Booked')):'Booked',createdAt:(base&&base.createdAt)||now,updatedAt:now};
-        var btns=$$('[type=submit]',m);btns.forEach(function(b){b.disabled=true});
-        put('aeAppts',obj).then(function(){closeModal();toast(obj.no+(id?' updated':' booked for '+fmtDate(d)+', '+fmtTime(f)+' to '+fmtTime(t)+' IST'));if(toBill){apMakeBill(obj);return}if(apF.view==='day'&&apF.date!==d){apF.date=d;if(current==='ae-appointments')go(current)}}).catch(function(e2){btns.forEach(function(b){b.disabled=false});show(errText(e2))});
+        var btn=q('[type=submit]');btn.disabled=true;
+        put('aeAppts',obj).then(function(){closeModal();toast(obj.no+(id?' updated':' booked for '+fmtDate(d)+', '+fmtTime(f)+' to '+fmtTime(t)+' IST'));if(apF.view==='day'&&apF.date!==d){apF.date=d;if(current==='ae-appointments')go(current)}}).catch(function(e2){btn.disabled=false;show(errText(e2))});
       };
     });
 }
