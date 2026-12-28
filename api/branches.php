@@ -334,7 +334,7 @@ function branchReportData(PDO $p,array $u,array $cols): array {
     if(!$full)$skip=array_merge($skip,['branches','ae_consents']);
     $visit=['id','no','seq','date','branchId','cancelled','status','createdAt','clientId','clientName'];
     $keep=['spa_clients'=>['id','name','createdAt','openingBal','obType','branchOpenings'],
-        'ae_consultations'=>array_merge($visit,['doctor','staffIds']),
+        'ae_consultations'=>array_merge($visit,['doctor','staffIds','apptId']),
         'ae_appointments'=>array_merge($visit,['quoteId','quoteLineId']),
         'ae_sessions'=>array_merge($visit,['quoteId','quoteLineId','apptId','procId','procName','units'])];
     $staff=[];$own=[];$all=[];

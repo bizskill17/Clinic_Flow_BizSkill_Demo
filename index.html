@@ -1738,6 +1738,7 @@ function cancellationTargets(kind,doc){
     if(inv&&!inv.cancelled)targets.push({kind:'invoices',doc:inv});
   }
   if(kind==='emiSettles'){var ex=doc.costExpenseId&&findIn('expenses',doc.costExpenseId);if(ex&&!ex.cancelled)targets.push({kind:'expenses',doc:ex})}
+  if(kind==='aeAppts'){var ab=apOwnBill(doc.id);if(ab)targets.push({kind:'aeInvoices',doc:ab})}
   return targets;
 }
 function cancellationBlock(kind,doc){
@@ -1746,15 +1747,16 @@ function cancellationBlock(kind,doc){
   if(kind==='expenses'&&doc.emiSettleId&&activeVouchers('emiSettles').some(function(x){return x.id===doc.emiSettleId}))return 'This finance cost belongs to an EMI settlement. Cancel the settlement in EMI / Finance instead.';
   if(kind==='invoices'&&((doc.memSaleId&&activeVouchers('members').some(function(m){return m.id===doc.memSaleId}))||(doc.clubSaleId&&activeVouchers('clubs').some(function(m){return m.id===doc.clubSaleId}))))return 'Cancel the linked package or membership first. Its invoice will be cancelled with it.';
   if(kind==='redemptions'&&doc.invoiceId&&activeVouchers('invoices').some(function(i){return i.id===doc.invoiceId}))return 'Cancel the linked tax invoice first.';
-  if(kind==='aeCons'&&aiBilledMap().con[doc.id])return 'Cancel the invoice billing this consultation first.';
+  if(kind==='aeCons'&&activeVouchers('aeInvoices').some(function(v){return (v.lines||[]).some(function(l){return l.src==='con'&&l.srcId===doc.id})}))return 'Cancel the invoice billing this consultation first.';
   if(kind==='aeSessions'&&aiBilledMap().ses[doc.id])return 'Cancel the invoice billing this session first.';
   if(kind==='members'&&activeVouchers('redemptions').some(function(r){return r.memId===doc.id}))return 'Cancel the package redemptions first.';
   if(kind==='clubs'&&clubSavings(doc).length)return 'Cancel invoices using this membership first.';
   var refs={aeAppts:['apptId'],aeCons:['conId'],aeQuotes:['quoteId'],aeSessions:['sesId'],aeConsents:['consentId'],redemptions:['redId','redemptionId']};
   if(refs[kind]){
+    var ownBill=kind==='aeAppts'?apOwnBill(doc.id):null; /* cancelled together with its appointment */
     for(var k=0;k<VOUCHER_KINDS.length;k++){
       var collection=VOUCHER_KINDS[k];
-      var linked=activeVouchers(collection).find(function(r){return !(collection===kind&&r.id===doc.id)&&refs[kind].some(function(f){return r[f]===doc.id||(r.items||[]).concat(r.lines||[]).some(function(it){return it[f]===doc.id})})});
+      var linked=activeVouchers(collection).find(function(r){return !(collection===kind&&r.id===doc.id)&&r!==ownBill&&refs[kind].some(function(f){return r[f]===doc.id||(r.items||[]).concat(r.lines||[]).some(function(it){return it[f]===doc.id})})});
       if(linked)return 'Cancel linked voucher '+(linked.no||linked.id)+' first.';
     }
   }
@@ -1784,9 +1786,10 @@ function commitCancellation(kind,id,reason){
 }
 function cancelVoucher(kind,id){
   var doc=findIn(kind,id);if(!doc)return;
+  var ownBill=kind==='aeAppts'?apOwnBill(id):null, ownPaid=ownBill?billInfo({id:ownBill.id,total:+ownBill.total||0}).paid:0;
   if(!canCancel()){toast('Only Admin can cancel vouchers.');return}
   var why=cancellationBlock(kind,doc);if(why){toast(why);return}
-  var m=openModal('<h2>Cancel '+esc(doc.no||'voucher')+'?</h2><p class="hint">The voucher and its number stay in cancellation history. Its account, stock and benefit effects are reversed. Receipts remain recorded; released client credit settles other dues or remains as advance. No refund is recorded automatically.</p><form id="voucher-cancel"><div class="field"><label for="cancel-reason">Reason *</label><textarea id="cancel-reason" required maxlength="300" rows="3"></textarea></div><p class="err" hidden></p><div class="m-actions"><button type="button" class="btn" data-keep>Keep voucher</button><button class="btn danger" type="submit">Cancel voucher</button></div></form>','--m6');
+  var m=openModal('<h2>Cancel '+esc(doc.no||'voucher')+'?</h2><p class="hint">The voucher and its number stay in cancellation history. Its account, stock and benefit effects are reversed. Receipts remain recorded; released client credit settles other dues or remains as advance. No refund is recorded automatically.</p>'+(ownBill?'<p id="cancel-bill-note"><strong>Its bill '+esc(ownBill.no)+' is cancelled with it.</strong>'+(ownPaid>0.004?' The '+money(ownPaid)+' paid stays as the client’s advance.':'')+'</p>':'')+'<form id="voucher-cancel"><div class="field"><label for="cancel-reason">Reason *</label><textarea id="cancel-reason" required maxlength="300" rows="3"></textarea></div><p class="err" hidden></p><div class="m-actions"><button type="button" class="btn" data-keep>Keep voucher</button><button class="btn danger" type="submit">Cancel voucher</button></div></form>','--m6');
   m.querySelector('[data-keep]').onclick=closeModal;
   m.querySelector('form').onsubmit=function(e){e.preventDefault();var btn=m.querySelector('[type=submit]'),err=m.querySelector('.err');btn.disabled=true;commitCancellation(kind,id,m.querySelector('textarea').value).then(function(){closeModal();toast((doc.no||'Voucher')+' cancelled')}).catch(function(e){btn.disabled=false;err.hidden=false;err.textContent=e.message||errText(e)})};
 }
@@ -4362,6 +4365,54 @@ var SLOT_START=8*60, SLOT_END=21*60, SLOT_STEP=15;
 function apWhat(a){return a.type==='Procedure'?(a.procedureName||(findIn('aeProcs',a.procedureId)||{}).name||'Procedure'):'Consultation'}
 /* missed = a past appointment still open; marking it No-show (or Cancelled / Completed) clears it */
 function apMissed(a){return (a.date<todayStr()&&AP_ACTIVE.indexOf(a.status)>=0&&!S.aeCons.some(function(c){return c.apptId===a.id&&!c.cancelled}))}
+/* ---------- bill of an appointment ----------
+   A bill made from an appointment keeps the appointment on its line (apptId). The appointment then shows that bill, and the
+   consultation or session recorded against the appointment counts as billed. */
+function apLineOf(v,id){return (v.lines||[]).find(function(l){return l.apptId===id})}
+/* the bill holding nothing but this appointment: it is cancelled together with it */
+function apOwnBill(id){return activeVouchers('aeInvoices').find(function(v){return (v.lines||[]).length&&v.lines.every(function(l){return l.apptId===id})})||null}
+function apBillCtx(){
+  var x={appt:{},con:{},ses:{},conBy:{},sesBy:{},bm:aiBilledMap(),cov:{}};
+  activeVouchers('aeInvoices').forEach(function(v){(v.lines||[]).forEach(function(l){
+    if(l.apptId)x.appt[l.apptId]=v;
+    if(l.src==='con'&&l.srcId)x.con[l.srcId]=v;
+    if(l.src==='ses'&&l.srcId)x.ses[l.srcId]=v})});
+  activeVouchers('aeCons').forEach(function(c){if(c.apptId)x.conBy[c.apptId]=c});
+  activeVouchers('aeSessions').forEach(function(c){if(c.apptId)x.sesBy[c.apptId]=c});
+  return x;
+}
+/* visits of a quotation item already covered by billing the quotation upfront: earliest visits first */
+function apCovered(a,x){
+  if(!a.quoteId)return false;
+  var k=a.quoteId+'|'+a.quoteLineId, q=findIn('aeQuotes',a.quoteId), ln=sesLine(q,a.quoteLineId);
+  if(ln&&qlPU(ln.l)){var r=aiQuoteRemaining(q,x.bm,null).find(function(y){return y.key===a.quoteLineId});return !!(x.bm.pre[k]&&r&&r.left<=0)}
+  if(!x.cov[k]){
+    var ses=activeVouchers('aeSessions').filter(function(s){return s.quoteId===a.quoteId&&s.quoteLineId===a.quoteLineId&&!x.bm.ses[s.id]}).length, own=0;
+    var open=activeVouchers('aeAppts').filter(function(y){
+      if(y.quoteId!==a.quoteId||y.quoteLineId!==a.quoteLineId||x.sesBy[y.id])return false;
+      if(x.appt[y.id]){own++;return false}
+      return y.status!=='Cancelled'&&y.status!=='No-show'}).sort(function(m,n){return ((m.date||'')+apFrom(m)).localeCompare((n.date||'')+apFrom(n))});
+    x.cov[k]={};open.slice(0,Math.max(0,(x.bm.pre[k]||0)-ses-own)).forEach(function(y){x.cov[k][y.id]=1});
+  }
+  return !!x.cov[k][a.id];
+}
+/* {inv} = the bill it is on, {how} = billed another way, {} = not billed yet */
+function apBill(a,x){
+  x=x||apBillCtx();
+  if(x.appt[a.id])return {inv:x.appt[a.id]};
+  var c=x.conBy[a.id], s=x.sesBy[a.id];
+  if(c)return x.con[c.id]?{inv:x.con[c.id]}:{};
+  if(s){if(x.ses[s.id])return {inv:x.ses[s.id]};var b=sesBilling(s,x.bm);return b.billed?{how:b.how}:{}}
+  return apCovered(a,x)?{how:'Billed upfront'}:{};
+}
+function apCanBill(){return !readOnly&&!isDoctor()}
+/* bill the visit itself once it is recorded, else the appointment */
+function apMakeBill(a){
+  if(!apCanBill()){toast('You need Contributor access to create invoices.');return}
+  var x=apBillCtx(), b=apBill(a,x), c=x.conBy[a.id], s=x.sesBy[a.id];
+  if(b.inv||b.how){toast(a.no+' is already billed'+(b.inv?' on '+b.inv.no:'')+'.');return}
+  aiOpenForm(c?{clientId:a.clientId,conId:c.id}:s?{clientId:a.clientId,sesId:s.id}:{clientId:a.clientId,appt:a});
+}
 function apList(){
   var q=norm(apF.q), t=todayStr();
   return (S.aeAppts||[]).filter(function(a){
@@ -4443,21 +4494,22 @@ SECTIONS['ae-appointments']={
     $('#ap-status').onchange=function(e){apF.status=e.target.value;up()};
     $('#ap-staff').onchange=function(e){apF.staff=e.target.value;up()};
     $('#ap-new').onclick=function(){editAppt(null)};
-    $('#ap-export').onclick=function(){saveFile(exportName('Appointments',{dept:'Aesthetics'}),csv([['Number','Date','From (IST)','To (IST)','Client','Phone','Type','Procedure','Doctor','Status']].concat(apList().map(function(a){return [a.no,a.date,apFrom(a),apTo(a),a.clientName,a.clientPhone||'',a.type,a.type==='Procedure'?apWhat(a):'',apStaffNames(a),a.cancelled?'Cancelled':a.status]}))))};
+    $('#ap-export').onclick=function(){saveFile(exportName('Appointments',{dept:'Aesthetics'}),csv([['Number','Date','From (IST)','To (IST)','Client','Phone','Type','Procedure','Doctor','Status','Bill']].concat((function(){var x=apBillCtx();return apList().map(function(a){var bl=apBill(a,x);return [a.no,a.date,apFrom(a),apTo(a),a.clientName,a.clientPhone||'',a.type,a.type==='Procedure'?apWhat(a):'',apStaffNames(a),a.cancelled?'Cancelled':a.status,bl.inv?bl.inv.no:(bl.how||'')]})})())))};
   },
   update:function(){
     var b=$('#body',work); if(!b) return;
     var sf=$('#ap-staff',work); if(sf) sf.innerHTML=optList([['','All doctors']].concat((function(){var used={};(S.aeAppts||[]).forEach(function(a){apStaff(a).forEach(function(u){used[u]=1})});return S.users.filter(function(u){return isDocUser(u)||used[u.id]||u.id===apF.staff}).sort(function(x,y){return byText(x.name,y.name)}).map(function(u){return [u.id,u.name]})})()),apF.staff);
     if(!ready()){b.innerHTML=loadingHTML();return}
-    var list=apList(), html='';
+    var list=apList(), html='', bx=apBillCtx(), al=allocate();
     if(!(S.aeAppts||[]).length){b.innerHTML=html+'<div class="empty"><strong>No appointments yet</strong>Book a consultation or a procedure with New appointment.</div>';return}
     if(!list.length){b.innerHTML=html+'<div class="empty"><strong>'+(apF.view==='day'?'No appointments on this day':apF.view==='all'?'No appointments':apF.view==='missed'?'No missed appointments':'No upcoming appointments')+'</strong>'+(apF.q||apF.type||apF.status||apF.staff?'Try clearing the filters.':'Use New appointment to book one.')+'</div>';return}
-    html+='<div class="tbl"><table class="ap-tbl"><thead><tr>'+(apF.view!=='day'?'<th>Date</th>':'')+'<th>Time (IST)</th><th>Client</th><th>Type</th><th>Doctor</th><th>Status</th><th>Action</th></tr></thead><tbody>'+
-      list.map(function(a){if(a.cancelled||a.status==='Cancelled')return cancelledListRow((apF.view!=='day'?[fmtDate(a.date)]:[]).concat([esc(fmtTime(apFrom(a)))+' – '+esc(fmtTime(apTo(a))),esc(a.clientName),esc(a.type),esc(apStaffNames(a)||'—'),phCancelledBadge()]),a,'aeAppts');return '<tr>'+(apF.view!=='day'?'<td class="nowrap">'+fmtDate(a.date)+'</td>':'')+'<td class="nowrap"><strong>'+esc(fmtTime(apFrom(a)))+'</strong><div class="sub">to '+esc(fmtTime(apTo(a)))+'</div></td>'+
+    html+='<div class="tbl"><table class="ap-tbl"><thead><tr>'+(apF.view!=='day'?'<th>Date</th>':'')+'<th>Time (IST)</th><th>Client</th><th>Type</th><th>Doctor</th><th>Status</th><th>Bill</th><th>Action</th></tr></thead><tbody>'+
+      list.map(function(a){if(a.cancelled||a.status==='Cancelled')return cancelledListRow((apF.view!=='day'?[fmtDate(a.date)]:[]).concat([esc(fmtTime(apFrom(a)))+' – '+esc(fmtTime(apTo(a))),esc(a.clientName),esc(a.type),esc(apStaffNames(a)||'—'),phCancelledBadge(),'—']),a,'aeAppts');var bl=apBill(a,bx);return '<tr>'+(apF.view!=='day'?'<td class="nowrap">'+fmtDate(a.date)+'</td>':'')+'<td class="nowrap"><strong>'+esc(fmtTime(apFrom(a)))+'</strong><div class="sub">to '+esc(fmtTime(apTo(a)))+'</div></td>'+
         '<td><button class="link" style="color:inherit" data-client-view="'+esc(a.clientId)+'"><strong>'+esc(a.clientName)+'</strong></button><div class="sub">'+esc(a.clientPhone||'')+'</div></td>'+
         '<td><span class="pill '+(a.type==='Procedure'?'partial':'off')+'">'+esc(a.type)+'</span>'+(a.type==='Procedure'?'<div class="sub">'+esc(apWhat(a))+'</div>':'')+(a.quoteId?'<div class="sub">'+esc(apSessionLabel(a))+'</div>':'')+'</td>'+
         '<td>'+esc(apStaffNames(a)||'—')+'</td>'+
         '<td><select class="ap-st" data-id="'+esc(a.id)+'" aria-label="Status of '+esc(a.no)+'" style="min-height:32px;padding:4px 8px;width:auto"'+(!canEdit()?' disabled':'')+'>'+optList(AP_STATUS,apStatusShown(a.status))+'</select></td>'+
+        '<td>'+(bl.inv?(isDoctor()?esc(bl.inv.no):'<button class="link nowrap" data-apinv="'+esc(bl.inv.id)+'">'+esc(bl.inv.no)+'</button>')+'<div>'+statusPill(billInfo({id:bl.inv.id,total:+bl.inv.total||0},al).status)+'</div>':(bl.how?'<span class="sub">'+esc(bl.how)+'</span>':(a.status!=='No-show'&&apCanBill()?'<button class="btn sm primary" data-apbill="'+esc(a.id)+'">Make Bill</button>':'—')))+'</td>'+
         '<td><div class="row-acts w">'+((apMissed(a)||a.status==='No-show')&&!readOnly?'<button class="btn sm primary" data-apres="'+esc(a.id)+'">Reschedule</button>':'')+'<button class="btn sm" data-apedit="'+esc(a.id)+'">Edit</button><button class="btn sm danger" data-apdel="'+esc(a.id)+'">Delete</button></div></td></tr>'}).join('')+
       '</tbody></table></div>'+'<p class="hint">'+countOf(list.length,(S.aeAppts||[]).length,'appointments')+'</p>';
     b.innerHTML=html;
@@ -4469,7 +4521,11 @@ SECTIONS['ae-appointments']={
           if(confirm(a.no+' is a treatment visit. Record its session now? The appointment is marked Completed when the session is saved.'))sesOpenForm({quoteId:a.quoteId,lineKey:a.quoteLineId||'',apptId:a.id,date:a.date&&a.date<=todayStr()?a.date:todayStr()});
           return}
       }
+      /* a billed appointment is cancelled together with its bill, so the payment becomes the client's advance */
+      if(x.value==='Cancelled'&&activeVouchers('aeInvoices').some(function(v){return apLineOf(v,a.id)})){x.value=apStatusShown(a.status);cancelVoucher('aeAppts',a.id);return}
       var n=Object.assign({},a,{status:x.value,updatedAt:new Date().toISOString()});x.disabled=true;put('aeAppts',n).then(function(){toast(a.no+' marked '+x.value)}).catch(function(e){x.disabled=false;x.value=a.status;toast(errText(e))})}});
+    $$('[data-apinv]',b).forEach(function(x){x.onclick=function(){viewAeInv(x.dataset.apinv)}});
+    $$('[data-apbill]',b).forEach(function(x){x.onclick=function(){var a=findIn('aeAppts',x.dataset.apbill);if(a)apMakeBill(a)}});
     $$('[data-apedit]',b).forEach(function(x){x.onclick=function(){editAppt(x.dataset.apedit)}});
     $$('[data-apres]',b).forEach(function(x){x.onclick=function(){editAppt(x.dataset.apres,{_resched:true,date:todayStr()})}});
     $$('[data-apdel]',b).forEach(function(x){x.onclick=function(){cancelVoucher('aeAppts',x.dataset.apdel)}});
@@ -4496,7 +4552,7 @@ function editAppt(id,preset){
     '<div class="field"><label for="apf-from">From (IST) <span class="req">*</span></label><input type="time" id="apf-from" step="300" value="'+esc(st.from)+'"></div>'+
     '<div class="field"><label for="apf-to">To (IST) <span class="req">*</span></label><input type="time" id="apf-to" step="300" value="'+esc(st.to)+'"></div>'+
     '<div class="field span2"><label>Available slots</label><div id="apf-slots"></div></div>'+
-    '</div><p class="err" id="apf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn primary">'+(id?'Save changes':'Book appointment')+'</button></div></form>','--m2',true,function(m){
+    '</div><p class="err" id="apf-err" hidden></p><div class="m-actions"><button type="button" class="btn" data-x>Cancel</button><button type="submit" class="btn'+(id||!apCanBill()?' primary':'')+'">'+(id?'Save changes':'Book appointment')+'</button>'+(!id&&apCanBill()?'<button type="submit" class="btn primary" id="apf-bill">Book &amp; Make Bill</button>':'')+'</div></form>','--m2',true,function(m){
       if(st.clientId) m.setAttribute('data-nofocus','');
       var q=function(x){return m.querySelector(x)}, err=q('#apf-err'), show=function(t){err.textContent=t;err.hidden=false}, clear=function(){err.hidden=true};
       combo(q('#apf-client-host'),{id:'apf-client',label:'Client',placeholder:'Type to search name or phone',value:st.clientId,
@@ -4599,10 +4655,13 @@ function editAppt(id,preset){
         if(toMin(t)<=toMin(f)) return show('To time must be after From time.');
         var hit=apBusy(d,st.staffIds,id).filter(function(x){return toMin(f)<x.to&&toMin(t)>x.from});
         if(hit.length){var h=hit[0].appt,who=apStaff(h).filter(function(u){return st.staffIds.indexOf(u)>=0}).map(userName).join(', ');return show(who+' is already booked from '+fmtTime(apFrom(h))+' to '+fmtTime(apTo(h))+' ('+h.no+', '+h.clientName+'). Choose another time.')}
+        var onBill=id?activeVouchers('aeInvoices').find(function(v){return apLineOf(v,id)}):null;
+        if(onBill&&(c.id!==base.clientId||type!==base.type||(type==='Procedure'?pr.id:'')!==(base.procedureId||'')||(it?it.q.id+'|'+it.st.key:'')!==(base.quoteId?base.quoteId+'|'+base.quoteLineId:''))) return show(base.no+' is billed on '+onBill.no+'. You can change its date, time and doctor. To change the client, type or procedure, cancel that bill first.');
+        var toBill=!id&&!!e.submitter&&e.submitter.id==='apf-bill';
         var now=new Date().toISOString(), seq=id?base.seq:nextSeq(S.aeAppts);
         var obj={id:id||newId('ap'),seq:seq,no:id?base.no:branchPreviewNo('APT',seq),date:d,from:f,to:t,type:type,procedureId:type==='Procedure'?pr.id:'',procedureName:type==='Procedure'?pr.name:'',quoteId:it?it.q.id:'',quoteLineId:it?it.st.key:'',quoteNo:it?it.q.no:'',clientId:c.id,clientName:c.name,clientPhone:c.phone||'',staffIds:meIfDoc(st.staffIds.slice()),status:base?(a._resched?'Booked':(base.status||'Booked')):'Booked',createdAt:(base&&base.createdAt)||now,updatedAt:now};
-        var btn=q('[type=submit]');btn.disabled=true;
-        put('aeAppts',obj).then(function(){closeModal();toast(obj.no+(id?' updated':' booked for '+fmtDate(d)+', '+fmtTime(f)+' to '+fmtTime(t)+' IST'));if(apF.view==='day'&&apF.date!==d){apF.date=d;if(current==='ae-appointments')go(current)}}).catch(function(e2){btn.disabled=false;show(errText(e2))});
+        var btns=$$('[type=submit]',m);btns.forEach(function(b){b.disabled=true});
+        put('aeAppts',obj).then(function(){closeModal();toast(obj.no+(id?' updated':' booked for '+fmtDate(d)+', '+fmtTime(f)+' to '+fmtTime(t)+' IST'));if(toBill){apMakeBill(obj);return}if(apF.view==='day'&&apF.date!==d){apF.date=d;if(current==='ae-appointments')go(current)}}).catch(function(e2){btns.forEach(function(b){b.disabled=false});show(errText(e2))});
       };
     });
 }
@@ -5534,13 +5593,16 @@ function aiTotals(d){
 function aeInvById(id){return findIn('aeInvoices',id)}
 /* what is already billed, optionally ignoring one invoice (the one being edited) */
 function aiBilledMap(exceptId){
-  var con={},ses={},pre={},sesU={};
+  var con={},ses={},pre={},sesU={},appt={};
   activeVouchers('aeInvoices').forEach(function(v){if(v.id===exceptId||v.cancelled)return;(v.lines||[]).forEach(function(l){
     if(l.src==='con'&&l.srcId) con[l.srcId]=v.no||v.id;
     if(l.src==='ses'&&l.srcId) ses[l.srcId]=v.no||v.id;
     if(l.src==='ses'&&l.quoteLineId&&l.perUnit){var ku=l.quoteId+'|'+l.quoteLineId;sesU[ku]=r2((sesU[ku]||0)+(+l.qty||0))}
     if(l.src==='qt'&&l.quoteLineId){var k=l.quoteId+'|'+l.quoteLineId;pre[k]=(pre[k]||0)+(+l.qty||0)}
+    if(l.src==='appt'&&l.apptId) appt[l.apptId]=v.no||v.id;
   })});
+  /* a consultation is billed when its appointment was */
+  if(Object.keys(appt).length)activeVouchers('aeCons').forEach(function(c){if(c.apptId&&appt[c.apptId]&&!con[c.id])con[c.id]=appt[c.apptId]});
   return {con:con,ses:ses,pre:pre,sesU:sesU};
 }
 /* a session is billed if it was invoiced on its own, or falls within sessions billed upfront on its quotation */
@@ -5572,10 +5634,17 @@ function addMonthsYmd(ymd,n){var p=String(ymd).split('-').map(Number),d=new Date
 /* Follow-up rule, per client and doctor (PKJ, 18 Dec 2026): the first visit is the full fee. Repeat visits up to 3 months after
    that full-fee visit are free; after 3 months every repeat is 50%. From 1 year after the full-fee visit, the next visit is full
    again and the cycle restarts. A past visit counts for the doctor whose fee it was billed at. Cancelled consultations don't count. Returns {pct:0|50|100, from:full-fee consultation no.} */
+/* booked visits already billed but not yet recorded as a consultation also count as visits */
+function conBilledAppts(c,doc,before){
+  var ap=activeVouchers('aeAppts').filter(function(a){return a.clientId===c.clientId&&a.type==='Consultation'&&a.id!==c.apptId&&a.date&&a.status!=='Cancelled'&&a.status!=='No-show'&&before(a)});
+  if(!ap.length)return [];
+  var x=apBillCtx();
+  return ap.filter(function(a){return x.appt[a.id]&&!x.conBy[a.id]&&conFeeDoc({staffIds:apStaff(a)})===doc});
+}
 function conFollowUp(c){
   var doc=conFeeDoc(c);if(!doc||!c.date||!c.clientId)return {pct:0};
   var before=function(x){return x.date<c.date||(x.date===c.date&&String(x.createdAt||'')<String(c.createdAt||''))};
-  var seen=activeVouchers('aeCons').filter(function(x){return x.id!==c.id&&x.clientId===c.clientId&&x.date&&conFeeDoc(x)===doc&&before(x)})
+  var seen=activeVouchers('aeCons').filter(function(x){return x.id!==c.id&&!(c.apptId&&x.apptId===c.apptId)&&x.clientId===c.clientId&&x.date&&conFeeDoc(x)===doc&&before(x)}).concat(conBilledAppts(c,doc,before))
     .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:String(a.createdAt||'').localeCompare(String(b.createdAt||''))});
   var start=null,from='',res={pct:0};
   seen.concat([c]).forEach(function(v){
@@ -5585,6 +5654,20 @@ function conFollowUp(c){
   return res;
 }
 function aiConLine(c){var p=conFeeProc(),fu=conFollowUp(c);return {lid:newId('al'),src:'con',srcId:c.id,ref:c.no+' · '+fmtDate(c.date)+(c.doctor?' · '+c.doctor:'')+(fu.pct?' · Follow-up of '+fu.from+(fu.pct===100?': free':': 50%'):''),procId:p?p.id:'',name:p?p.name:'Consultation fee',sac:p?(p.sac||''):'',qty:1,rate:conFee(c),discPct:fu.pct,gst:p?(+p.gst||0):0}}
+/* the line billing an appointment before its visit is recorded */
+function aiApptLine(a){
+  var ref=a.no+' · '+fmtDate(a.date)+(apStaffNames(a)?' · '+apStaffNames(a):''), tag={lid:newId('al'),srcId:'',apptId:a.id,apptType:a.type,apptDoctor:apStaffNames(a)};
+  if(a.type!=='Procedure')return Object.assign(aiConLine({id:'',no:a.no,apptId:a.id,date:a.date,clientId:a.clientId,staffIds:apStaff(a),doctor:apStaffNames(a),createdAt:a.createdAt}),tag,{src:'appt'});
+  var q=a.quoteId&&findIn('aeQuotes',a.quoteId);
+  if(q){ /* one visit of the quotation, billed ahead */
+    var r=aiQuoteRemaining(q,aiBilledMap(),null).find(function(y){return y.key===a.quoteLineId});
+    if(!r||r.left<=0)return null;
+    var l=r.l, pu=qlPU(l);
+    return Object.assign(tag,{src:'qt',quoteId:q.id,quoteLineId:r.key,ref:ref+' · '+q.no,perUnit:pu||undefined,unitName:pu?qlUnit(l):undefined,procId:l.procId,name:l.name,sac:l.sac||'',qty:pu?r.left:1,rate:+l.rate||0,discPct:+l.discPct||0,gst:+l.gst||0});
+  }
+  var p=findIn('aeProcs',a.procedureId)||{};
+  return Object.assign(tag,{src:'appt',ref:ref,procId:a.procedureId||'',name:p.name||a.procedureName||'Procedure',sac:p.sac||'',qty:1,rate:+p.price||0,discPct:0,gst:+p.gst||0});
+}
 function aiSesLine(s){
   var q=findIn('aeQuotes',s.quoteId), ln=sesLine(q,s.quoteLineId), l=ln?ln.l:{};
   if(qlPU(l)||s.unitName!=null){var sb=sesBilling(s),uu=sb.units!=null?sb.units:(+s.units||0),un=s.unitName||qlUnit(l);
@@ -5664,7 +5747,8 @@ function aiOpenForm(preset){
   if(preset){aiDraft.clientId=preset.clientId||'';var c=clientById(aiDraft.clientId);aiDraft.clientName=c?c.name:'';
     if(preset.sesId){var s=findIn('aeSessions',preset.sesId);if(s)aiDraft.lines.push(aiSesLine(s))}
     (preset.sesIds||[]).forEach(function(id){var s2=findIn('aeSessions',id);if(s2)aiDraft.lines.push(aiSesLine(s2))});
-    if(preset.conId){var cn=findIn('aeCons',preset.conId);if(cn)aiDraft.lines.push(aiConLine(cn))}}
+    if(preset.conId){var cn=findIn('aeCons',preset.conId);if(cn)aiDraft.lines.push(aiConLine(cn))}
+    if(preset.appt){var pl=aiApptLine(preset.appt);if(pl)aiDraft.lines.push(pl);else toast('Nothing is left to bill on '+(preset.appt.quoteNo||'its quotation')+'.')}}
   aiMode='form'; closeModal(); if(current!=='ae-invoices') go('ae-invoices'); else go(current);
 }
 function aiEdit(id){
@@ -5716,19 +5800,23 @@ function aiRenderPending(){
   var d=aiDraft, box=$('#af-pending'); if(!box) return;
   if(!d.clientId){box.innerHTML='';return}
   var p=aiPending(d), inD=function(src,id){return d.lines.some(function(l){return l.src===src&&l.srcId===id})};
-  var shown={con:{},ses:{}}; d.lines.forEach(function(l){if(l.src==='con'||l.src==='ses')shown[l.src][l.srcId]=1});
-  var cons=p.cons.filter(function(c){return !shown.con[c.id]}), ses=p.ses.filter(function(s){return !shown.ses[s.id]});
+  var shown={con:{},ses:{}}, onAp={}; d.lines.forEach(function(l){if(l.src==='con'||l.src==='ses')shown[l.src][l.srcId]=1;if(l.apptId)onAp[l.apptId]=1});
+  var cons=p.cons.filter(function(c){return !shown.con[c.id]&&!(c.apptId&&onAp[c.apptId])}), ses=p.ses.filter(function(s){return !shown.ses[s.id]});
   var qts=activeVouchers('aeQuotes').filter(function(q){return q.clientId===d.clientId}).map(function(q){var rem=aiQuoteRemaining(q,p.bm,d);return {q:q,rem:rem,n:rem.reduce(function(t,x){return t+x.left},0)}}).filter(function(x){return x.n>0});
-  if(!cons.length&&!ses.length&&!qts.length){box.innerHTML='<h3 class="sec-h">Not yet billed</h3><p class="hint">Nothing else is waiting to be billed for this client.</p>';return}
+  /* coming appointments without a bill; quotation visits are billed from the quotation rows */
+  var bx=apBillCtx(), appts=activeVouchers('aeAppts').filter(function(a){return a.clientId===d.clientId&&a.date>=todayStr()&&!a.quoteId&&AP_ACTIVE.indexOf(a.status)>=0&&!onAp[a.id]&&!bx.appt[a.id]&&!bx.conBy[a.id]}).sort(function(a,b){return (a.date+apFrom(a)).localeCompare(b.date+apFrom(b))});
+  if(!cons.length&&!ses.length&&!qts.length&&!appts.length){box.innerHTML='<h3 class="sec-h">Not yet billed</h3><p class="hint">Nothing else is waiting to be billed for this client.</p>';return}
   box.innerHTML='<h3 class="sec-h">Not yet billed</h3><div class="pend">'+
     cons.map(function(c){return '<div class="pend-row"><div><strong>Consultation '+esc(c.no)+'</strong><div class="sub">'+fmtDate(c.date)+(c.doctor?' · '+esc(c.doctor):'')+'</div></div><button type="button" class="btn sm w" data-pcon="'+esc(c.id)+'">'+PLUS+' Add</button></div>'}).join('')+
     ses.map(function(s){return '<div class="pend-row"><div><strong>'+esc(s.procName||'')+'</strong> <span class="sub">'+esc(s.no)+'</span><div class="sub">'+fmtDate(s.date)+(sesOrdinal(s)?' · '+esc(sesOrdinal(s)):'')+' · '+esc(s.quoteNo||'')+'</div></div><button type="button" class="btn sm w" data-pses="'+esc(s.id)+'">'+PLUS+' Add</button></div>'}).join('')+
+    appts.map(function(a){return '<div class="pend-row"><div><strong>Appointment '+esc(a.no)+'</strong><div class="sub">'+esc(apWhat(a))+' · '+fmtDate(a.date)+(apStaffNames(a)?' · '+esc(apStaffNames(a)):'')+'</div></div><button type="button" class="btn sm w" data-pappt="'+esc(a.id)+'">'+PLUS+' Add</button></div>'}).join('')+
     qts.map(function(x){return '<div class="pend-row"><div><strong>Bill '+esc(x.q.no)+' upfront</strong><div class="sub">'+esc(aiRemText(x.q,x.rem||aiQuoteRemaining(x.q,aiBilledMap(),null)))+' not yet billed</div></div><button type="button" class="btn sm w" data-pqt="'+esc(x.q.id)+'">'+PLUS+' Add</button></div>'}).join('')+
     '</div>'+(cons.length+ses.length>1?'<div style="margin-top:8px"><button type="button" class="btn sm" id="af-addall">Add all consultations and sessions</button></div>':'');
   var addCon=function(id){var c=findIn('aeCons',id);if(c&&!inD('con',id))d.lines.push(aiConLine(c))};
   var addSes=function(id){var s=findIn('aeSessions',id);if(s&&!inD('ses',id))d.lines.push(aiSesLine(s))};
   $$('[data-pcon]',box).forEach(function(b){b.onclick=function(){addCon(b.dataset.pcon);aiRenderPending();aiRenderLines()}});
   $$('[data-pses]',box).forEach(function(b){b.onclick=function(){addSes(b.dataset.pses);aiRenderPending();aiRenderLines()}});
+  $$('[data-pappt]',box).forEach(function(b){b.onclick=function(){var a=findIn('aeAppts',b.dataset.pappt),l=a&&aiApptLine(a);if(l)d.lines.push(l);aiRenderPending();aiRenderLines()}});
   $$('[data-pqt]',box).forEach(function(b){b.onclick=function(){
     var q=findIn('aeQuotes',b.dataset.pqt); if(!q) return;
     aiQuoteRemaining(q,p.bm,d).forEach(function(x){if(x.left>0)d.lines.push({lid:newId('al'),src:'qt',quoteId:q.id,quoteLineId:x.key,ref:q.no+' · billed upfront',perUnit:qlPU(x.l)||undefined,unitName:qlPU(x.l)?qlUnit(x.l):undefined,procId:x.l.procId,name:x.l.name+(qlPU(x.l)?' ('+x.left+' '+qlUnit(x.l)+')':''),sac:x.l.sac||'',qty:x.left,rate:+x.l.rate||0,discPct:+x.l.discPct||0,gst:+x.l.gst||0})});
@@ -5737,8 +5825,8 @@ function aiRenderPending(){
   var all=$('#af-addall'); if(all) all.onclick=function(){cons.forEach(function(c){addCon(c.id)});ses.forEach(function(s){addSes(s.id)});aiRenderPending();aiRenderLines()};
 }
 /* staff on an Aesthetics bill line, used for HR incentives (api/incentive.php) */
-function aiIsConsult(l){var pr=l.procId&&findIn('aeProcs',l.procId);return l.src==='con'||/consult/i.test((l.name||'')+' '+(pr?pr.name:''))}
-function aiStaffRecorded(l){var src=l.src==='con'?findIn('aeCons',l.srcId):l.src==='ses'?findIn('aeSessions',l.srcId):null;var ids=src?(src.staffIds||[]):[];return ids.length?'As recorded: '+ids.map(userName).filter(Boolean).join(', '):''}
+function aiIsConsult(l){var pr=l.procId&&findIn('aeProcs',l.procId);return l.src==='con'||l.apptType==='Consultation'||/consult/i.test((l.name||'')+' '+(pr?pr.name:''))}
+function aiStaffRecorded(l){var src=l.src==='con'?findIn('aeCons',l.srcId):l.src==='ses'?findIn('aeSessions',l.srcId):null;if(!src&&l.src==='appt'){var ap=findIn('aeAppts',l.apptId);src=ap&&{staffIds:apStaff(ap)}}var ids=src?(src.staffIds||[]):[];return ids.length?'As recorded: '+ids.map(userName).filter(Boolean).join(', '):''}
 function aiStaffFields(l,i){
   var perf=l.src==='qt'?'<div class="field"><label>Performed by</label><div class="ro-box" style="white-space:normal;height:auto;font-size:12px">Counted when each session is done</div></div>':'<div class="field"><label for="al-perf-'+i+'">Performed by</label><div class="h-perf"></div></div>';
   var ref=aiIsConsult(l)?'<div class="field"><label>Referred by</label><div class="ro-box" style="white-space:normal;height:auto;font-size:12px">Not used for consultations</div></div>':'<div class="field"><label for="al-ref-'+i+'">Referred by</label><div class="h-ref"></div></div>';
@@ -5748,7 +5836,7 @@ function aiRenderLines(){
   var d=aiDraft, box=$('#af-lines'); if(!box) return;
   aiCombos=aiCombos.filter(function(c){return !c.line});
   if(!d.lines.length){box.innerHTML='<p class="hint" style="margin:0">'+(d.clientId?'Add items from the list above, or add another procedure.':'Choose the client to see what is waiting to be billed.')+'</p>';aiRenderTotals();return}
-  box.innerHTML=d.lines.map(function(l,i){var c=aiCalc(l), fixed=l.src==='con'||l.src==='ses';
+  box.innerHTML=d.lines.map(function(l,i){var c=aiCalc(l), fixed=l.src==='con'||l.src==='ses'||l.apptType==='Consultation';
     return '<div class="line" data-i="'+i+'"><div class="line-top"><span class="line-n" aria-hidden="true">'+(i+1)+'</span>'+
       (l.src==='manual'?'<div class="field"><label for="al-proc-'+i+'">Procedure</label><div class="h-proc"></div></div>':'<div class="field"><label>Item</label><div class="ro-field" style="display:block;height:auto;white-space:normal;overflow-wrap:anywhere"><strong style="display:block">'+esc(l.name)+'</strong>'+(l.ref?'<span class="sub" style="display:block;margin-top:4px">'+esc(l.ref)+'</span>':'')+'</div></div>')+
       aiStaffFields(l,i)+'<button type="button" class="icon-btn al-del" aria-label="Remove item '+(i+1)+'">×</button></div>'+
@@ -5818,8 +5906,11 @@ function aiSave(){
   if(!lines.length) return show('Add at least one item to bill.');
   for(var k=0;k<lines.length;k++){var l=lines[k];if(!(l.qty>=1)||Math.round(l.qty)!==l.qty)return show('Quantity for '+l.name+' must be a whole number of at least 1.');if(l.rate<0)return show('Rate for '+l.name+' can’t be negative.');if(l.discPct<0||l.discPct>100)return show('Discount % for '+l.name+' must be between 0 and 100.')}
   /* nothing billed twice */
-  var bm=aiBilledMap(d.id);
-  for(var j=0;j<lines.length;j++){var x=lines[j];
+  var bm=aiBilledMap(d.id), apSeen={};
+  for(var j=0;j<lines.length;j++){var x=lines[j], xc=x.src==='con'&&findIn('aeCons',x.srcId), xa=x.apptId||(xc&&xc.apptId);
+    if(xa){if(apSeen[xa])return show('The same appointment is on this invoice twice ('+x.ref.split(' · ')[0]+'). Remove one of the two items.');apSeen[xa]=1;
+      var xo=x.apptId&&activeVouchers('aeInvoices').find(function(v){return v.id!==d.id&&(v.lines||[]).some(function(l){return l.apptId===xa||(l.src==='con'&&(findIn('aeCons',l.srcId)||{}).apptId===xa)})});
+      if(xo)return show(x.ref.split(' · ')[0]+' is already billed on '+xo.no+'. Remove it from this invoice.')}
     if(x.src==='con'&&bm.con[x.srcId]) return show(x.ref.split(' · ')[0]+' is already billed on '+bm.con[x.srcId]+'. Remove it from this invoice.');
     if(x.src==='ses'){var ss=findIn('aeSessions',x.srcId);if(ss){var sb=sesBilling(ss,bm);if(sb.billed)return show(ss.no+' is already billed ('+sb.how+'). Remove it from this invoice.')}}
   }
@@ -5838,7 +5929,7 @@ function aiSave(){
   if(!editing){pay=splitTotal(d);var pe=splitError(d,false);if(pe)return show(pe)}
   var now=new Date().toISOString(), seq=editing?d.seq:nextSeq(S.aeInvoices);
   var obj={id:d.id||newId('ai'),seq:seq,no:editing?d.no:branchPreviewNo('INV',seq),date:d.date,clientId:c.id,clientName:c.name,clientPhone:c.phone||'',
-    lines:lines.map(function(l){var z=aiCalc(l);return Object.assign(l.perUnit?{perUnit:true,unitName:l.unitName||'units'}:{},{lid:l.lid,src:l.src,srcId:l.srcId||'',quoteId:l.quoteId||'',quoteLineId:l.quoteLineId||'',ref:l.ref||'',procId:l.procId||'',name:l.name,sac:l.sac||'',qty:+l.qty,rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:z.amount,disc:z.disc,net:z.net,tax:z.tax,total:z.total,performedBy:l.src==='qt'?'':(l.performedBy||''),performedByName:l.src==='qt'?'':userName(l.performedBy),referredBy:aiIsConsult(l)?'':(l.referredBy||''),referredByName:aiIsConsult(l)?'':userName(l.referredBy)})}),
+    lines:lines.map(function(l){var z=aiCalc(l);return Object.assign(l.perUnit?{perUnit:true,unitName:l.unitName||'units'}:{},l.apptId?{apptId:l.apptId,apptType:l.apptType||'',apptDoctor:l.apptDoctor||''}:{},{lid:l.lid,src:l.src,srcId:l.srcId||'',quoteId:l.quoteId||'',quoteLineId:l.quoteLineId||'',ref:l.ref||'',procId:l.procId||'',name:l.name,sac:l.sac||'',qty:+l.qty,rate:r2(l.rate),discPct:r2(l.discPct||0),gst:+l.gst||0,amount:z.amount,disc:z.disc,net:z.net,tax:z.tax,total:z.total,performedBy:l.src==='qt'?'':(l.performedBy||''),performedByName:l.src==='qt'?'':userName(l.performedBy),referredBy:aiIsConsult(l)?'':(l.referredBy||''),referredByName:aiIsConsult(l)?'':userName(l.referredBy)})}),
     amount:t.amount,discount:t.discount,net:t.net,tax:t.tax,otherDesc:String(d.otherDesc||'').trim(),other:t.other,otherGst:+d.otherGst||0,otherTax:t.otherTax,roundOn:!!d.roundOn,roundOff:t.roundOff,total:t.total,createdAt:d.createdAt||now,updatedAt:now};
   var btn=$('#ai-form [type=submit]'); btn.disabled=true;
   put('aeInvoices',obj).then(function(){
@@ -8482,13 +8573,16 @@ SECTIONS['vendor-payable']={
 var wrF={view:'staff',from:'',to:''};
 function wrMonth(back){var t=todayStr(),y=+t.slice(0,4),m=+t.slice(5,7)-back;while(m<1){m+=12;y--}var f=y+'-'+String(m).padStart(2,'0')+'-01';if(!back)return {from:f,to:t};var end=new Date(y,m,0);return {from:f,to:ds(end)}}
 function wrPeriodLabel(){return (wrF.from?fmtDate(wrF.from):'Start')+' to '+(wrF.to?fmtDate(wrF.to):'today')}
+/* consultations by appointment, and the consultation a bill line pays for (billed itself, or through its appointment) */
+function conByAppt(){var m={};activeVouchers('aeCons').forEach(function(c){if(c.apptId)m[c.apptId]=c.id});return m}
+function conOfLine(l,by){return l.src==='con'?l.srcId||'':l.apptType==='Consultation'?by[l.apptId]||'':''}
 /* every session and consultation in the period, with its value before GST */
 function wrEntries(){
-  var sesL={}, conL={}, pre={};
+  var sesL={}, conL={}, pre={}, cb=conByAppt();
   activeVouchers('aeInvoices').forEach(function(v){(v.lines||[]).forEach(function(l){
     var net=+l.net; if(isNaN(net)) net=aiCalc(l).net;
     if(l.src==='ses'&&l.srcId){var a=sesL[l.srcId]=sesL[l.srcId]||{net:0,qty:0,no:[]};a.net=r2(a.net+net);a.qty+=+l.qty||0;a.no.push(v.no)}
-    else if(l.src==='con'&&l.srcId){var b=conL[l.srcId]=conL[l.srcId]||{net:0,no:[]};b.net=r2(b.net+net);b.no.push(v.no)}
+    else if(conOfLine(l,cb)){var cid=conOfLine(l,cb),b=conL[cid]=conL[cid]||{net:0,no:[]};b.net=r2(b.net+net);b.no.push(v.no)}
     else if(l.src==='qt'&&l.quoteLineId){var k=l.quoteId+'|'+l.quoteLineId,c=pre[k]=pre[k]||{net:0,qty:0,no:[]};c.net=r2(c.net+net);c.qty+=+l.qty||0;c.no.push(v.no)}
   })});
   /* value every session, walking each quotation item in date order so an upfront bill covers its sessions (or units) first;
@@ -9002,7 +9096,9 @@ function drBranch(branch,from,to,R){
         var q=sg*(+l.qty||0),net=sg*(+l.taxable||0),tax=sg*(+l.tax||0),tot=sg*(+l.total||0);
         drAdd(R.med,l.itemId||nm,nm,E(m.date,m.no,phPartyName(m),(sg<0?'Return · ':'')+'Qty '+(+l.qty||0),tot),function(g){g.qty=(g.qty||0)+q;g.net=(g.net||0)+net;g.tax=(g.tax||0)+tax;g.total=(g.total||0)+tot})})});
     /* consultations, doctor-wise; fee = what was billed for each consultation */
-    var fee={};activeVouchers('aeInvoices').forEach(function(v){(v.lines||[]).forEach(function(l){if(l.src==='con'&&l.srcId)fee[l.srcId]={amt:(fee[l.srcId]?fee[l.srcId].amt:0)+(+l.total||0),no:v.no}})});
+    var fee={},cb=conByAppt();activeVouchers('aeInvoices').forEach(function(v){(v.lines||[]).forEach(function(l){var id=conOfLine(l,cb);if(id)fee[id]={amt:(fee[id]?fee[id].amt:0)+(+l.total||0),no:v.no};
+      /* billed at booking, visit not recorded yet: the fee shows on the bill date */
+      else if(l.apptType==='Consultation'&&within(v)){var dn=l.apptDoctor||'No doctor';drAdd(R.cons,dn,dn,E(v.date,v.no,cname(v),'Billed at booking, not seen yet',+l.total||0),function(g){g.n=g.n||0;g.fee=(g.fee||0)+(+l.total||0)})}})});
     activeVouchers('aeCons').filter(within).forEach(function(c){
       var doc=c.doctor||'No doctor',f=fee[c.id];
       drAdd(R.cons,doc,doc,E(c.date,c.no,cname(c),f?'Billed on '+f.no:'Not billed yet',f?f.amt:0),function(g){g.n=(g.n||0)+1;g.fee=(g.fee||0)+(f?f.amt:0);if(!f)g.unbilled=(g.unbilled||0)+1})});
@@ -9010,7 +9106,7 @@ function drBranch(branch,from,to,R){
     activeVouchers('aeSessions').filter(within).forEach(function(x){var p=x.procId&&findIn('aeProcs',x.procId),nm=(p&&p.name)||x.procName||'Treatment';
       drAdd(R.treat,x.procId||nm,nm,E(x.date,x.no,cname(x),'Session done'+(x.units?' · '+x.units+' units':'')),function(g){g.ses=(g.ses||0)+1})});
     activeVouchers('aeInvoices').filter(within).forEach(function(v){
-      (v.lines||[]).forEach(function(l){if(l.src==='con'||!l.name)return;var p=l.procId&&findIn('aeProcs',l.procId),nm=(p&&p.name)||l.name;
+      (v.lines||[]).forEach(function(l){if(l.src==='con'||l.apptType==='Consultation'||!l.name)return;var p=l.procId&&findIn('aeProcs',l.procId),nm=(p&&p.name)||l.name;
         drAdd(R.treat,l.procId||nm,nm,E(v.date,v.no,cname(v),'Billed · qty '+(+l.qty||0)+(l.perUnit?' '+(l.unitName||'units'):''),+l.total||0),function(g){g.qty=(g.qty||0)+(+l.qty||0);g.net=(g.net||0)+(+l.net||0);g.tax=(g.tax||0)+(+l.tax||0);g.total=(g.total||0)+(+l.total||0)})});
       var o=r2((+v.other||0)+(+v.otherTax||0));
       if(o)drAdd(R.treat,'__other','Other charges',E(v.date,v.no,cname(v),v.otherDesc||'Other charges',o),function(g){g.net=(g.net||0)+(+v.other||0);g.tax=(g.tax||0)+(+v.otherTax||0);g.total=(g.total||0)+o})});
