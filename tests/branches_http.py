@@ -88,6 +88,7 @@ api(ba,{'action':'wa_get'},expected=403)
 api(ba,method='GET',query='?collection=wa_inbox',expected=403)
 api(ba,{'collection':'ae_invoices','id':'north-new'},method='DELETE',expected=403)
 put(ba,'ae_appointments','foreign-staff',{'date':TODAY,'staffIds':['northpharmacy']},expected=403)
+put(ba,'ae_appointments','foreign-aes',{'date':TODAY,'staffIds':['northaes']},expected=403)
 # Parallel saves use distinct logins to avoid PHP's per-session serialization hiding races.
 def make(i):
  return put(a if i%2 else ba,'ae_invoices','parallel-'+str(i),inv)['record']['no']

@@ -73,3 +73,4 @@ node tests/org_reports_browser.cjs
 node tests/accounts_browser.cjs
 node tests/action_left_browser.cjs
 node tests/appt_bill_browser.cjs
+node tests/any_branch_doctor_browser.cjs

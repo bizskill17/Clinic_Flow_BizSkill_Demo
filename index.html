@@ -2447,12 +2447,17 @@ function combo(host,cfg){
 function userOptions(selected){
   return S.users.filter(function(u){return (u.role==='Admin'||(u.branchIds||['main']).indexOf(ACTIVE_BRANCH)>=0)&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,u.role||'']});
 }
-/* Appointments: doctors and therapists of every branch (the server shares these users with all branches). */
+/* Appointments: doctors and therapists of every branch (the server shares these users with all branches and accepts them). */
 var DOCTOR_ROLES=['Consultant/Doctor','Therapist'];
 /* a doctor for the pickers, Consultation Fees and the follow-up rule: a doctor role, or another role (e.g. Super Admin) with "Also a doctor" ticked. Access still follows the role. */
 function isDocUser(u){return !!(u&&(DOCTOR_ROLES.indexOf(u.role)>=0||u.alsoDoctor))}
 function doctorOptions(selected){
   return S.users.filter(function(u){return isDocUser(u)&&(u.status!=='Inactive'||u.id===selected)}).sort(function(a,b){return byText(a.name,b.name)}).map(function(u){return [u.id,u.name,DOCTOR_ROLES.indexOf(u.role)>=0?u.role:'Doctor']});
+}
+/* sessions and bills: this branch's staff, plus doctors and therapists of every branch */
+function visitStaffOptions(selected){
+  var out=userOptions(selected),have={};out.forEach(function(o){have[o[0]]=1});
+  return out.concat(doctorOptions(selected).filter(function(o){return !have[o[0]]})).sort(function(a,b){return byText(a[1],b[1])});
 }
 function userName(id){var u=findIn('users',id);return u?u.name:''}
 
@@ -5345,7 +5350,7 @@ function sesFormMount(){
   $('#sf-line').onchange=function(e){d.lineKey=e.target.value;d.apptId='';sesAutoAppt(d);sesFillQuotes()};
   $('#sf-appt').onchange=function(e){d.apptId=e.target.value;var a=findIn('aeAppts',d.apptId);if(a){if(!editing){d.date=a.date;$('#sf-date').value=a.date}if(!d.staffIds.length){d.staffIds=apStaff(a).slice();sesRenderChips()}}};
   var staffCombo=combo($('#sf-staff-host'),{id:'sf-staff',label:'Add doctor or staff',placeholder:'Type to add a doctor or staff member',value:'',emptyText:'Add staff in Masters › Users',
-    options:function(){return userOptions('').filter(function(o){return d.staffIds.indexOf(o[0])<0})},missing:function(){return ''},
+    options:function(){return visitStaffOptions('').filter(function(o){return d.staffIds.indexOf(o[0])<0})},missing:function(){return ''},
     onChange:function(v){if(v&&d.staffIds.indexOf(v)<0)d.staffIds.push(v);staffCombo.set('');sesRenderChips()}});
   sesCombos.push(staffCombo);
   $('#sf-addmed').onclick=function(){d.meds.push(conBlankMed());sesRenderMeds();var x=$$('#sf-meds .combo-in');if(x.length)x[x.length-1].focus()};
@@ -5862,9 +5867,9 @@ function aiRenderLines(){
       cb.line=true; aiCombos.push(cb);
     }
     if(row.querySelector('.h-perf')){var cp=combo(row.querySelector('.h-perf'),{id:'al-perf-'+i,placeholder:aiStaffRecorded(l)||'Select staff',value:l.performedBy||'',allowEmpty:true,emptyText:'Add staff in Masters › Users',
-      options:function(){return userOptions(l.performedBy)},missing:function(){return l.performedByName||''},onChange:function(v){l.performedBy=v;l.performedByName=userName(v)}});cp.line=true;aiCombos.push(cp)}
+      options:function(){return visitStaffOptions(l.performedBy)},missing:function(){return l.performedByName||''},onChange:function(v){l.performedBy=v;l.performedByName=userName(v)}});cp.line=true;aiCombos.push(cp)}
     if(row.querySelector('.h-ref')){var cr=combo(row.querySelector('.h-ref'),{id:'al-ref-'+i,placeholder:'Select staff',value:l.referredBy||'',allowEmpty:true,emptyText:'Add staff in Masters › Users',
-      options:function(){return userOptions(l.referredBy)},missing:function(){return l.referredByName||''},onChange:function(v){l.referredBy=v;l.referredByName=userName(v)}});cr.line=true;aiCombos.push(cr)}
+      options:function(){return visitStaffOptions(l.referredBy)},missing:function(){return l.referredByName||''},onChange:function(v){l.referredBy=v;l.referredByName=userName(v)}});cr.line=true;aiCombos.push(cr)}
     var q=row.querySelector('.al-qty'); if(q) q.oninput=function(e){l.qty=+e.target.value||0;upd()};
     row.querySelector('.al-rate').oninput=function(e){l.rate=+e.target.value||0;upd()};
     row.querySelector('.al-pct').oninput=function(e){l.discPct=+e.target.value||0;upd()};

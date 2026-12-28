@@ -61,9 +61,17 @@ function branchUserVisible(array $actor, array $target, string $bid): bool {
     if (admin($actor)) return true;
     if (admin($target)) return true;
     /* Doctors and therapists of every branch can be booked in appointments. */
-    if (in_array($target['role'] ?? '',['Consultant/Doctor','Therapist'],true) || !empty($target['alsoDoctor'])) return true;
+    if (branchDoctor($target)) return true;
     $ids=branchUserIds($target);
     return in_array($bid,$ids,true);
+}
+/* A doctor or therapist, or another role with "Also a doctor" ticked. */
+function branchDoctor(array $u): bool { return in_array($u['role'] ?? '',['Consultant/Doctor','Therapist'],true) || !empty($u['alsoDoctor']); }
+/* Appointments and the consultation, session and bill that follow can name a doctor or therapist of any branch (PKJ, 28 Dec 2026).
+   The record stays with the branch it is made in. Everyone else must belong to that branch. */
+function branchStaffOk(array $staff, string $c, string $bid): bool {
+    if (admin($staff) || in_array($bid,branchUserIds($staff),true)) return true;
+    return branchDoctor($staff) && in_array($c,['ae_appointments','ae_consultations','ae_sessions','ae_invoices'],true);
 }
 function branchVisible(PDO $p, array $u, string $c, array $d, ?string $bid=null): bool {
     $bid=$bid ?? branchCurrent($p,$u);
@@ -130,12 +138,12 @@ function branchValidateMaster(PDO $p, string $id, array $d, array $old): void {
     foreach (($d['prefixes'] ?? []) as $prefix) if (!preg_match('/^[A-Z0-9][A-Z0-9_-]{0,23}$/',(string)$prefix))
         throw new DomainException('Document prefixes must use uppercase letters, numbers, hyphen or underscore.');
 }
-function branchValidateRefs(PDO $p, array $u, array $d, string $bid): void {
+function branchValidateRefs(PDO $p, string $c, array $d, string $bid): void {
     $refs=['apptId'=>'ae_appointments','conId'=>'ae_consultations','sesId'=>'ae_sessions',
         'quoteId'=>'ae_quotations','memId'=>'spa_memberships','clubId'=>'spa_mships',
         'memSaleId'=>'spa_memberships','clubSaleId'=>'spa_mships','redemptionId'=>'spa_redemptions',
         'saleId'=>'ph_moves','purchaseId'=>'ph_moves','expenseId'=>'exp_expenses','aeInvId'=>'ae_invoices'];
-    $walk=function(array $node) use (&$walk,$p,$refs,$bid) {
+    $walk=function(array $node) use (&$walk,$p,$refs,$c,$bid) {
         foreach ($refs as $key=>$col) if (!empty($node[$key])) {
             $r=branchRaw($p,$col,(string)$node[$key]);
             if (!$r || branchOf($r)!==$bid) throw new DomainException('A linked record belongs to another branch or no longer exists.');
@@ -152,14 +160,40 @@ function branchValidateRefs(PDO $p, array $u, array $d, string $bid): void {
         foreach (['performedBy','referredBy','witnessId'] as $key) if (!empty($node[$key])) {
             $staff=findUser($p,(string)$node[$key]);
             // Some historical performedBy values are display names, not user IDs.
-            if ($staff && !admin($staff) && !in_array($bid,branchUserIds($staff),true)) throw new DomainException('Choose staff assigned to this branch.');
+            if ($staff && !branchStaffOk($staff,$c,$bid)) throw new DomainException('Choose staff assigned to this branch.');
         }
         foreach ($node as $value) if (is_array($value)) $walk($value);
     };
     $walk($d);
     foreach (array_merge((array)($d['staffIds'] ?? []),!empty($d['staffId'])?[$d['staffId']]:[]) as $uid) {
         $staff=findUser($p,(string)$uid);
-        if (!$staff || (!admin($staff) && !in_array($bid,branchUserIds($staff),true))) throw new DomainException('Choose staff assigned to this branch.');
+        if (!$staff || !branchStaffOk($staff,$c,$bid)) throw new DomainException('Choose staff assigned to this branch.');
+    }
+}
+/* A page only loads its own branch's appointments, so a doctor's bookings in other branches are checked here. */
+function branchApptSlot(array $a): array {
+    $min=static function($t): int { $x=explode(':',(string)$t); return (int)$x[0]*60+(int)($x[1] ?? 0); };
+    $from=$min($a['from'] ?? $a['time'] ?? '');
+    return [$from,!empty($a['to']) ? $min($a['to']) : $from+(int)($a['duration'] ?? 0)];
+}
+function branchDoctorFree(PDO $p, string $id, array $d, array $old, string $bid): void {
+    $staffOf=static fn(array $a): array => array_map('strval',(array)($a['staffIds'] ?? (empty($a['staffId']) ? [] : [$a['staffId']])));
+    $off=static fn(array $a): bool => !empty($a['cancelled']) || in_array($a['status'] ?? '',['Cancelled','No-show'],true);
+    if ($off($d) || empty($d['date'])) return;
+    [$from,$to]=branchApptSlot($d);
+    // Marking a booked visit Arrived or Completed never moves it.
+    if ($old && !$off($old) && ($old['date'] ?? '')===$d['date'] && branchApptSlot($old)===[$from,$to] && !array_diff($staffOf($d),$staffOf($old))) return;
+    $q=$p->prepare("SELECT id,data FROM docs WHERE collection='ae_appointments' AND data LIKE ?");
+    $q->execute(['%'.$d['date'].'%']);
+    foreach ($q as $r) {
+        $a=json_decode($r['data'],true) ?: [];
+        if ($r['id']===$id || branchOf($a)===$bid || ($a['date'] ?? '')!==$d['date'] || $off($a)) continue;
+        [$f,$t]=branchApptSlot($a);
+        $same=array_values(array_intersect($staffOf($d),$staffOf($a)));
+        if (!$same || $from>=$t || $to<=$f) continue;
+        $clock=static fn(int $m): string => gmdate('g:i A',$m*60);
+        throw new DomainException((findUser($p,$same[0])['name'] ?? 'This doctor').' is already booked from '.$clock($f).' to '.$clock($t)
+            .' in '.(branchRaw($p,'branches',branchOf($a))['name'] ?? 'another branch').'. Choose another time.');
     }
 }
 function branchNumberType(string $c, array $d): string {
@@ -196,7 +230,8 @@ function branchPrepareSave(PDO $p, string $c, string $id, array $d, array $old, 
         if (($old && branchOf($old)!==$bid) || (isset($d['branchId']) && $d['branchId']!==$bid))
             throw new DomainException('You cannot change or access a record in another branch.');
         $d['branchId']=$bid;
-        branchValidateRefs($p,$actor,$d,$bid);
+        branchValidateRefs($p,$c,$d,$bid);
+        if ($c==='ae_appointments') branchDoctorFree($p,$id,$d,$old,$bid);
         if (!$old) branchAllocateNumber($p,$c,$d,$bid);
         else { if (isset($old['seq'])) $d['seq']=$old['seq']; if (isset($old['no'])) $d['no']=$old['no']; }
     }
@@ -342,7 +377,7 @@ function branchReportData(PDO $p,array $u,array $cols): array {
         $d=json_decode($r['data'],true)?:[];
         $mine=(bool)array_intersect(branchUserIds($d),$ids);if($mine)$own[$r['id']]=true;
         /* admins and doctors of other branches can be on this branch's bills: their names, not their targets */
-        if($full||$mine||admin($d)||in_array($d['role']??'',['Consultant/Doctor','Therapist'],true)||!empty($d['alsoDoctor']))$staff[$r['id']]=['id'=>$r['id'],'name'=>$d['name']??'','role'=>$d['role']??'','status'=>$d['status']??'Active','branchIds'=>branchUserIds($d)];
+        if($full||$mine||admin($d)||branchDoctor($d))$staff[$r['id']]=['id'=>$r['id'],'name'=>$d['name']??'','role'=>$d['role']??'','status'=>$d['status']??'Active','branchIds'=>branchUserIds($d)];
     }
     foreach($p->query('SELECT collection,id,data FROM docs ORDER BY updated_at ASC') as $r){
         $c=$r['collection'];if(!in_array($c,$cols,true)||in_array($c,$skip,true))continue;
