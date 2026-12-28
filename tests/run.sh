@@ -72,3 +72,4 @@ node tests/dose_optional_browser.cjs
 node tests/org_reports_browser.cjs
 node tests/accounts_browser.cjs
 node tests/action_left_browser.cjs
+node tests/appt_bill_browser.cjs

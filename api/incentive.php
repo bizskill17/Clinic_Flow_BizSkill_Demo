@@ -54,7 +54,7 @@ function hrIncDocs(PDO $p,string $c): array {
 }
 
 function hrIncIsConsultation(array $line,array $procs): bool {
- if(($line['src']??'')==='con')return true;
+ if(($line['src']??'')==='con'||($line['apptType']??'')==='Consultation')return true;
  $name=(string)($line['name']??'').' '.(string)($procs[$line['procId']??'']['name']??'');
  return stripos($name,'consult')!==false;
 }
@@ -63,6 +63,7 @@ function hrIncIsConsultation(array $line,array $procs): bool {
 function hrIncRows(PDO $p,array $settings,string $month,callable $branchOk): array {
  $users=[];foreach(hrIncDocs($p,'spa_users') as $id=>$u)$users[$id]=['name'=>$u['name']??$u['userId']??$id,'role'=>$u['role']??'','rateRole'=>!empty($u['alsoDoctor'])&&!in_array($u['role']??'',['Consultant/Doctor','Therapist'],true)?'Consultant/Doctor':($u['role']??'')]; /* "Also a doctor" earns the doctor rates */
  $inv=hrIncDocs($p,'ae_invoices');$ses=hrIncDocs($p,'ae_sessions');$cons=hrIncDocs($p,'ae_consultations');$procs=hrIncDocs($p,'ae_procedures');
+ $appts=hrIncDocs($p,'ae_appointments');$conBy=[];foreach($cons as $x)if(!empty($x['apptId']))$conBy[(string)$x['apptId']]=$x;
  $billedSes=[];$upfront=[];
  foreach($inv as $v)foreach($v['lines']??[] as $l){
   // A per-unit session can be partly prepaid and partly billed by visit, so keep the billed units.
@@ -87,6 +88,10 @@ function hrIncRows(PDO $p,array $settings,string $month,callable $branchOk): arr
    if(!empty($l['performedBy']))$performers=[(string)$l['performedBy']];
    elseif($src==='con')$performers=(array)($cons[$l['srcId']??'']['staffIds']??[]);
    elseif($src==='ses')$performers=(array)($ses[$l['srcId']??'']['staffIds']??[]);
+   elseif($src==='appt'){ // billed at booking: earned once the visit has taken place
+    $ap=$appts[$l['apptId']??'']??[];$seen=$conBy[$l['apptId']??'']??null;
+    $performers=$seen?(array)($seen['staffIds']??[]):(($ap['status']??'')==='Completed'?(array)($ap['staffIds']??[]):[]);
+   }
    if($src==='qt')$performers=[]; // billed upfront: execution is earned as each session is done
    $base=['date'=>$v['date'],'docNo'=>$v['no']??$v['id'],'client'=>$v['clientName']??'','item'=>$l['name']??''];
    if(hrIncIsConsultation($l,$procs)){$add($base,$performers,'con',$branch,$net);continue;}

@@ -29,6 +29,7 @@ function save(PDO $p,string $c,string $id,array $d,bool $cancelling=false,?array
   if($c==='spa_users'&&$actor!==null){$phone=trim((string)($d['phone']??''));if($phone!==''&&!preg_match('/^[0-9]{10}$/D',$phone))throw new DomainException('Enter a valid 10-digit phone number, or leave it blank.');$d['phone']=$phone;}
   if($actor!==null&&$stored===false&&$c==='ae_appointments'&&isDoc($actor))throw new DomainException('Doctors can view appointments only.');if($actor!==null&&$c==='ae_line_events'&&in_array((string)($d['action']??''),['qtclose','qtreopen','stop','unstop'],true)&&!manager($actor))throw new DomainException('Only Admin or Manager can close or stop a treatment.');if($actor!==null&&$c==='ae_consultations')$d['createdById']=$stored===false?(string)($actor['id']??''):(string)($old['createdById']??'');if($actor!==null&&$stored!==false&&!branchCanEdit($actor,$c)&&!($c==='cash_entries'&&accountant($actor))&&!($c==='ae_consultations'&&!$cancelling&&empty($old['cancelled'])&&empty($d['cancelled'])&&($old['status']??'')==='In progress'&&($old['createdById']??'')!==''&&(string)$old['createdById']===(string)($actor['id']??''))&&!($c==='ae_consultations'&&isDoc($actor)&&!$cancelling&&empty($old['cancelled'])&&empty($d['cancelled'])&&in_array((string)($actor['id']??''),array_map('strval',(array)($old['staffIds']??[])),true)&&in_array((string)($actor['id']??''),array_map('strval',(array)($d['staffIds']??[])),true)))throw new DomainException('Only Admin can edit existing records, including bulk imports.');
   if($actor!==null&&$stored===false&&!admin($actor)&&!($c==='cash_entries'&&accountant($actor))&&is_string($d['date']??null)&&preg_match('/^\d{4}-\d{2}-\d{2}$/',$d['date'])&&$d['date']<(new DateTime('now',new DateTimeZone('Asia/Kolkata')))->format('Y-m-d'))throw new DomainException('Only Admin can enter a back date. Please use today’s date.');
+  if($actor!==null&&!$cancelling&&$c==='ae_invoices')apptBillCheck($p,$id,$d);
   if(!$cancelling&&(!empty($old['cancelled'])||!empty($d['cancelled'])))throw new RuntimeException('Cancelled vouchers cannot be edited. Use the cancellation action for active vouchers.');
   $q=$p->prepare('INSERT INTO docs(collection,id,data,updated_at)VALUES(?,?,?,NOW(3)) ON DUPLICATE KEY UPDATE data=VALUES(data),updated_at=NOW(3)');$q->execute([$c,$id,json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
   if($attendanceDetails!==null){require_once __DIR__.'/hr.php';branchWriteLock($p,'hr:global');hrSaveUserFormDetails($p,$actor,$id,$d,$attendanceDetails);}
@@ -42,6 +43,24 @@ function save(PDO $p,string $c,string $id,array $d,bool $cancelling=false,?array
   }
   if($own)$p->commit();return $related;
  }catch(Throwable $e){if($own&&$p->inTransaction())$p->rollBack();if($own&&$attempt<3&&$e instanceof PDOException&&in_array((int)($e->errorInfo[1]??0),[1020,1205,1213],true)){usleep(random_int(10000,50000));return save($p,$c,$id,$input,$cancelling,$actor,$attempt+1);}throw $e;}
+}
+/* The appointments a bill covers: billed directly (apptId on the line) or through the consultation recorded for them. */
+function apptsOnBill(array $inv,array $conAppt):array{
+ $o=[];foreach((array)($inv['lines']??[]) as $l){
+  if(!empty($l['apptId']))$o[(string)$l['apptId']]=true;
+  elseif(($l['src']??'')==='con'&&($a=(string)($conAppt[$l['srcId']??'']??''))!=='')$o[$a]=true;}
+ return $o;
+}
+/* An appointment can be on one active bill only, for the same client. */
+function apptBillCheck(PDO $p,string $id,array $d):void{
+ if(!array_filter((array)($d['lines']??[]),static fn($l)=>!empty($l['apptId'])||($l['src']??'')==='con'))return;
+ $conAppt=[];foreach($p->query("SELECT id,data FROM docs WHERE collection='ae_consultations'") as $r)$conAppt[$r['id']]=(string)((json_decode($r['data'],true)?:[])['apptId']??'');
+ $mine=apptsOnBill($d,$conAppt);if(!$mine)return;
+ foreach((array)($d['lines']??[]) as $l)if(!empty($l['apptId'])){$a=branchRaw($p,'ae_appointments',(string)$l['apptId']);
+  if(!empty($a['cancelled'])||($a['status']??'')==='Cancelled')throw new DomainException('Appointment '.($a['no']??'').' is cancelled. Remove it from this invoice.');
+  if(($a['clientId']??'')!==($d['clientId']??''))throw new DomainException('Appointment '.($a['no']??'').' belongs to another client.');}
+ foreach($p->query("SELECT id,data FROM docs WHERE collection='ae_invoices'")->fetchAll(PDO::FETCH_ASSOC) as $row){if($row['id']===$id)continue;$v=json_decode($row['data'],true)?:[];if(!empty($v['cancelled'])||branchOf($v)!==branchOf($d))continue;
+  foreach(array_intersect_key(apptsOnBill($v,$conAppt),$mine) as $aid=>$_)throw new DomainException('Appointment '.(branchRaw($p,'ae_appointments',(string)$aid)['no']??'').' is already billed on '.($v['no']??'another invoice').'.');}
 }
 /* A lender settlement may only take this branch's active EMI receipts that no other settlement has taken. */
 function emiCheckSettlement(PDO $p,string $id,array $d):void{
@@ -392,7 +411,9 @@ if($action==='cancel_voucher'){
   if($c==='spa_redemptions'&&!empty($doc['invoiceId'])&&isset($active('spa_invoices')[$doc['invoiceId']]))throw new RuntimeException('Cancel the linked tax invoice first.');
   if(in_array($c,['ae_consultations','ae_sessions'],true))foreach($active('ae_invoices') as $r)foreach(($r['lines']??[]) as $l)if(($l['src']??'')===($c==='ae_consultations'?'con':'ses')&&($l['srcId']??'')===$id)throw new RuntimeException('Cancel the linked invoice first.');
   $refs=['ae_appointments'=>['apptId'],'ae_consultations'=>['conId'],'ae_quotations'=>['quoteId'],'ae_sessions'=>['sesId'],'ae_consents'=>['consentId'],'spa_redemptions'=>['redId','redemptionId']];
-  foreach(($refs[$c]??[]) as $ref)foreach($voucherCols as $col)foreach($active($col) as $key=>$r){if($col===$c&&(string)$key===$id)continue;$linked=($r[$ref]??'')===$id;foreach(array_merge($r['items']??[],$r['lines']??[]) as $it)$linked=$linked||($it[$ref]??'')===$id;if($linked)throw new RuntimeException('Cancel linked voucher '.($r['no']??$key).' first.');}
+  /* a bill holding nothing but this appointment is cancelled with it; its payment stays as the client's advance */
+  $ownBill='';if($c==='ae_appointments')foreach($active('ae_invoices') as $key=>$r)if(!empty($r['lines'])&&!array_filter($r['lines'],static fn($l)=>($l['apptId']??'')!==$id)){$ownBill=(string)$key;break;}
+  foreach(($refs[$c]??[]) as $ref)foreach($voucherCols as $col)foreach($active($col) as $key=>$r){if(($col===$c&&(string)$key===$id)||($col==='ae_invoices'&&(string)$key===$ownBill))continue;$linked=($r[$ref]??'')===$id;foreach(array_merge($r['items']??[],$r['lines']??[]) as $it)$linked=$linked||($it[$ref]??'')===$id;if($linked)throw new RuntimeException('Cancel linked voucher '.($r['no']??$key).' first.');}
   if($c==='ae_consents')foreach($active('ae_sessions') as $r)if(($r['quoteId']??'')===($doc['quoteId']??'')&&($r['quoteLineId']??'')===($doc['quoteLineId']??''))throw new RuntimeException('Cancel related sessions first.');
   if($c==='ph_moves'&&($doc['type']??'')==='Transfer Out'&&($doc['status']??'')==='Accepted')throw new RuntimeException(($doc['toBranchName']??'The other branch').' has received this transfer as '.($doc['receivedNo']??'an entry').'. Cancel that entry there first.');
   if($c==='ph_moves'){
@@ -410,7 +431,7 @@ if($action==='cancel_voucher'){
    $before=$stock(null);$after=$stock($id);foreach($after as $dept=>$items)foreach($items as $it=>$qty)if($qty<min(0,$before[$dept][$it]??0)-0.00001)throw new RuntimeException('Stock from this voucher has been used. Cancel related issues or consumption first.');
   }
 
-  $targets=[[$c,$id]];
+  $targets=[[$c,$id]];if($ownBill!=='')$targets[]=['ae_invoices',$ownBill];
   if($c==='emi_settlements'&&!empty($doc['costExpenseId'])){$eid=(string)$doc['costExpenseId'];if(isset($all['exp_expenses'][$eid])&&empty($all['exp_expenses'][$eid]['cancelled']))$targets[]=['exp_expenses',$eid];}
   if(in_array($c,['spa_memberships','spa_mships'],true)&&!empty($doc['invoiceId'])){$iid=(string)$doc['invoiceId'];if(isset($all['spa_invoices'][$iid])&&empty($all['spa_invoices'][$iid]['cancelled']))$targets[]=['spa_invoices',$iid];}
   $stamp=gmdate('Y-m-d\TH:i:s.000\Z');$records=[];
@@ -445,10 +466,12 @@ if($action==='restore_voucher'){
    if(isset($all[$pc][$v])&&!empty($all[$pc][$v]['cancelled']))throw new RuntimeException('It belongs to '.($all[$pc][$v]['no']??'a record').', which is cancelled. Restore that first.');}
   foreach(array_merge($doc['lines']??[],$doc['items']??[]) as $l){
    $src=(string)($l['src']??'');$sid=(string)($l['srcId']??'');
+   if($c==='ae_invoices'&&!empty($l['apptId'])&&(!empty($all['ae_appointments'][$l['apptId']]['cancelled'])||($all['ae_appointments'][$l['apptId']]['status']??'')==='Cancelled'))throw new RuntimeException('Its appointment '.($all['ae_appointments'][$l['apptId']]['no']??'').' is cancelled. Restore that first.');
    if($c==='ae_invoices'&&in_array($src,['ses','con'],true)&&$sid!==''){$pc=$src==='ses'?'ae_sessions':'ae_consultations';
      if(isset($all[$pc][$sid])&&!empty($all[$pc][$sid]['cancelled']))throw new RuntimeException('A '.($src==='ses'?'session':'consultation').' on this bill ('.($all[$pc][$sid]['no']??'').') is cancelled. Restore it first.');
      foreach($active('ae_invoices') as $k=>$r)foreach(($r['lines']??[]) as $x)if(($x['src']??'')===$src&&(string)($x['srcId']??'')===$sid)throw new RuntimeException(($all[$pc][$sid]['no']??'An item on this bill').' is already billed on '.($r['no']??$k).'. Restoring would bill it twice.');}
    if($c==='ae_invoices'&&$src==='qt'&&!empty($l['quoteId'])&&isset($all['ae_quotations'][$l['quoteId']])&&!empty($all['ae_quotations'][$l['quoteId']]['cancelled']))throw new RuntimeException('Its quotation is cancelled. Restore that first.');}
+  if($c==='ae_invoices')apptBillCheck($pdo,$id,$doc);
   /* the same visit or appointment must not be in use by another active entry */
   if(in_array($c,['ae_sessions','ae_consultations'],true)&&!empty($doc['apptId']))foreach($active($c) as $k=>$r)if((string)$k!==$id&&(string)($r['apptId']??'')===(string)$doc['apptId'])throw new RuntimeException('Its appointment is already used by '.($r['no']??$k).'. Restoring would count the visit twice.');
   if($c==='spa_invoices'&&((!empty($doc['memSaleId'])&&!empty($all['spa_memberships'][$doc['memSaleId']]['cancelled']))||(!empty($doc['clubSaleId'])&&!empty($all['spa_mships'][$doc['clubSaleId']]['cancelled']))))throw new RuntimeException('Restore the package or membership instead; its invoice comes back with it.');
