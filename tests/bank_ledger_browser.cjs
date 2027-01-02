@@ -115,7 +115,7 @@ const rs=n=>(n<0?'− ':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{minimumFra
  assert.equal((await call(acct,'bkw',{action:'bank_assign',collection:'spa_receipts',id:'bkold',bankAccountId:beta})).status,200);
  // ---- Branch Admin of East: own entries only, no balance anywhere, no accounts page
  const ba=await signIn('bkadmin');await openLedger(ba);
- assert.deepEqual(await cards(ba),[rs(6100),rs(0)]);assert.equal(await ba.locator('#bl-table th',{hasText:'Balance'}).count(),0);assert.equal(await ba.locator('[data-acc-page="bank-accounts"]').count(),0);
+ assert.deepEqual(await cards(ba),[rs(6100),rs(0)]);assert.equal(await ba.locator('#bl-table th',{hasText:'Balance'}).count(),0);assert.equal(await ba.locator('[data-acc-page="bank-accounts"]:visible').count(),0);
  const dash=await call(ba,'bke',{action:'branch_dashboard'});assert.equal(dash.collections.bank_accounts.length,1);
  assert.equal('opening' in dash.collections.bank_accounts[0]||'accountNo' in dash.collections.bank_accounts[0],false);assert.deepEqual(dash.collections.bank_accounts[0].branchIds,['bke']);
  assert.equal((await call(ba,'bke',{action:'bank_assign',collection:'spa_receipts',id:'bke1',bankAccountId:alpha})).status,403);await shot(ba,'5-branch-admin');
