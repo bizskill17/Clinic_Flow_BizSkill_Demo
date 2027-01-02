@@ -16,7 +16,7 @@ def clear():
 def punch(type_,lat,acc=10,branch='main'):
  r=call(mult,branch=branch,op='punch',type=type_,location=dict(lat=lat,lng=91,accuracy=acc))['record'];return r['inLocation' if type_=='in' else 'outLocation']
 setloc(admin,'main',lat=26,lng=91,radius=200);setloc(admin,'north',lat='',lng='',radius=200)
-locs={b['id']:b for b in call(admin,op='state')['branchLocations']};assert locs['main']['lat']==26 and locs['main']['radius']==200 and locs['north']['lat']=='',locs
+locs={b['id']:b for b in call(admin,op='state')['branchLocations']};assert locs['main']['lat']==26 and locs['main']['radius']==200 and locs['north']['lat']=='' and locs['north']['radius']==50,locs
 # 0.001 degree of latitude is about 111 metres.
 clear();l=punch('in',26.001);assert l['distance']==111 and not l['outside'] and not l['unclear'],l
 l=punch('out',26.0126,branch='north');assert l['outside'] and 1390<l['distance']<1410,l  # punch-out is checked against the day's branch
@@ -27,6 +27,10 @@ clear();l=punch('in',40,branch='north');assert l['distance'] is None and not l['
 setloc(admin,'north',lat=40,lng=91,radius=200);l=punch('out',40);assert l['distance']==0 and not l['outside'],l
 # Removing the location turns the check off again.
 setloc(admin,'north',lat='',lng='',radius=200);clear();assert punch('in',26,branch='north')['distance'] is None
+# At 50 metres: about 78 m away with a 30 m GPS error cannot be told apart, 111 m can.
+setloc(admin,'main',lat=26,lng=91);assert {b['id']:b for b in call(admin,op='state')['branchLocations']}['main']['radius']==50
+clear();l=punch('in',26.0007,acc=30);assert l['unclear'] and not l['outside'],l
+l=punch('out',26.001,acc=30);assert l['outside'],l
 for bad in (dict(lat=26,lng='',radius=200),dict(lat=95,lng=91,radius=200),dict(lat=26,lng=91,radius=5),dict(lat=26,lng=91,radius='x')):setloc(admin,'main',ok=False,**bad)
 setloc(admin,'nowhere',ok=False,lat=26,lng=91,radius=200)
 # A Branch Admin sets only the assigned branch; other staff none.

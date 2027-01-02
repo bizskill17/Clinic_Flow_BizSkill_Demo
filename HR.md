@@ -7,7 +7,7 @@ Open HR from All departments. The header branch selector controls every HR view 
 1. Employee Code, Shift and Reporting Manager are not required in employee setup. New employees can check in without a shift; late status is not calculated without a shift. Existing shift history is retained.
 2. Add Leave Types and their annual entitlement. Entitlements reset each calendar year; opening adjustments can be entered per employee and year.
 3. Add Employees, linking existing branch-assigned user accounts. Choose joining date and weekly offs. An account can have an employee profile in each assigned branch.
-4. In Settings > Branch Location, set each branch's latitude, longitude and allowed distance (200 metres by default). GPS is captured on every punch; a branch with no location set is not checked.
+4. In Settings > Branch Location, set each branch's latitude, longitude and allowed distance (50 metres by default). GPS is captured on every punch; a branch with no location set is not checked.
 5. Add Holidays. Select one or multiple authorised branches in the holiday form.
 
 ## Access and workflow
