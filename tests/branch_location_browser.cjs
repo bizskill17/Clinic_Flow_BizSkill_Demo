@@ -18,13 +18,13 @@ const SHOTS=process.env.CF_SHOTS||'',BASE='http://127.0.0.1:8099';
  await page.locator('#work-hr [data-hr=location][data-id=main]').click();const note=page.locator('[data-location-note]');
  await context.setGeolocation({latitude:26,longitude:91,accuracy:3000});await page.getByRole('button',{name:'Use My Location',exact:true}).click();await note.filter({hasText:'3.0 km'}).waitFor();
  await context.setGeolocation({latitude:26,longitude:91,accuracy:12});await page.getByRole('button',{name:'Use My Location',exact:true}).click();await note.filter({hasText:'12 m'}).waitFor();
- assert.equal(await page.locator('#hr-form [name=lat]').inputValue(),'26.000000');assert.equal(await page.locator('#hr-form [name=radius]').inputValue(),'200');await shot('2-set-location');
- await page.locator('#hr-form [type=submit]').click();const row=page.locator('#work-hr tr').filter({has:page.locator('[data-hr=location][data-id=main]')});await row.filter({hasText:'200 metres'}).waitFor();
+ assert.equal(await page.locator('#hr-form [name=lat]').inputValue(),'26.000000');assert.equal(await page.locator('#hr-form [name=radius]').inputValue(),'50');await shot('2-set-location');
+ await page.locator('#hr-form [type=submit]').click();const row=page.locator('#work-hr tr').filter({has:page.locator('[data-hr=location][data-id=main]')});await row.filter({hasText:'50 metres'}).waitFor();
  assert.match(await row.innerText(),/^Edit\s/);assert.equal(await page.locator('#work-hr .hr-place-none').count(),await page.locator('#work-hr tbody tr').count()-1);await shot('1-branch-location');
  // punches by three people
  const post=(cookie,branch,data)=>fetch(BASE+'/api/index.php',{method:'POST',headers:{'Content-Type':'application/json','X-Clinic-Branch':branch,Cookie:cookie},body:JSON.stringify(data)});
  const staff=async(user,branch,punches)=>{const cookie=(await post('',branch,{action:'login',userId:user,password:'ClinicTest-Only-123'})).headers.get('set-cookie').split(';')[0];for(const [type,lat] of punches){const r=await post(cookie,branch,{action:'hr',op:'punch',type,location:{lat,lng:91,accuracy:10}});assert.equal(r.status,200,await r.text())}};
- await staff('pharmacy','main',[['in',26.0005],['out',26.0003]]);await staff('doctor','main',[['in',26.0126],['out',26.0002]]);await staff('northpharmacy','north',[['in',30]]);
+ await staff('pharmacy','main',[['in',26.0002],['out',26.0003]]);await staff('doctor','main',[['in',26.0126],['out',26.0002]]);await staff('northpharmacy','north',[['in',30]]);
  await page.goto(BASE+'/hr/attendance');const cells=async user=>{const r=page.locator('#work-hr tbody tr').filter({has:page.locator('[data-hr=sheetDay][data-id^="'+user+'|"]')});await r.waitFor();return [await r.locator('[data-label="In Location"]').innerText(),await r.locator('[data-label="Out Location"]').innerText()]};
  assert.deepEqual(await cells('pharmacy'),['At branch','At branch']);assert.deepEqual(await cells('doctor'),['Outside branch · 1.4 km','At branch']);assert.deepEqual(await cells('northpharmacy'),['Not checked','—']);await shot('3-attendance');
  await page.locator('#work-hr .hr-icon-action[data-hr=sheetDay][data-id^="doctor|"]').click();await page.locator('#modal').getByText('Outside branch · 1.4 km').waitFor();
