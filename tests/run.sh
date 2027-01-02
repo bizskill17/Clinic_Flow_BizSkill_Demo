@@ -76,3 +76,4 @@ node tests/action_left_browser.cjs
 node tests/appt_bill_browser.cjs
 node tests/any_branch_doctor_browser.cjs
 node tests/branch_location_browser.cjs
+node tests/bank_ledger_browser.cjs

@@ -222,6 +222,72 @@ function branchAllocateNumber(PDO $p, string $c, array &$d, string $bid): void {
     $q=$p->prepare("UPDATE docs SET data=?,updated_at=NOW(3) WHERE collection='branch_counters' AND id=?");$q->execute([json_encode(['value'=>$n]),$id]);
     $d['seq']=$n; $d['no']=$prefix.'-'.str_pad((string)$n,4,'0',STR_PAD_LEFT);
 }
+/* ---- Bank accounts (PKJ, 2 Jan 2027): every payment that is not cash names the clinic's own account it went into or came out of,
+   in bankAccountId. The older field `bank` is the bank printed on a cheque. One account can serve several branches. ---- */
+const BANK_MODES = ['UPI','Card','Cheque','Bank transfer'];
+const BANK_COLS = ['spa_receipts','ph_receipts','spa_refunds','exp_expenses','exp_vendor_payments','ph_supplier_payments','emi_settlements','cash_entries'];
+function bankUses(string $c, array $d): bool {
+    if ($c==='cash_entries') return ($d['type'] ?? '')==='Bank deposit';
+    return in_array($c,BANK_COLS,true) && in_array($d['mode'] ?? '',BANK_MODES,true) && ($c!=='exp_expenses' || !empty($d['paidNow']));
+}
+function bankAccounts(PDO $p, string $bid, bool $activeOnly=true): array {
+    $out=[];
+    foreach ($p->query("SELECT id,data FROM docs WHERE collection='bank_accounts'") as $r) {
+        $a=json_decode($r['data'],true) ?: [];
+        if (in_array($bid,(array)($a['branchIds'] ?? []),true) && (!$activeOnly || ($a['status'] ?? 'Active')==='Active')) $out[$r['id']]=$a;
+    }
+    return $out;
+}
+/* The branch's only account is filled in; with two or more the form asks. A branch without accounts is never blocked. */
+function bankPick(PDO $p, string $c, array $d, array $old): array {
+    if (!in_array($c,BANK_COLS,true)) return $d;
+    if (!bankUses($c,$d)) { unset($d['bankAccountId']); return $d; }
+    $id=(string)($d['bankAccountId'] ?? '');
+    if ($id!=='' && $id===(string)($old['bankAccountId'] ?? '')) return $d;
+    $accs=bankAccounts($p,branchOf($d));
+    if ($id==='') { if (count($accs)===1) $d['bankAccountId']=(string)array_key_first($accs); else unset($d['bankAccountId']); return $d; }
+    if (!isset($accs[$id])) throw new DomainException('Choose a bank account of this branch.');
+    return $d;
+}
+function bankAccountCheck(PDO $p, string $id, array $d): array {
+    $d['name']=trim((string)($d['name'] ?? ''));$d['accountNo']=preg_replace('/[\s,-]+/','',(string)($d['accountNo'] ?? ''));$d['ifsc']=strtoupper(trim((string)($d['ifsc'] ?? '')));
+    if ($d['name']==='' || mb_strlen($d['name'])>60) throw new DomainException('Enter the bank name.');
+    if (!preg_match('/^\d{6,20}$/D',$d['accountNo'])) throw new DomainException('Enter the account number, 6 to 20 digits.');
+    if ($d['ifsc']!=='' && !preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/D',$d['ifsc'])) throw new DomainException('IFSC code should be 11 letters and numbers, for example ABCD0123456.');
+    $ids=array_values(array_unique(array_map('strval',(array)($d['branchIds'] ?? []))));
+    if (!$ids) throw new DomainException('Choose at least one branch.');
+    foreach ($ids as $b) if (!branchRaw($p,'branches',$b)) throw new DomainException('Choose an existing branch.');
+    $d['branchIds']=$ids;
+    if (!in_array($d['status'] ?? 'Active',['Active','Inactive'],true)) throw new DomainException('Choose Active or Inactive.');
+    $date=(string)($d['openingDate'] ?? '');
+    if (!is_numeric($d['opening'] ?? 0) || ($date!=='' && !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)) || ($date==='' && (float)($d['opening'] ?? 0)!=0.0)) throw new DomainException('Enter the opening balance and its date.');
+    foreach ($p->query("SELECT id,data FROM docs WHERE collection='bank_accounts'") as $r)
+        if ($r['id']!==$id && (json_decode($r['data'],true)['accountNo'] ?? '')===$d['accountNo']) throw new DomainException('This account number is already added. One account can have several branches: edit it and tick them.');
+    return $d;
+}
+/* What everyone except the Super Admin and the Accountant gets: enough to choose an account, not its number or balance. */
+function bankPublic(array $a): array {
+    $o=array_intersect_key($a,array_flip(['id','name','branchIds','status']));
+    $o['last4']=substr((string)($a['accountNo'] ?? ''),-4);return $o;
+}
+/* Names or corrects the account of one saved payment. Nothing else on the record changes. */
+function bankAssign(PDO $p, array $actor, array $in): array {
+    if (!admin($actor) && !accountant($actor)) throw new DomainException('Only Admin or the Accountant can change the bank account.');
+    $c=(string)($in['collection'] ?? '');$id=(string)($in['id'] ?? '');$acc=(string)($in['bankAccountId'] ?? '');
+    $d=in_array($c,BANK_COLS,true)?branchRaw($p,$c,$id):[];
+    if (!$d) throw new DomainException('This payment was not found.');
+    $bid=branchOf($d);$p->beginTransaction();
+    try {
+        branchWriteLock($p,$bid);
+        $q=$p->prepare('SELECT data FROM docs WHERE collection=? AND id=? FOR UPDATE');$q->execute([$c,$id]);$d=json_decode((string)($q->fetchColumn() ?: '{}'),true) ?: [];
+        if (!$d || !empty($d['cancelled']) || !bankUses($c,$d)) throw new DomainException('This payment has no bank account. Refresh the page.');
+        if (!isset(bankAccounts($p,$bid,false)[$acc])) throw new DomainException('Choose a bank account of this branch.');
+        $d['bankAccountId']=$acc;$d['updatedAt']=gmdate('Y-m-d\TH:i:s.000\Z');
+        $q=$p->prepare('UPDATE docs SET data=?,updated_at=NOW(3) WHERE collection=? AND id=?');$q->execute([json_encode($d,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),$c,$id]);
+        $p->commit();
+    } catch (Throwable $e) { if ($p->inTransaction()) $p->rollBack(); throw $e; }
+    $d['id']=$id;return $d;
+}
 function branchPrepareSave(PDO $p, string $c, string $id, array $d, array $old, ?array $actor): array {
     if (!$actor) return $d;
     $bid=branchCurrent($p,$actor);
@@ -235,6 +301,8 @@ function branchPrepareSave(PDO $p, string $c, string $id, array $d, array $old, 
         if (!$old) branchAllocateNumber($p,$c,$d,$bid);
         else { if (isset($old['seq'])) $d['seq']=$old['seq']; if (isset($old['no'])) $d['no']=$old['no']; }
     }
+    if ($c==='bank_accounts') $d=bankAccountCheck($p,$id,$d);
+    $d=bankPick($p,$c,$d,$old);
     if ($c==='cash_entries') cashEntryCheck($p,$actor,$id,$d,$old);
     if ($c==='branches') { if (!admin($actor)) throw new DomainException('Only Main Admin can manage branches.'); branchValidateMaster($p,$id,$d,$old); }
     if ($c==='spa_users') { if ($old) $old['id']=$id; branchValidateUser($p,$actor,$d,$old); $d['branchIds']=branchUserIds($d); }
@@ -301,11 +369,11 @@ function branchDeletionGuard(PDO $p, array $u, string $c, string $id): void {
     if ($c==='branches') throw new DomainException('Deactivate a branch instead of deleting its history.');
     if ($c==='spa_users' && $id===($u['id'] ?? '')) throw new DomainException('You cannot delete your own account.');
     if (!branchScoped($c) && !admin($u) && $c!=='spa_users') throw new DomainException('Only Main Admin can delete shared master records.');
-    if (in_array($c,['ph_items','spa_clients','ph_suppliers','exp_vendors','ae_procedures','spa_services','spa_users'],true)) {
+    if (in_array($c,['ph_items','spa_clients','ph_suppliers','exp_vendors','ae_procedures','spa_services','spa_users','bank_accounts'],true)) {
         $q=$p->prepare('SELECT collection,id,data FROM docs WHERE data LIKE ?');$q->execute(['%'.str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$id).'%']);
         foreach ($q as $r) {
             if ($r['collection']===$c && $r['id']===$id) continue;
-            if (!branchScoped($r['collection']) || !str_contains($r['data'],'"'.$id.'"')) continue;
+            if (!(branchScoped($r['collection']) || ($c==='bank_accounts' && $r['collection']==='cash_entries')) || !str_contains($r['data'],'"'.$id.'"')) continue;
             /* PKJ 19 Dec 2026: a procedure used only on cancelled records can be deleted; they keep their own name and amount */
             if ($c==='ae_procedures' && !empty(json_decode($r['data'],true)['cancelled'])) continue;
             throw new DomainException('This master is used in branch records. Set its status to Inactive instead.');
@@ -329,6 +397,7 @@ function branchReadRecord(PDO $p,array $u,string $c,string $id,array $d,string $
     $d=branchProject($c,$d,$bid);
     if($scope!==null&&!docSees($scope,$c,$d))return null;
     if(in_array($c,['exp_expenses','exp_vendor_payments'],true)&&!expVisible($u,$d))return null;
+    if($c==='bank_accounts'&&!admin($u)){if(!in_array($bid,(array)($d['branchIds']??[]),true))return null;$d=bankPublic($d);}
     if($c==='spa_users'){
         unset($d['passwordHash'],$d['mustChangePassword']);
         if(!manager($u)||(branchAdmin($u)&&(admin($d)||accountant($d)||array_diff(branchUserIds($d),branchUserIds($u))))){
@@ -384,6 +453,11 @@ function branchReportData(PDO $p,array $u,array $cols): array {
         $d=json_decode($r['data'],true)?:[];$d['id']=$r['id'];
         if(!$full){
             if((branchScoped($c)||$c==='cash_entries')&&!in_array(branchOf($d),$ids,true))continue;
+            /* a Branch Admin gets the own branch's entries of an account, not its balance; the start date says from when they count */
+            if($c==='bank_accounts'&&!accountant($u)){
+                if(!array_intersect((array)($d['branchIds']??[]),$ids))continue;
+                $d=bankPublic($d)+['openingDate'=>(string)($d['openingDate']??'')];$d['branchIds']=array_values(array_intersect($d['branchIds'],$ids));
+            }
             if($c==='sales_targets'){
                 $d['branches']=(object)array_intersect_key((array)($d['branches']??[]),array_flip($ids));
                 $d['staff']=(object)array_intersect_key((array)($d['staff']??[]),$own);
