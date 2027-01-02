@@ -46,6 +46,7 @@ PY
 python3 tests/branches_http.py
 python3 tests/hr_http.py
 python3 tests/missed_checkout_http.py
+python3 tests/branch_location_http.py
 node tests/branches_browser.cjs
 node tests/hr_browser.cjs
 node tests/import_browser.cjs
@@ -74,3 +75,4 @@ node tests/accounts_browser.cjs
 node tests/action_left_browser.cjs
 node tests/appt_bill_browser.cjs
 node tests/any_branch_doctor_browser.cjs
+node tests/branch_location_browser.cjs
